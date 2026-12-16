@@ -811,3 +811,21 @@ h3 + p,
     grid-row: 2;
   }
 }
+
+.calendarInput {
+  position: relative;
+}
+.calendarInput input:focus + .chosenDate {
+  display: none;
+}
+.chosenDate {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  position: absolute;
+  inset: 3px 42px 3px 3px;
+  background: white;
+  padding-inline: 10px;
+  font-weight: 600;
+  border-radius: 10px;
+}

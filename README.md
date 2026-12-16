@@ -1,129 +1,57 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# HEA Dogs Hotel
 
-## Getting Started
+A Hebrew and English boarding app built with the Next.js Pages Router, React, TypeScript, Material UI, Firebase Auth and Firestore.
 
-First, run the development server:
+[Workflow map](REQUIREMENTS.md) · [Acceptance](ACCEPTANCE.md) · [Current checkpoint](TASKS.md) · [Agent guidance](AGENTS.md)
 
-```bash
-npm run dev
+## Safe local setup
+
+Use Node 22, Yarn Classic 1.22.22 and Java 21. Builds use local fonts. No Firebase credentials are required for the following commands.
+
+```sh
+corepack yarn install --frozen-lockfile --non-interactive
+node_modules/.bin/firebase setup:emulators:firestore
+npm run type-check
+npm run lint
+npm test -- --runInBand
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Use `npm run dev:demo` for local development on `http://127.0.0.1:3300/`. Only disposable synthetic accounts belong in this environment. The demo config selects the demo project explicitly. It requires Auth on 127.0.0.1:9099 and Firestore on 127.0.0.1:8180. It never needs the default Firebase project.
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+For a manual staff review, set the environment variable `HEA_DEMO_PASSWORD` to a disposable local value of at least six characters before starting `npm run dev:demo`. Only that command seeds `desk@example.test` and `manager@example.test` when the variable is set. Register a synthetic customer in a separate browser context. Stop the process to discard emulator state. Never use a real password.
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+## Reproduce the browser and access checks
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+Stop the development server first. The test runner owns its emulator instances and a production Next server on loopback. It uses a clean demo database each time. Run the demo build last so the browser bundle has local Auth settings.
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
-
----
-
-## branch names:
-
-- branch main is locked (which mean can’t push to it at all)
-- branches name should be prefixed with (dev,hotfix,feature) and suffix with `-[a-z0-9_-]{3,}` , e.g:
-  - `dev-123-ab`
-  - `dev-a_b`
-  - `hotfix-123abc`
-- merge to main only after PR approval , then branch is deleted automatically
-
-to get started , go to main branch (locally):
-
-```bash
-git pull (to make sure you aligned with origin/main)
-git checkout -b dev-example-01
-git add . # add your changes to staging area
-git commit -m 'changes...' # commit changes
+```sh
+node_modules/.bin/playwright install chromium
+npm run build:demo
+npm run test:emulator
 ```
 
-publish branch
-open pull request
-etc…
+With an installed Chromium, skip the browser download and run `HEA_CHROMIUM=/usr/bin/chromium npm run test:emulator` instead. The tests start from `/`, use separate customer and staff browser contexts and collect synthetic screenshots in `.local/screenshots/`. They also check server authorization, Firestore rules and competing decisions. The demo build is for local verification only.
 
-## typescript naming convention:
+## Request lifecycle
 
-- use ITypeName with the I prefix for every type in the project , i.e.:
+1. Register or sign in. Add dogs from My dogs or inside the request form. Saved contact details prefill the form.
+2. Save a draft for later or submit it. The customer can edit the draft. A submitted request awaits staff review and remains visible under My bookings.
+3. Authorized staff open Staff desk and review the details before deciding. Reopening the customer booking shows its status and history.
 
-```ts
-type Foo = string; // this is wrong 👎
-type IFoo = string; // this should be the convention 👍
+The server verifies an ID token and obtains the UID from it. It checks the server-only `ADMIN_UIDS` and `STAFF_UIDS` allowlists. Neither profile data nor a browser flag can grant a role. Direct browser database access is denied. All status changes validate the expected record revision in a transaction.
+
+## Firestore model
+
+```text
+workspace/{uid}                    profile, contact and revision
+  dogs/{dogId}                     pet details, care and revision
+  invitations/{bookingId}          stay, dog snapshots, revision and timeline
+    audit/{eventId}                server-recorded staff or customer action
 ```
 
-- use EEnumName with the E prefix for every enum in the project , i.e.:
+Existing dog and invitation paths and the legacy `dogBread` spelling remain compatible. Owner identity numbers are strings distinct from the Auth UID. Booking snapshots preserve the instructions supplied for each stay. Server-only data must stay out of customer-facing projections.
 
-```ts
-enum Foo = {A,B}; // this is wrong 👎
-type EFoo = {A,B}; // this should be the convention 👍
-```
+## Contributing
 
-## DB Tree:
-
-adding to the project an `db/**` folder which represet the data modeling in the database.
-if the model is change run `tree db` so and update this block (tree represtation of db model):
-
-```
-.
-├── clients
-│   └── [clientDoc]
-│       ├── companies
-│       │   └── [companyDoc]
-│       ├── settings
-│       │   └── [settingDoc]
-│       │       └── budgeChapters
-│       │           └── [budgetChapterDoc]
-│       │               └── budgetItems
-│       │                   └── [budgetItemDoc]
-│       └── usersRoles
-│           └── [userRolesDoc]
-├── projects
-│   └── [projectDoc]
-│       ├── appartments
-│       │   └── [appartmentDoc]
-│       ├── attachments
-│       │   └── [attachmentDoc]
-│       ├── buildings
-│       │   └── [buildingDoc]
-│       │       └── floors
-│       │           └── [floorDoc]
-│       ├── confirmsSettings
-│       │   └── [confirmDoc]
-│       ├── contracts
-│       │   └── [contractDoc]
-│       │       ├── accounts
-│       │       │   └── [accountDoc]
-│       │       ├── actuals
-│       │       │   └── [actualDoc]
-│       │       ├── comments
-│       │       │   └── [commentDoc]
-│       │       ├── payments
-│       │       │   └── [paymentDoc]
-│       │       └── sections
-│       │           └── [sectionDoc]
-│       │               └── milestones
-│       │                   └── [milestoneDoc]
-│       └── oddJobs
-│           └── [oddJobDoc]
-├── users
-│   └── [userDoc]
-└── vendors
-    └── [vendorDoc]
-        └── contacts
-            └── [contactDoc]
-```
+Check the remote default branch before branching. Use `feature-…`, `dev-…` or `hotfix-…` followed by at least three lowercase characters, digits, underscores or hyphens. Prefix TypeScript types with `I` and enums with `E`. Keep the Firestore tree above aligned with model changes. Open focused review requests with the tested SHA and evidence. Avoid external actions, production tests or real data.
