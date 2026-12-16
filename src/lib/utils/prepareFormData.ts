@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import { ECommonFields } from '@/lib/consts/commonFields';
-import { auth } from '../firebase';
+import { clientAuth } from '../firebase';
 
 type PreparedFormData<K extends string = string> = { [key in K]: unknown };
 
@@ -27,7 +27,7 @@ export const prepareFormData = <T extends object>(
         }
       : {
           [ECommonFields.CreatedAt]: dayjs().toISOString(),
-          [ECommonFields.CreatedBy]: auth.currentUser?.uid,
+          [ECommonFields.CreatedBy]: clientAuth().currentUser?.uid,
         }),
   };
 };

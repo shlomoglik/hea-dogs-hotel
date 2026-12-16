@@ -1,157 +1,98 @@
-import Button from '@mui/material/Button';
-import { ILoginModalData } from './LoginModal.types';
-import {
-  AuthModalMode,
-  ELoginActions,
-  ELoginFields,
-  LOGIN_DISPLAY_TEXTS,
-} from './LoginModal.consts';
-import { auth } from '@/lib/firebase';
+import { useState, type FormEvent } from 'react';
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
 } from 'firebase/auth';
-import Dialog from '@mui/material/Dialog';
-import DialogTitle from '@mui/material/DialogTitle';
-import DialogContent from '@mui/material/DialogContent';
-import DialogActions from '@mui/material/DialogActions';
-import Alert from '@mui/material/Alert';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
-import Link from '@mui/material/Link';
-import { FirebaseError } from 'firebase/app';
-import {
-  FormProvider,
-  PasswordElement,
-  TextFieldElement,
-  useForm,
-} from 'react-hook-form-mui';
-import { useState } from 'react';
-import { useUserContext } from '@/lib/context/userContext';
-import { ILang } from '@/lib/consts/displayTexts';
+import Button from '@mui/material/Button';
+import { useLanguage } from '@/lib/context/userContext';
+import { clientAuth } from '@/lib/firebase';
+import type { IKey } from '@/lib/boarding/catalog';
+import { Brand, LanguageButton, Field, Problem } from '../common/Boarding';
 
-const AUTH_ERROR_MESSAGES: Record<
-  string,
-  Record<ILang, string>
-> = {
-  'auth/invalid-email': { he: 'כתובת אימייל לא תקינה', en: 'Invalid email address' },
-  'auth/user-not-found': { he: 'משתמש לא נמצא', en: 'User not found' },
-  'auth/wrong-password': { he: 'סיסמא שגויה', en: 'Wrong password' },
-  'auth/email-already-in-use': {
-    he: 'כתובת האימייל כבר בשימוש',
-    en: 'Email address already in use',
-  },
-  'auth/weak-password': {
-    he: 'הסיסמא חייבת להכיל 6 תווים לפחות',
-    en: 'Password must be at least 6 characters',
-  },
-  'auth/invalid-credential': {
-    he: 'אימייל או סיסמא שגויים',
-    en: 'Invalid email or password',
-  },
-};
-
-const getAuthError = (code: string, lang: ILang): string =>
-  AUTH_ERROR_MESSAGES[code]?.[lang] ?? AUTH_ERROR_MESSAGES[code]?.en ?? code;
-
-export const LoginModal = (_props: ILoginModalData) => {
-  const [error, setError] = useState('');
-  const [mode, setMode] = useState<AuthModalMode>('signin');
-  const { preferences } = useUserContext();
-  const lang = (preferences?.lang ?? 'he') as ILang;
-  const texts = LOGIN_DISPLAY_TEXTS[lang];
-
-  const form = useForm({
-    defaultValues: {
-      [ELoginFields.Email]: '',
-      [ELoginFields.Password]: '',
-      [ELoginFields.ConfirmPassword]: '',
-    },
-  });
-
-  const handleAuth = form.handleSubmit(async (values) => {
-    setError('');
+export function LoginModal() {
+  const { t } = useLanguage();
+  const [signup, setSignup] = useState(false);
+  const [error, setError] = useState<IKey>();
+  const [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const email = String(data.get('email')).trim(),
+      password = String(data.get('password'));
+    if (signup && password !== data.get('repeat'))
+      return setError('passwordMismatch');
+    if (signup && password.length < 6) return setError('weakPassword');
+    if (!email || !password) return setError('signInError');
+    setBusy(true);
+    setError(undefined);
     try {
-      if (mode === 'signup') {
-        if (values[ELoginFields.Password] !== values[ELoginFields.ConfirmPassword]) {
-          setError(lang === 'he' ? 'הסיסמאות אינן תואמות' : "Passwords don't match");
-          return;
-        }
-        await createUserWithEmailAndPassword(
-          auth,
-          values[ELoginFields.Email],
-          values[ELoginFields.Password],
-        );
-      } else {
-        await signInWithEmailAndPassword(
-          auth,
-          values[ELoginFields.Email],
-          values[ELoginFields.Password],
-        );
-      }
-    } catch (err) {
-      if (err instanceof FirebaseError) {
-        setError(getAuthError(err.code, lang));
-      }
+      await (
+        signup ? createUserWithEmailAndPassword : signInWithEmailAndPassword
+      )(clientAuth(), email, password);
+    } catch {
+      setError(signup ? 'signupError' : 'signInError');
+      setBusy(false);
     }
-  });
-
-  const title = mode === 'signin' ? texts.signinTitle : texts.signupTitle;
-  const submitLabel =
-    mode === 'signin'
-      ? texts.actions[ELoginActions.Login]
-      : texts.actions[ELoginActions.SignUp];
-  const switchLabel = mode === 'signin' ? texts.switchToSignUp : texts.switchToSignIn;
-
+  }
   return (
-    <FormProvider {...form}>
-      <Dialog open component={'form'} onSubmit={handleAuth}>
-        {error && (
-          <Alert severity='error' sx={{ m: 2 }}>
-            {error}
-          </Alert>
-        )}
-        <DialogTitle>{title}</DialogTitle>
-        <DialogContent sx={{ p: 2 }}>
-          <Stack sx={{ mt: 2 }} spacing={2}>
-            <TextFieldElement
-              label={texts.fields[ELoginFields.Email]}
-              name={ELoginFields.Email}
+    <main className='loginShell'>
+      <div className='loginHeader'>
+        <Brand />
+        <LanguageButton />
+      </div>
+      <div className='loginCard'>
+        <div className='illustration' aria-hidden='true' />
+        <form noValidate onSubmit={submit} className='stack'>
+          <div>
+            <h1>{t(signup ? 'join' : 'welcome')}</h1>
+            <p>{t(signup ? 'signupHelp' : 'signinHelp')}</p>
+          </div>
+          <Field
+            label='email'
+            name='email'
+            type='email'
+            dir='ltr'
+            autoComplete='email'
+            required
+          />
+          <Field
+            label='password'
+            name='password'
+            type='password'
+            dir='ltr'
+            autoComplete={signup ? 'new-password' : 'current-password'}
+            required
+          />
+          {signup && (
+            <Field
+              label='repeat'
+              name='repeat'
+              type='password'
+              dir='ltr'
+              autoComplete='new-password'
               required
-              type='email'
             />
-            <PasswordElement
-              label={texts.fields[ELoginFields.Password]}
-              name={ELoginFields.Password}
-              required
-            />
-            {mode === 'signup' && (
-              <PasswordElement
-                label={texts.fields[ELoginFields.ConfirmPassword]}
-                name={ELoginFields.ConfirmPassword}
-                required
-              />
-            )}
-          </Stack>
-          <Typography variant='body2' sx={{ mt: 2 }}>
-            <Link
-              component='button'
+          )}
+          <Problem code={error} />
+          <Button variant='contained' type='submit' disabled={busy} fullWidth>
+            {t(busy ? 'loading' : signup ? 'signup' : 'signin')}
+          </Button>
+          <div className='center'>
+            {t(signup ? 'already' : 'newHere')}{' '}
+            <button
               type='button'
-              variant='body2'
+              disabled={busy}
+              className='textButton'
               onClick={() => {
-                setMode(mode === 'signin' ? 'signup' : 'signin');
-                setError('');
-                form.reset();
+                setSignup(!signup);
+                setError(undefined);
               }}
             >
-              {switchLabel}
-            </Link>
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button type='submit'>{submitLabel}</Button>
-        </DialogActions>
-      </Dialog>
-    </FormProvider>
+              {t(signup ? 'signin' : 'signup')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </main>
   );
-};
+}

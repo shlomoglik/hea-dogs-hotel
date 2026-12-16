@@ -1,154 +1,105 @@
-import {
-  InvitationPageProvider,
-  useInvitationPageContext,
-} from '@/lib/context/InvitationPageContext';
+import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
-import InvitationForm from '../InvitationForm';
-import { FormProvider, useForm } from 'react-hook-form-mui';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import IconButton from '@mui/material/IconButton';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Button from '@mui/material/Button';
-import { useUserContext } from '@/lib/context/userContext';
-import { IInvitationDoc } from '@/pages/api/invitation/create';
-import { DISPLAY_TEXTS } from '../InvitationForm/consts';
-import { DogsProvider } from '@/lib/context/userDogsContext';
-import { useToast } from '@/lib/hooks/useToast';
-import axios from 'axios';
-import { COMMON_DISPLAY_TEXTS, EButtonTexts } from '@/lib/consts/displayTexts';
-import SSRGuard from '../common/SSRGuard/SSRGuard';
+import { useResource } from '@/lib/boarding/client';
+import type { IBooking } from '@/lib/boarding/model';
+import { displayTimestamp } from '@/lib/boarding/dates';
+import { useLanguage, useUserContext } from '@/lib/context/userContext';
+import {
+  Problem,
+  Heading,
+  Loaded,
+  Panel,
+  Refresh,
+  Status,
+  Detail,
+} from '../common/Boarding';
+import { DogDetails } from '../Dogs/Dogs';
+import InvitationForm from '../InvitationForm';
+import { Dates } from '../Invitations/Invitations';
 
-/** Convert invitation doc from BE to form shape (dogs array with selectDog, dogGender option, etc.) */
-function invitationToFormValues(
-  invitation: IInvitationDoc | null | undefined,
-  lang: 'he' | 'en',
-): Record<string, unknown> {
-  if (!invitation || !invitation.id) return { dogs: [] };
-  const genderOptions = DISPLAY_TEXTS.genderOptions[lang];
-  const dogs = (invitation.dogs ?? []).map((d) => {
-    const genderOption =
-      genderOptions.find((o) => o.value === d.dogGender) ?? null;
-    return {
-      selectDog: { value: d.id, label: d.dogName },
-      dogName: d.dogName,
-      dogGender: genderOption,
-      dogBread: d.dogBread,
-      dogAge: d.dogAge,
-      dogPhysicalDescription: d.dogPhysicalDescription,
-    };
-  });
-  return {
-    ...invitation,
-    status: invitation.status ?? 'draft',
-    dogs,
-  };
+export function BookingDetails({ booking: b }: { booking: IBooking }) {
+  const { lang } = useLanguage();
+  return (
+    <div className='stack small'>
+      <div className='spread'>
+        <Dates booking={b} />
+        <Status value={b.status} />
+      </div>
+      <dl className='facts'>
+        {(['ownerName', 'phone', 'email', 'notes'] as const).map((key) => (
+          <Detail label={key} key={key}>
+            {b[key]}
+          </Detail>
+        ))}
+      </dl>
+      {b.dogs.map((d) => (
+        <DogDetails key={d.id} dog={d} />
+      ))}
+      {b.history.length > 0 && (
+        <Panel title='timeline'>
+          {b.history.map((event, i) => (
+            <div key={i} className='spread event'>
+              <Status value={event.status} />
+              <time dateTime={event.at}>
+                {displayTimestamp(event.at, lang)}
+              </time>
+            </div>
+          ))}
+        </Panel>
+      )}
+    </div>
+  );
 }
 
-const InvitationPageInner = () => {
-  const { data } = useInvitationPageContext();
-  const { preferences } = useUserContext();
-  const router = useRouter();
-  const fromHome = router.query.from === 'home';
-  const { showSuccess, showError } = useToast();
-  const [isEditMode, setIsEditMode] = useState(false);
-  const lang = (preferences?.lang ?? 'he') as 'he' | 'en';
-  const formValues = useMemo(
-    () => invitationToFormValues(data.currentInvitation, lang),
-    [data.currentInvitation, lang],
-  );
-  const form = useForm({ defaultValues: formValues });
-  const { reset } = form;
-
-  useEffect(() => {
-    reset(invitationToFormValues(data.currentInvitation, lang));
-  }, [data.currentInvitation, lang, reset]);
-
-  const onSave = useCallback(
-    async (values: Record<string, unknown>) => {
-      const invitationId = data.currentInvitation?.id;
-      if (!invitationId) {
-        showError('invitationNotLoaded');
-        return;
-      }
-      try {
-        // Edit mode: update only dates and dogs (owner and status stay unchanged)
-        const payload = {
-          id: invitationId,
-          startDate: values.startDate,
-          endDate: values.endDate,
-          sHour: values.sHour,
-          eHour: values.eHour,
-          dogs: values.dogs,
-        };
-        const result = await axios.patch('/api/invitation/update', payload);
-        if (!result.data.success) throw new Error(result.data.message);
-        showSuccess('invitationUpdated');
-        router.push('/app/invitations');
-      } catch (err) {
-        showError('invitationUpdateFailed', (err as Error).message);
-      }
-    },
-    [data.currentInvitation?.id, showSuccess, showError, router],
-  );
-
+export default function InvitationPage() {
+  const { user, t } = useUserContext();
+  const { query } = useRouter();
+  const resource = useResource<IBooking[]>(user, 'invitation');
+  const [editing, setEditing] = useState<string>();
   return (
-    <SSRGuard>
-      <FormProvider {...form}>
-        <IconButton
-          aria-label={fromHome ? 'Back to dashboard' : 'Back to invitations'}
-          onClick={() =>
-            router.push(fromHome ? '/app' : '/app/invitations')
-          }
-          sx={{ mb: 2 }}
-        >
-          <ArrowBackIcon
-            sx={{
-              transform: preferences.lang === 'he' ? 'scaleX(-1)' : 'none',
-            }}
-          />
-        </IconButton>
-        {!isEditMode && (
-          <Button
-            variant='contained'
-            onClick={() => setIsEditMode(true)}
-            sx={{ mb: 2 }}
-          >
-            {lang === 'he' ? 'ערוך' : 'Edit'}
-          </Button>
-        )}
-        {isEditMode && (
-          <Button
-            variant='outlined'
-            onClick={() => setIsEditMode(false)}
-            sx={{ mb: 2, mr: 1 }}
-          >
-            {COMMON_DISPLAY_TEXTS[lang].buttons[EButtonTexts.Cancel]}
-          </Button>
-        )}
-        <InvitationForm
-          onFormSubmit={isEditMode ? onSave : () => {}}
-          disabled={!isEditMode}
-          submitLabel={
-            isEditMode
-              ? COMMON_DISPLAY_TEXTS[lang].buttons[EButtonTexts.Save]
-              : undefined
-          }
-          editOnlyDatesAndDogs={isEditMode}
-        />
-      </FormProvider>
-    </SSRGuard>
+    <div className='narrow'>
+      <Link href='/app/invitations'>{t('bookings')}</Link>
+      <Heading title='details'>
+        <Refresh onClick={resource.refresh} />
+      </Heading>
+      <Loaded resource={resource}>
+        {(items) => {
+          const booking = items.find((item) => item.id === query.invitationId);
+          if (!booking) return <Problem code='notFound' />;
+          if (booking.status === 'draft' && editing === booking.id)
+            return (
+              <InvitationForm
+                key={booking.id}
+                booking={booking}
+                onSaved={async () => {
+                  await resource.refresh();
+                  setEditing(undefined);
+                }}
+              />
+            );
+          return (
+            <div className='panel stack'>
+              {booking.status === 'draft' && (
+                <Button
+                  variant='contained'
+                  onClick={() => setEditing(booking.id)}
+                >
+                  {t('edit')}
+                </Button>
+              )}
+              {booking.status === 'send_for_confirmation' && (
+                <p>{t('waiting')}</p>
+              )}
+              {booking.status === 'confirmed' && (
+                <h2>{t('approvedMessage')}</h2>
+              )}
+              <BookingDetails booking={booking} />
+            </div>
+          );
+        }}
+      </Loaded>
+    </div>
   );
-};
-
-const InvitationPage = () => {
-  const router = useRouter();
-  return (
-    <InvitationPageProvider invitationId={router.query.invitationId as string}>
-      <DogsProvider>
-        <InvitationPageInner />
-      </DogsProvider>
-    </InvitationPageProvider>
-  );
-};
-
-export default InvitationPage;
+}

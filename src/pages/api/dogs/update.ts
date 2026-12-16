@@ -1,53 +1,22 @@
-import { FirebaseError } from 'firebase/app';
-import { handler } from '@/lib/api/middleware/handler';
-import { HttpMethod, methodsGuard } from '@/lib/api/middleware/method';
-import { isAuthedUser } from '@/lib/api/middleware/isAuthedUser';
-import { firestore } from '@/lib/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
-import { IDogDoc } from '@/pages/api/dogs/create';
-
-export type UpdateDogBody = Omit<IDogDoc, 'id'>;
-
-type Data = {
-  success: boolean;
-  message?: string;
-  info?: object;
-};
-
-const updateDog = async (
-  req: NextApiRequest<UpdateDogBody>,
-  res: NextApiResponse<Data>,
-) => {
-  try {
-    const { dogId } = req.body;
-    if (!dogId) {
-      return res.status(400).json({
-        success: false,
-        message: 'dogId is required',
-      });
-    }
-    const dogRef = doc(
-      firestore,
-      `/workspace/${req.authedUser?.uid}/dogs/${dogId}`,
-    );
-    await updateDoc(dogRef, req.body);
-    return res.status(200).json({
-      success: true,
-      message: 'dog updated',
-      info: { dogId },
+import { endpoint } from '@/lib/api/endpoint';
+import { dogsFor, readDog } from '@/lib/api/records';
+import {
+  checkRevision,
+  dogSchema,
+  keySchema,
+  revisionSchema,
+} from '@/lib/boarding/model';
+export default endpoint(
+  'PATCH',
+  'signedIn',
+  dogSchema.extend({ dogId: keySchema, revision: revisionSchema }),
+  async ({ db, actor }, input) => {
+    const ref = dogsFor(db, actor.uid).doc(input.dogId);
+    await db.runTransaction(async (tx) => {
+      const dog = readDog(await tx.get(ref));
+      checkRevision(input.revision, dog.revision);
+      tx.update(ref, { ...input, revision: dog.revision + 1 });
     });
-  } catch (err) {
-    const isFirebaseError = err instanceof FirebaseError;
-    return res.status(400).json({
-      success: false,
-      message: isFirebaseError ? err.message : 'Unexpected Error',
-      info: isFirebaseError ? err : {},
-    });
-  }
-};
-
-export default handler(
-  methodsGuard([HttpMethod.Patch]),
-  isAuthedUser(),
-  updateDog,
+    return { id: ref.id };
+  },
 );
