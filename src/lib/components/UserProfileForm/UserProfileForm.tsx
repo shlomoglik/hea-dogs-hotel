@@ -1,79 +1,92 @@
 import Button from '@mui/material/Button';
-import Stack from '@mui/material/Stack';
-import { FormProvider, TextFieldElement, useForm } from 'react-hook-form-mui';
-import { COMMON_DISPLAY_TEXTS, EButtonTexts } from '@/lib/consts/displayTexts';
-import Typography from '@mui/material/Typography';
-import { EUserProfileFields, fields, formTitle } from './consts';
-import usePopulateUserDetails from './hooks/usePopulateUserDetails';
-import axios from 'axios';
-import { UpdateRequest } from 'firebase-admin/auth';
-import { UserProfileFormProps } from './types';
+import { useState, type FormEvent } from 'react';
 import { useUserContext } from '@/lib/context/userContext';
-import { useToast } from '@/lib/hooks/useToast';
+import { api } from '@/lib/boarding/client';
+import { profileSchema, type IProfile } from '@/lib/boarding/model';
+import {
+  Field,
+  FormActions,
+  Heading,
+  Panel,
+  useAction,
+} from '../common/Boarding';
 
-const FormInner = () => {
-  usePopulateUserDetails();
-  const { preferences } = useUserContext();
-
+export function ContactFields({
+  profile,
+}: {
+  profile: Omit<IProfile, 'revision'>;
+}) {
   return (
-    <Stack sx={{ mt: 2, alignItems: 'center' }} spacing={2}>
-      <Typography variant='h5'>{formTitle.he}</Typography>
-      <TextFieldElement
-        label={fields.he[EUserProfileFields.Name]}
-        name={EUserProfileFields.Name}
+    <div className='fields'>
+      <Field
+        name='ownerName'
+        label='ownerName'
         required
+        autoComplete='name'
+        dir='auto'
+        maxLength={160}
+        defaultValue={profile.ownerName}
       />
-      <TextFieldElement
-        type='email'
-        label={fields.he[EUserProfileFields.MainEmail]}
-        name={EUserProfileFields.MainEmail}
-        required
-      />
-      <TextFieldElement
+      <Field
+        name='phone'
+        label='phone'
         type='tel'
-        label={fields.he[EUserProfileFields.MainPhone]}
-        name={EUserProfileFields.MainPhone}
         required
+        autoComplete='tel'
+        dir='ltr'
+        maxLength={32}
+        defaultValue={profile.phone}
       />
-      <Button type='submit'>
-        {
-          COMMON_DISPLAY_TEXTS[preferences.lang || 'he'].buttons[
-            EButtonTexts.Save
-          ]
-        }
-      </Button>
-    </Stack>
+      <Field
+        name='identityNumber'
+        label='identityNumber'
+        dir='ltr'
+        maxLength={40}
+        defaultValue={profile.identityNumber}
+      />
+      <Field
+        label='email'
+        type='email'
+        dir='ltr'
+        readOnly
+        value={profile.email}
+      />
+    </div>
   );
-};
-
-export const UserProfileForm = ({ onClose }: UserProfileFormProps) => {
-  const { showSuccess, showError } = useToast();
-  const form = useForm({
-    defaultValues: {
-      [EUserProfileFields.Name]: '',
-      [EUserProfileFields.MainEmail]: '',
-      [EUserProfileFields.MainPhone]: '',
-    },
-  });
-  const onSubmit = form.handleSubmit(async (values) => {
-    try {
-      axios.patch('/api/user/update', {
-        displayName: values[EUserProfileFields.Name],
-        phoneNumber: values[EUserProfileFields.MainPhone],
-      } as UpdateRequest);
-      showSuccess('profileUpdated');
-      onClose();
-    } catch (_err) {
-      showError('profileUpdateFailed');
-    }
-  });
+}
+export default function UserProfileForm() {
+  const { profile, user, notify, refreshSession, t } = useUserContext();
+  const action = useAction();
+  const [initial, setInitial] = useState(profile);
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const input = profileSchema.safeParse(
+      Object.fromEntries(new FormData(event.currentTarget)),
+    );
+    if (!input.success) return action.setError('invalid');
+    void action.run(async () => {
+      const saved = await api<IProfile>(user, 'user/update', 'PATCH', {
+        ...input.data,
+        revision: initial.revision,
+      });
+      setInitial(saved);
+      await refreshSession();
+      notify('saved');
+    });
+  }
   return (
-    <FormProvider {...form}>
-      <form onSubmit={onSubmit}>
-        <FormInner />
+    <div className='narrow'>
+      <Heading title='profile' />
+      <form className='stack' noValidate onSubmit={submit}>
+        <Panel title='contact'>
+          <ContactFields profile={initial} />
+        </Panel>
+        <FormActions busy={action.busy} error={action.error}>
+          <Button type='submit' disabled={action.busy} variant='contained'>
+            {t('save')}
+          </Button>
+        </FormActions>
       </form>
-    </FormProvider>
+    </div>
   );
-};
-
-export default UserProfileForm;
+}

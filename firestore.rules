@@ -1,9 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Sign in with Firebase Auth, then use the account-scoped Next API.
+    // Direct client reads and writes must never bypass the server checks.
     match /{document=**} {
-      allow read, write: if
-          request.time < timestamp.date(2024, 12, 31);
+      allow read, write: if false;
     }
   }
 }

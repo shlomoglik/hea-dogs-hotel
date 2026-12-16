@@ -1,3 +1,1 @@
-export default function MeRoute() {
-  return <>User Route</>;
-}
+export { default } from '@/lib/components/UserProfileForm';

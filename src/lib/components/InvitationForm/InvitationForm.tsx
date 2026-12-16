@@ -1,288 +1,189 @@
+import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/router';
 import Button from '@mui/material/Button';
-import Box from '@mui/material/Box';
-import {
-  SelectElement,
-  TextFieldElement,
-  useFieldArray,
-  useFormContext,
-} from 'react-hook-form-mui';
-import FormSection from './components/FormSection';
-import {
-  DISPLAY_TEXTS,
-  EInvitationFormFields,
-  EInvitationFormSections,
-  EInvitationStatus,
-  INVITATION_STATUS_LABELS,
-} from './consts';
-import usePopulateUserDetails from './hooks/usePopulateUserDetails';
-import { COMMON_DISPLAY_TEXTS, EButtonTexts } from '@/lib/consts/displayTexts';
-import DogSection from './components/DogSection';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import AddRounded from '@mui/icons-material/AddRounded';
 import { useUserContext } from '@/lib/context/userContext';
-import { IDogDoc } from '@/pages/api/dogs/create';
-import { ADD_DOG_VALUE } from './components/DogSelect';
-import { useToast } from '@/lib/hooks/useToast';
+import { api, useResource } from '@/lib/boarding/client';
+import { dateError, hotelDay } from '@/lib/boarding/dates';
+import { requestSchema, type IBooking, type IDog } from '@/lib/boarding/model';
+import { ContactFields } from '../UserProfileForm';
+import DogForm from '../Dogs/DogForm';
+import {
+  Field,
+  FormActions,
+  Loaded,
+  Notes,
+  Panel,
+  useAction,
+} from '../common/Boarding';
 
-const DEFAULT_DOG_SLOT = {
-  selectDog: null as { value: string; label: string } | null,
-  dogName: '',
-  dogGender: null as { value: string; label: string } | null,
-  dogBread: '',
-  dogAge: '',
-  dogPhysicalDescription: '',
-};
-
-const ADD_DOG_SLOT_LABEL: Record<'he' | 'en', string> = {
-  he: 'הוספת כלב',
-  en: 'Add dog',
-};
-
-function buildDogsFromFormValues(
-  slots: Array<Record<string, unknown>>,
-): IDogDoc[] {
-  return slots
-    .filter((slot) => {
-      const sel = slot[EInvitationFormFields.SelectDog] as
-        | { value: string }
-        | string
-        | null
-        | undefined;
-      const id = typeof sel === 'object' && sel ? sel.value : sel;
-      return id && id !== ADD_DOG_VALUE;
-    })
-    .map((slot) => {
-      const sel = slot[EInvitationFormFields.SelectDog] as
-        | { value: string }
-        | string;
-      const id = typeof sel === 'object' ? sel.value : sel;
-      const gender = slot[EInvitationFormFields.DogGender] as
-        | { value: string }
-        | string
-        | undefined;
-      const genderValue =
-        typeof gender === 'object' && gender ? gender.value : gender ?? '';
-      return {
-        id,
-        dogId: id,
-        dogName: String(slot[EInvitationFormFields.DogName] ?? ''),
-        dogGender: genderValue,
-        dogBread: String(slot[EInvitationFormFields.DogBread] ?? ''),
-        dogAge: String(slot[EInvitationFormFields.DogAge] ?? ''),
-        dogPhysicalDescription: String(
-          slot[EInvitationFormFields.DogPhysicalDescription] ?? '',
-        ),
-      } as IDogDoc;
-    });
-}
-
-type InvitationFormProps = {
-  disabled?: boolean;
-  onFormSubmit: (values: any) => void;
-  /** Override submit button label (e.g. "Save" in edit mode) */
-  submitLabel?: string;
-  /** When true (edit existing): only dates and dogs are editable; owner and status are read-only; at least one dog required */
-  editOnlyDatesAndDogs?: boolean;
-};
-
-const InvitationForm = ({
-  disabled,
-  onFormSubmit,
-  submitLabel,
-  editOnlyDatesAndDogs = false,
-}: InvitationFormProps) => {
-  usePopulateUserDetails();
-  const { preferences } = useUserContext();
-  const { showError } = useToast();
-  const { handleSubmit } = useFormContext();
-  const onSubmit = handleSubmit((values) => {
-    const dogsList = buildDogsFromFormValues(values.dogs ?? []);
-    if (dogsList.length === 0) {
-      showError('invitationAtLeastOneDogRequired');
-      return;
-    }
-    const payload = {
-      ...values,
-      dogs: dogsList,
-    };
-    onFormSubmit(payload);
-  });
-  const ownerSectionDisabled = disabled || editOnlyDatesAndDogs;
-  const {
-    fields: dogs,
-    append: appendDog,
-    remove,
-  } = useFieldArray({ name: 'dogs' });
-
-  const handleAppendDog = () => appendDog(DEFAULT_DOG_SLOT);
-  return (
-    <Box
-      sx={{
-        p: { xs: 0.5, sm: 2 },
-        borderRadius: 2,
-        display: 'grid',
-        placeItems: 'center',
-        bgcolor: 'grey.100',
-        rowGap: { xs: 1.5, sm: 2 },
-        maxWidth: '100vw',
-        minWidth: 0,
-        mx: 'auto',
-        boxSizing: 'border-box',
-        overflow: 'hidden',
-      }}
-    >
-      <FormSection
-        title={
-          DISPLAY_TEXTS.formSections.he[EInvitationFormSections.OwnerDetails]
-        }
-      >
-        <TextFieldElement
-          label={DISPLAY_TEXTS.formFields.he[EInvitationFormFields.OwnerName]}
-          name={EInvitationFormFields.OwnerName}
-          required
-          fullWidth
-          sx={{ minWidth: 0, width: '100%' }}
-          disabled={ownerSectionDisabled}
-        />
-        <TextFieldElement
-          label={DISPLAY_TEXTS.formFields.he[EInvitationFormFields.OwnerId]}
-          name={EInvitationFormFields.OwnerId}
-          required
-          fullWidth
-          sx={{ minWidth: 0, width: '100%' }}
-          disabled={ownerSectionDisabled}
-        />
-        <TextFieldElement
-          label={DISPLAY_TEXTS.formFields.he[EInvitationFormFields.Phone]}
-          name={EInvitationFormFields.Phone}
-          required
-          fullWidth
-          sx={{ minWidth: 0, width: '100%' }}
-          disabled={ownerSectionDisabled}
-        />
-        <TextFieldElement
-          label={DISPLAY_TEXTS.formFields.he[EInvitationFormFields.Email]}
-          name={EInvitationFormFields.Email}
-          required
-          fullWidth
-          sx={{ minWidth: 0, width: '100%' }}
-          disabled
-        />
-      </FormSection>
-      <FormSection
-        title={
-          DISPLAY_TEXTS.formSections.he[
-            EInvitationFormSections.InvitationDetails
-          ]
-        }
-      >
-        <SelectElement
-          name={EInvitationFormFields.Status}
-          label={
-            DISPLAY_TEXTS.formFields[preferences?.lang ?? 'he'][
-              EInvitationFormFields.Status
-            ]
-          }
-          options={Object.values(EInvitationStatus).map((value) => ({
-            id: value,
-            label: INVITATION_STATUS_LABELS[preferences?.lang ?? 'he'][value],
-          }))}
-          fullWidth
-          sx={{ minWidth: 0, width: '100%' }}
-          disabled
-        />
-        <TextFieldElement
-          type='date'
-          slotProps={{
-            inputLabel: {
-              shrink: true,
-            },
-          }}
-          label={DISPLAY_TEXTS.formFields.he[EInvitationFormFields.SDate]}
-          name={EInvitationFormFields.SDate}
-          fullWidth
-          required
-          sx={{ minWidth: 0, width: '100%' }}
-          disabled={disabled}
-        />
-        <TextFieldElement
-          type='time'
-          slotProps={{
-            inputLabel: {
-              shrink: true,
-            },
-          }}
-          label={DISPLAY_TEXTS.formFields.he[EInvitationFormFields.SHour]}
-          name={EInvitationFormFields.SHour}
-          fullWidth
-          sx={{ minWidth: 0, width: '100%' }}
-          disabled={disabled}
-        />
-        <TextFieldElement
-          type='date'
-          slotProps={{
-            inputLabel: {
-              shrink: true,
-            },
-          }}
-          label={DISPLAY_TEXTS.formFields.he[EInvitationFormFields.EDate]}
-          name={EInvitationFormFields.EDate}
-          required
-          fullWidth
-          sx={{ minWidth: 0, width: '100%' }}
-          disabled={disabled}
-        />
-        <TextFieldElement
-          type='time'
-          slotProps={{
-            inputLabel: {
-              shrink: true,
-            },
-          }}
-          label={DISPLAY_TEXTS.formFields.he[EInvitationFormFields.EHour]}
-          name={EInvitationFormFields.EHour}
-          fullWidth
-          sx={{ minWidth: 0, width: '100%' }}
-          disabled={disabled}
-        />
-      </FormSection>
-      <FormSection
-        title={
-          DISPLAY_TEXTS.formSections.he[EInvitationFormSections.DogDetails]
-        }
-      >
-        {dogs.map((_, index) => {
-          const prefix = `dogs.${index}.` as const;
-          return (
-            <DogSection
-              key={prefix}
-              prefix={prefix}
-              slotIndex={index}
-              onRemove={() => remove(index)}
-              disabled={disabled}
-            />
-          );
-        })}
-        {!disabled && (
-          <FormSection>
-            <Button onClick={handleAppendDog} fullWidth sx={{ mt: 2 }}>
-              {ADD_DOG_SLOT_LABEL[preferences?.lang ?? 'he']}
-            </Button>
-          </FormSection>
-        )}
-      </FormSection>
-      {!disabled && (
-        <Button
-          onClick={onSubmit}
-          variant='contained'
-          sx={{ mt: 2, width: 320 }}
-        >
-          {submitLabel ??
-            COMMON_DISPLAY_TEXTS[preferences.lang || 'he'].buttons[
-              EButtonTexts.Add
-            ]}
-        </Button>
-      )}
-    </Box>
+export default function InvitationForm({
+  booking,
+  onSaved,
+}: {
+  booking?: IBooking;
+  onSaved?: () => Promise<void>;
+}) {
+  const { t, user, profile, notify, refreshSession } = useUserContext();
+  const router = useRouter();
+  const dogs = useResource<IDog[]>(user, 'dogs');
+  const [initial] = useState(booking);
+  const [selected, setSelected] = useState(
+    () => initial?.dogs.map((d) => d.id) ?? [],
   );
-};
-
-export default InvitationForm;
+  const [showDog, setShowDog] = useState(false);
+  const action = useAction();
+  const [dates, setDates] = useState(() => ({
+    startDate: initial?.startDate ?? '',
+    sHour: initial?.sHour ?? '',
+    endDate: initial?.endDate ?? '',
+    eHour: initial?.eHour ?? '',
+  }));
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const draft =
+      (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ===
+      'draft';
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const input = {
+      ...values,
+      ...dates,
+      dogIds: selected,
+      status: draft ? 'draft' : 'send_for_confirmation',
+    };
+    const problem = dateError(dates, hotelDay());
+    if (problem) return action.setError(problem);
+    if (!selected.length) return action.setError('invalidDog');
+    const parsed = requestSchema.safeParse(input);
+    if (!parsed.success) return action.setError('invalid');
+    void action.run(async () => {
+      const result = initial
+        ? await api<{ id: string }>(user, 'invitation/update', 'PATCH', {
+            ...parsed.data,
+            id: initial.id,
+            revision: initial.revision,
+          })
+        : await api<{ id: string }>(
+            user,
+            'invitation/create',
+            'POST',
+            parsed.data,
+          );
+      await refreshSession();
+      if (onSaved) await onSaved();
+      else await router.push('/app/invitations/' + result.id);
+      notify(draft ? 'draftSaved' : 'sent');
+    });
+  }
+  return (
+    <>
+      <form className='stack' noValidate onSubmit={submit}>
+        <Panel
+          title='chooseDogs'
+          action={
+            <Button type='button' onClick={() => setShowDog(true)}>
+              <AddRounded />
+              {t('addDog')}
+            </Button>
+          }
+        >
+          <Loaded resource={dogs}>
+            {(items) =>
+              items.length ? (
+                <div className='cards'>
+                  {items.map((dog) => (
+                    <label className='dogOption' key={dog.id}>
+                      <input
+                        type='checkbox'
+                        checked={selected.includes(dog.id)}
+                        onChange={(event) =>
+                          setSelected(
+                            event.target.checked
+                              ? [...selected, dog.id]
+                              : selected.filter((id) => id !== dog.id),
+                          )
+                        }
+                      />
+                      <span>
+                        <b dir='auto'>{dog.dogName}</b>
+                        <small dir='auto'>{dog.dogBread}</small>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p>{t('noDogsHelp')}</p>
+              )
+            }
+          </Loaded>
+        </Panel>
+        <Panel title='stayDates'>
+          <div className='fields'>
+            {(['startDate', 'sHour', 'endDate', 'eHour'] as const).map(
+              (key) => {
+                const day = key.endsWith('Date');
+                return (
+                  <Field
+                    key={key}
+                    label={key}
+                    type={day ? 'date' : 'time'}
+                    required={day}
+                    dir='ltr'
+                    min={day ? hotelDay() : undefined}
+                    value={dates[key]}
+                    onChange={(e) =>
+                      setDates({ ...dates, [key]: e.target.value })
+                    }
+                  />
+                );
+              },
+            )}
+          </div>
+          <p>{t('localTime')}</p>
+        </Panel>
+        <Panel title='contact'>
+          <ContactFields profile={initial ?? profile} />
+          <Notes label='notes' name='notes' defaultValue={initial?.notes} />
+        </Panel>
+        <FormActions
+          error={action.error}
+          busy={action.busy}
+          cancel='/app/invitations'
+        >
+          <Button type='submit' variant='contained' disabled={action.busy}>
+            {t('submit')}
+          </Button>
+          <Button
+            type='submit'
+            value='draft'
+            variant='outlined'
+            disabled={action.busy}
+          >
+            {t('saveDraft')}
+          </Button>
+        </FormActions>
+      </form>
+      <Dialog
+        open={showDog}
+        fullWidth
+        maxWidth='sm'
+        onClose={() => setShowDog(false)}
+      >
+        <DialogTitle>{t('addDog')}</DialogTitle>
+        <DialogContent>
+          <DogForm
+            onCancel={() => setShowDog(false)}
+            onSaved={async (id) => {
+              await dogs.refresh();
+              setSelected((current) => [...current, id]);
+              setShowDog(false);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

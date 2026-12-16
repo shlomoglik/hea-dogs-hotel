@@ -1,135 +1,71 @@
-import { DogsProvider, useDogsContext } from '@/lib/context/userDogsContext';
-import Table from '../common/Table';
-import getColumns from './columns';
-import { useRouter } from 'next/router';
-import List from '@mui/material/List';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
-import { useUserContext } from '@/lib/context/userContext';
-import { IDogDoc } from '@/pages/api/dogs/create';
-import ListItem from '../common/ListItem';
-import Button from '@mui/material/Button';
-import IconButton from '@mui/material/IconButton';
-import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlineOutlined';
-import Box from '@mui/material/Box';
+import Link from 'next/link';
+import AddRounded from '@mui/icons-material/AddRounded';
+import PetsRounded from '@mui/icons-material/PetsRounded';
+import { useResource } from '@/lib/boarding/client';
+import type { IDog } from '@/lib/boarding/model';
+import { useUserContext, useLanguage } from '@/lib/context/userContext';
+import { Heading, Loaded, PrimaryLink, Detail } from '../common/Boarding';
 
-const DogsList = ({
-  data,
-  onRowClick,
-}: {
-  data: IDogDoc[];
-  onRowClick: (row: IDogDoc) => void;
-}) => (
-  <List
-    sx={{
-      width: '100%',
-      bgcolor: 'background.paper',
-      p: 0,
-      listStyle: 'none',
-    }}
-  >
-    {data.map((row) => (
-      <ListItem
-        key={row.id}
-        onRowClick={() => onRowClick(row)}
-        title={row?.dogName}
-      />
-    ))}
-  </List>
-);
-
-const ADD_NEW_DOG_LABEL: Record<'he' | 'en', string> = {
-  he: 'הוספת כלב',
-  en: 'Add new dog',
-};
-
-const BACK_TO_DASHBOARD_LABEL: Record<'he' | 'en', string> = {
-  he: 'חזרה לבית',
-  en: 'Back to dashboard',
-};
-
-const DogsInner = () => {
-  const { data, isLoading } = useDogsContext();
-  const { preferences } = useUserContext();
-  const router = useRouter();
-  const fromHome = router.query.from === 'home';
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const columns = getColumns(preferences.lang ?? 'he');
-  const lang = preferences?.lang ?? 'he';
-
-  const backButton = fromHome ? (
-    <IconButton
-      aria-label={BACK_TO_DASHBOARD_LABEL[lang]}
-      onClick={() => router.push('/app')}
-      sx={{
-        mb: 1,
-        mr: 1,
-        ...(preferences?.lang === 'he' ? { transform: 'scaleX(-1)' } : {}),
-      }}
-    >
-      <ArrowBackIcon />
-    </IconButton>
-  ) : null;
-
-  const addNewDogButton = (
-    <Button
-      startIcon={<AddCircleOutlineIcon />}
-      onClick={() => router.push('/app/dogs/new')}
-      variant='contained'
-      sx={{
-        mb: 2,
-        '& .MuiButton-startIcon': { marginInlineEnd: 1.5 },
-      }}
-    >
-      {ADD_NEW_DOG_LABEL[lang]}
-    </Button>
+export function DogList({ dogs }: { dogs: IDog[] }) {
+  const { t } = useLanguage();
+  return dogs.length ? (
+    <div className='cards'>
+      {dogs.map((dog) => (
+        <Link className='dogCard' href={'/app/dogs/' + dog.id} key={dog.id}>
+          <span className='petIcon'>
+            <PetsRounded />
+          </span>
+          <div>
+            <b dir='auto'>{dog.dogName}</b>
+            <p dir='auto'>
+              {dog.dogBread} · {dog.dogAge}
+            </p>
+          </div>
+        </Link>
+      ))}
+    </div>
+  ) : (
+    <div className='empty'>
+      <PetsRounded />
+      <h2>{t('noDogs')}</h2>
+      <p>{t('noDogsHelp')}</p>
+    </div>
   );
-
-  if (isMobile) {
-    return (
-      <>
-        {backButton}
-        <Box sx={{ mb: 2 }}>{addNewDogButton}</Box>
-        <DogsList
-          data={data}
-          onRowClick={({ id }) =>
-            router.push({
-              pathname: `/app/dogs/${id}`,
-              ...(fromHome ? { query: { from: 'home' } } : {}),
-            })
-          }
-        />
-      </>
-    );
-  }
+}
+export function DogDetails({ dog }: { dog: IDog }) {
+  const { t } = useLanguage();
+  return (
+    <article className='care'>
+      <h3 dir='auto'>{dog.dogName}</h3>
+      <p dir='auto'>
+        {[dog.dogBread, dog.dogAge, dog.dogGender && t(dog.dogGender)]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      <dl>
+        {(
+          ['dogPhysicalDescription', 'feeding', 'grooming', 'care'] as const
+        ).map((key) => (
+          <Detail label={key} key={key}>
+            {dog[key]}
+          </Detail>
+        ))}
+      </dl>
+    </article>
+  );
+}
+export default function Dogs() {
+  const { user, t } = useUserContext();
+  const resource = useResource<IDog[]>(user, 'dogs');
   return (
     <>
-      {backButton}
-      <Box sx={{ mb: 2 }}>{addNewDogButton}</Box>
-      <Table
-        loading={isLoading}
-        rows={data}
-        columns={columns}
-        disableRowSelectionOnClick
-        onRowClick={({ id }) => {
-          router.push({
-            pathname: `/app/dogs/${id}`,
-            ...(fromHome ? { query: { from: 'home' } } : {}),
-          });
-        }}
-      />
+      <Heading title='dogs'>
+        <PrimaryLink href='/app/dogs/new'>
+          <AddRounded />
+          {t('addDog')}
+        </PrimaryLink>
+      </Heading>
+      <Loaded resource={resource}>{(dogs) => <DogList dogs={dogs} />}</Loaded>
     </>
   );
-};
-
-const Dogs = () => {
-  return (
-    <DogsProvider>
-      <DogsInner />
-    </DogsProvider>
-  );
-};
-
-export default Dogs;
+}

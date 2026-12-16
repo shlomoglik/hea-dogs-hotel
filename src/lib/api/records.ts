@@ -1,0 +1,95 @@
+import type {
+  DocumentSnapshot,
+  Firestore,
+  Transaction,
+} from 'firebase-admin/firestore';
+import type { IActor } from './endpoint';
+import {
+  BoardingError,
+  type IBooking,
+  type IDog,
+  type IProfile,
+  type IRequest,
+} from '../boarding/model';
+
+export const workspace = (db: Firestore, uid: string) =>
+  db.collection('workspace').doc(uid);
+export const dogsFor = (db: Firestore, uid: string) =>
+  workspace(db, uid).collection('dogs');
+export const bookingsFor = (db: Firestore, uid: string) =>
+  workspace(db, uid).collection('invitations');
+
+export function ownerOf(doc: DocumentSnapshot) {
+  const owner = doc.ref.parent.parent;
+  if (!owner || owner.parent.path !== 'workspace')
+    throw new BoardingError('invalid');
+  return owner.id;
+}
+
+export function readProfile(doc: DocumentSnapshot, actor?: IActor): IProfile {
+  const data = doc.data() ?? {};
+  return {
+    ownerName: data.ownerName ?? actor?.name ?? '',
+    phone: data.phone ?? '',
+    identityNumber: data.identityNumber ?? '',
+    email: actor?.email ?? data.email ?? '',
+    revision: data.revision ?? 0,
+  };
+}
+
+export function readDog(doc: DocumentSnapshot): IDog {
+  const data = doc.data();
+  if (!data) throw new BoardingError('invalidDog', 404);
+  // Retain the original field spelling for existing Firestore dogs.
+  return {
+    id: doc.id,
+    dogId: doc.id,
+    dogName: data.dogName,
+    dogBread: data.dogBread ?? '',
+    dogGender: data.dogGender,
+    dogAge: data.dogAge ?? '',
+    dogPhysicalDescription: data.dogPhysicalDescription ?? '',
+    feeding: data.feeding ?? '',
+    grooming: data.grooming ?? '',
+    care: data.care ?? '',
+    revision: data.revision ?? 0,
+  };
+}
+
+export function readBooking(doc: DocumentSnapshot): IBooking {
+  const data = doc.data();
+  if (!data) throw new BoardingError('notFound', 404);
+  // Do not copy private audit, staff or import metadata into account responses.
+  const ownerId = ownerOf(doc);
+  return {
+    id: doc.id,
+    ownerId,
+    ownerName: data.ownerName ?? '',
+    email: data.email ?? '',
+    phone: data.phone ?? '',
+    identityNumber:
+      data.identityNumber ??
+      (data.ownerId !== ownerId ? (data.ownerId ?? '') : ''),
+    startDate: data.startDate,
+    endDate: data.endDate,
+    sHour: data.sHour ?? '',
+    eHour: data.eHour ?? '',
+    status: data.status ?? 'draft',
+    revision: data.revision ?? 0,
+    notes: data.notes ?? '',
+    dogs: data.dogs ?? [],
+    createdAt: data.createdAt ?? '',
+    history: data.history ?? [],
+  };
+}
+
+export async function ownedDogs(
+  tx: Transaction,
+  db: Firestore,
+  uid: string,
+  dogIds: IRequest['dogIds'],
+) {
+  if (!dogIds.length) throw new BoardingError('invalidDog');
+  const refs = dogIds.map((id) => dogsFor(db, uid).doc(id));
+  return (await tx.getAll(...refs)).map(readDog);
+}

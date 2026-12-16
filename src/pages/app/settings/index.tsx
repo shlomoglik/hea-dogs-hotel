@@ -1,3 +1,1 @@
-export default function SettingsSplashRoute() {
-  return <>Settings</>;
-}
+export { default } from './me';
