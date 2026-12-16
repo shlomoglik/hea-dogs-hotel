@@ -38,3 +38,13 @@ next-env.d.ts
 change-prefix.sh
 
 /.vscode/
+# Local-only emulator data, credentials and test output
+*.log
+.env*
+!.env.example
+.firebase/
+firebase-export-*/
+service-account*.json
+playwright-report/
+test-results/
+.local/
