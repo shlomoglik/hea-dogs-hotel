@@ -17,6 +17,7 @@ const env = {
   GCLOUD_PROJECT: project,
   GOOGLE_CLOUD_PROJECT: project,
   NEXT_TELEMETRY_DISABLED: '1',
+  METADATA_SERVER_DETECTION: 'none',
   STAFF_UIDS: 'demo-desk',
   ADMIN_UIDS: 'demo-manager',
 };
@@ -51,6 +52,8 @@ else if (which === 'test' || which === 'dev') {
     project,
     '--only',
     'auth,firestore',
-    which === 'dev' ? 'next dev -H 127.0.0.1 -p 3300' : 'playwright test',
+    which === 'dev'
+      ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
+      : 'playwright test',
   ]);
 } else throw new Error('Choose build, test or dev');

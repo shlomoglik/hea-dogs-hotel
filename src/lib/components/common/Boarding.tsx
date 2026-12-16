@@ -11,6 +11,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import LanguageIcon from '@mui/icons-material/Language';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useLanguage } from '@/lib/context/userContext';
+import { displayDay, languageTag } from '@/lib/boarding/dates';
 import { failure } from '@/lib/boarding/client';
 import type { IKey } from '@/lib/boarding/catalog';
 import type { IErrorCode, IStatus } from '@/lib/boarding/model';
@@ -154,14 +155,27 @@ export function Field({
   wide,
   ...props
 }: ComponentProps<'input'> & { label: IKey; wide?: boolean }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const dateLike = props.type === 'date' || props.type === 'time';
+  const selected = typeof props.value === 'string' ? props.value : '';
   return (
     <label className={wide ? 'field wide' : 'field'}>
       <span>
         {t(label)}
         {props.required ? ' *' : ''}
       </span>
-      <input {...props} />
+      {dateLike ? (
+        <span className='calendarInput'>
+          <input lang={languageTag(lang)} {...props} />
+          {selected && (
+            <span aria-hidden='true' className='chosenDate'>
+              {props.type === 'date' ? displayDay(selected, lang) : selected}
+            </span>
+          )}
+        </span>
+      ) : (
+        <input {...props} />
+      )}
     </label>
   );
 }
