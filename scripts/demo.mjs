@@ -1,0 +1,56 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const project = 'demo-hea-boarding';
+const env = {
+  ...process.env,
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: project,
+  NEXT_PUBLIC_FIREBASE_API_KEY: 'demo-local-only',
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'localhost',
+  NEXT_PUBLIC_FIREBASE_APP_ID: 'demo-local-only',
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: '',
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '',
+  FIREBASE_ADMIN_PRIVATE_KEY: '',
+  FIREBASE_ADMIN_CLIENT_EMAIL: '',
+  FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
+  FIRESTORE_EMULATOR_HOST: '127.0.0.1:8180',
+  GCLOUD_PROJECT: project,
+  GOOGLE_CLOUD_PROJECT: project,
+  NEXT_TELEMETRY_DISABLED: '1',
+  STAFF_UIDS: 'demo-desk',
+  ADMIN_UIDS: 'demo-manager',
+};
+delete env.GOOGLE_APPLICATION_CREDENTIALS;
+delete env.FIREBASE_CONFIG;
+
+const { emulators } = JSON.parse(readFileSync('firebase.json', 'utf8'));
+for (const [service, port] of [
+  ['auth', 9099],
+  ['firestore', 8180],
+]) {
+  if (
+    emulators[service]?.host !== '127.0.0.1' ||
+    emulators[service]?.port !== port
+  )
+    throw new Error('Unexpected emulator host');
+}
+function run(command, args) {
+  const result = spawnSync(command, args, { env, stdio: 'inherit' });
+  if (result.error) throw result.error;
+  process.exitCode = result.status ?? 1;
+}
+const which = process.argv[2];
+if (which === 'build') run('next', ['build']);
+else if (which === 'test' || which === 'dev') {
+  // Let the emulator suite provide its own host variables to the child process.
+  delete env.FIREBASE_AUTH_EMULATOR_HOST;
+  delete env.FIRESTORE_EMULATOR_HOST;
+  run('firebase', [
+    'emulators:exec',
+    '--project',
+    project,
+    '--only',
+    'auth,firestore',
+    which === 'dev' ? 'next dev -H 127.0.0.1 -p 3300' : 'playwright test',
+  ]);
+} else throw new Error('Choose build, test or dev');

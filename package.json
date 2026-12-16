@@ -12,7 +12,10 @@
     "component": "./create-component.sh",
     "exports": "./export-index.sh",
     "prepare": "husky",
-    "test": "jest"
+    "test": "jest",
+    "build:demo": "node scripts/demo.mjs build",
+    "dev:demo": "node scripts/demo.mjs dev",
+    "test:emulator": "node scripts/demo.mjs test"
   },
   "engines": {
     "node": ">=18.0.0"
