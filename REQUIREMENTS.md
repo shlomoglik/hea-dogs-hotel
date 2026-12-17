@@ -17,3 +17,5 @@ Baseline is master at ae20d406909260484c88ae7bc92f44c448864203. The existing Nex
 Structural observations were made with read-only, bounded metadata, header, formula and validation checks. Do not persist extracts, links, credentials or personal data in this repository or test artifacts. Grid size is not a count of reservations. A timestamp alone is not proof of identity. No verified mapping from source people to Auth UIDs, approved legal copy, external form automation or document access entitlement is available.
 
 Use Asia/Jerusalem for operational days and times and ILS for monetary values. No inferred capacity, prices, financial actions, cancellation terms, real notifications or automatic document sharing. Retain the existing business system as authoritative pending separate, explicit sign-off on any staging, deployment, migration, permissions and cutover.
+
+Implementation evidence is tracked in [acceptance](ACCEPTANCE.md) and [the current checkpoint](TASKS.md). See the [access audit](docs/firestore-access.md), [agreement contract](docs/agreements.md), [mapping and exceptions](docs/migration.md) and [release procedure](docs/cutover.md).

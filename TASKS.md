@@ -1,7 +1,7 @@
-# Synthetic migration rehearsal · 2026-12-17 18:20 UTC
+# Synthetic migration rehearsal · 2026-12-17 18:22 UTC
 
-`feature-migration-rehearsal-master` starts from verified `origin/master` at `814ce0fbdfb167e2e9615c95b86a40d0b8375468` after [#7](https://github.com/shlomoglik/hea-dogs-hotel/pull/7). No replacement PR yet. Weekly reset time unknown.
+`feature-migration-rehearsal-master` from `master` at `814ce0fbdfb167e2e9615c95b86a40d0b8375468` after [#7](https://github.com/shlomoglik/hea-dogs-hotel/pull/7). Only the six commits in [#4](https://github.com/shlomoglik/hea-dogs-hotel/pull/4)’s `6361c22..fb04c21` replayed. #3 and #4 unchanged. No replacement PR yet. Reset time unknown.
 
-**Previous evidence** · A–F and H passed on [#7’s head](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/50119027234), `ee1063a95ec086bc4d0229b1fec7a40cd1ff9fe6`. **G pending** on this branch. **I partial** · [Staging gates](docs/staging.md) remain in force. No source, live data or hosted access.
+**G partial** · `npm run migration:dry-run` passed on the code in `a5fa382` with 12 synthetic inputs, 6 eligible, 1 excluded, 5 exceptions and zero writes. A–F and H previously passed on [#7](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/50119027234), candidate verification pending. I remains partial. [Mapping](docs/migration.md) · [release gates](docs/cutover.md).
 
-**Resume** · Read `git status --short --branch` and `git log --oneline origin/master..HEAD`. Continue only the remaining commits in [#4](https://github.com/shlomoglik/hea-dogs-hotel/pull/4)’s `6361c22..fb04c21` range in order, `8c986ef cfd05bd 7ea8001 084e45b 4aea805 fb04c21`. Keep #3 and #4 unchanged. Preserve current staff care loading, archived-stay guards, agreement evidence and offline Staging CI. Next run `npm run migration:dry-run`, then AGENTS.md checks including both locales and isolated emulator rollback. Publish a separate PR only after verification.
+**Next** · Align screenshot checks with #7 and run both languages on desktop and mobile for history. Verify the guarded apply, repeat and rollback in disposable emulators, then run all AGENTS.md checks plus `npm run test:staging:offline` and publish the verified replacement against master. No live workbook, real imports, hosted services or deployment.
