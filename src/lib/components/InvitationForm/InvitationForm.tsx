@@ -194,7 +194,8 @@ export default function InvitationForm({
             />
           )}
         </Loaded>
-        {(action.error === 'agreementChanged' ||
+        {((offer.data?.required && !offer.data.copy) ||
+          action.error === 'agreementChanged' ||
           action.error === 'agreementRequired' ||
           action.error === 'noApprovedAgreement') && (
           <Button
