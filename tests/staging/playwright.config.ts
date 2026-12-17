@@ -1,6 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { stagingProject } from '../../src/lib/firebase/target';
-import { baseURL, clean } from './fixture';
+import { baseURL, clean, runtimeEnv } from './fixture';
 
 export default defineConfig({
   testDir: '.',
@@ -19,6 +18,6 @@ export default defineConfig({
     cwd: process.cwd(),
     url: baseURL,
     reuseExistingServer: false,
-    env: { ...clean, HEA_RUNTIME_PROJECT: stagingProject },
+    env: { ...clean, ...runtimeEnv },
   },
 });

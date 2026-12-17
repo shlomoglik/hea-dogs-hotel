@@ -2,25 +2,12 @@ import type { NextApiHandler, NextApiRequest } from 'next';
 import type { Firestore } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import admin from '../firebase/admin';
+import { roleFor } from '../firebase/target';
 import { BoardingError, keySchema, type IRole } from '../boarding/model';
 
 export type IActor = { uid: string; email: string; name: string; role: IRole };
 type IContext = { db: Firestore; actor: IActor; request: NextApiRequest };
 type IAccess = 'signedIn' | 'staff' | 'admin';
-
-function roleFor(uid: string): IRole {
-  const has = (ids?: string) => ids?.split(',').some((id) => id.trim() === uid);
-  const staging = !!process.env.HEA_RUNTIME_PROJECT;
-  if (
-    has(staging ? process.env.HEA_STAGING_ADMIN_UIDS : process.env.ADMIN_UIDS)
-  )
-    return 'admin';
-  return has(
-    staging ? process.env.HEA_STAGING_STAFF_UIDS : process.env.STAFF_UIDS,
-  )
-    ? 'staff'
-    : 'customer';
-}
 
 async function requireActor(
   request: NextApiRequest,
@@ -35,7 +22,7 @@ async function requireActor(
   const { uid, email, name } = identity;
   if (!keySchema.safeParse(uid).success)
     throw new BoardingError('unauthorized', 401);
-  const role = roleFor(uid);
+  const role = roleFor(uid, process.env);
   if (
     (access === 'admin' && role !== 'admin') ||
     (access === 'staff' && role === 'customer')

@@ -1,9 +1,35 @@
+import { readFileSync } from 'node:fs';
+import { parse } from 'yaml';
 import { stagingProject } from '../../src/lib/firebase/target';
 
 export const appId = '1:1234:web:abcd';
 export const apiKey = 'synthetic-stage-browser';
 export const sentinel = 'synthetic-do-not-bundle';
 export const baseURL = 'http://127.0.0.1:3410';
+
+// Exercise the actual deployment file with synthetic system variables.
+const config = parse(readFileSync('apphosting.staging.yaml', 'utf8'));
+export const buildEnv: Record<string, string> = {};
+export const runtimeEnv: Record<string, string> = {};
+for (const row of config.env) {
+  if (row.availability?.length !== 1 || typeof row.value !== 'string')
+    throw new Error('Each Staging setting must have one explicit phase');
+  const env = row.availability[0] === 'BUILD' ? buildEnv : runtimeEnv;
+  env[row.variable] = row.value;
+}
+if (
+  buildEnv.HEA_BUILD_PROJECT !== stagingProject ||
+  Object.keys(buildEnv).length !== 1 ||
+  runtimeEnv.HEA_RUNTIME_PROJECT !== stagingProject ||
+  runtimeEnv.HEA_STAGING_ADMIN_UIDS !== '' ||
+  runtimeEnv.HEA_STAGING_STAFF_UIDS !== '' ||
+  Object.keys(runtimeEnv).length !== 3 ||
+  config.env.some(
+    (row: { availability: string[] }) =>
+      !['BUILD', 'RUNTIME'].includes(row.availability[0]),
+  )
+)
+  throw new Error('Invalid Staging build or runtime settings');
 
 export const clean = {
   FIREBASE_CONFIG: JSON.stringify({ projectId: stagingProject }),

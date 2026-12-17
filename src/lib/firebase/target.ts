@@ -41,6 +41,7 @@ function assertStaging(env: IEnv) {
     projects.some((id) => id && id !== stagingProject) ||
     env.FIREBASE_AUTH_EMULATOR_HOST ||
     env.FIRESTORE_EMULATOR_HOST ||
+    (env.K_SERVICE && env.GOOGLE_APPLICATION_CREDENTIALS) ||
     env.FIREBASE_ADMIN_CLIENT_EMAIL ||
     env.FIREBASE_ADMIN_PRIVATE_KEY
   )
@@ -67,6 +68,17 @@ export function browserSettings(env: IEnv): Record<string, string> {
       throw new Error('Mismatched Staging browser settings');
   }
   return web;
+}
+
+// A Staging identity never inherits privileges from another project's lists.
+export function roleFor(uid: string, env: IEnv) {
+  const has = (ids?: string) => ids?.split(',').some((id) => id.trim() === uid);
+  const staging = env.HEA_RUNTIME_PROJECT === stagingProject;
+  if (has(staging ? env.HEA_STAGING_ADMIN_UIDS : env.ADMIN_UIDS))
+    return 'admin';
+  if (has(staging ? env.HEA_STAGING_STAFF_UIDS : env.STAFF_UIDS))
+    return 'staff';
+  return 'customer';
 }
 
 // Pass the inlined browser project explicitly. A server runtime variable

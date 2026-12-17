@@ -1,4 +1,5 @@
 import {
+  roleFor,
   browserSettings,
   demoProject,
   serverTarget,
@@ -68,6 +69,11 @@ test('Staging requires the matching runtime and refuses key overrides and mixed 
   for (const vars of [
     {},
     { ...stage, FIREBASE_ADMIN_PRIVATE_KEY: 'synthetic' },
+    {
+      ...stage,
+      K_SERVICE: 'managed',
+      GOOGLE_APPLICATION_CREDENTIALS: '/tmp/unexpected',
+    },
     { ...stage, FIREBASE_CONFIG: '{"projectId":"unrelated"}' },
     { ...stage, GOOGLE_CLOUD_PROJECT: 'unrelated' },
     { ...stage, GCLOUD_PROJECT: demoProject },
@@ -87,4 +93,21 @@ test('The emulator pair remains inseparable and scoped to the demo project', () 
         serverTarget(demoProject, { ...pair, [field]: host }),
       ).toThrow();
   }
+});
+
+test('Staging shares no staff or administrator grants with another project', () => {
+  const env = {
+    ADMIN_UIDS: 'old-owner',
+    STAFF_UIDS: 'old-staff',
+    HEA_STAGING_ADMIN_UIDS: 'stage-owner',
+    HEA_STAGING_STAFF_UIDS: 'stage-staff, second-desk',
+  };
+  const current = { ...env, ...stage };
+  expect(roleFor('old-owner', current)).toBe('customer');
+  expect(roleFor('old-staff', current)).toBe('customer');
+  expect(roleFor('stage-owner', current)).toBe('admin');
+  expect(roleFor('second-desk', current)).toBe('staff');
+  expect(roleFor('stage-owner', env)).toBe('customer');
+  expect(roleFor('old-owner', env)).toBe('admin');
+  expect(roleFor('stage-staff', stage)).toBe('customer');
 });
