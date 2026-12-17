@@ -28,6 +28,9 @@ test('direct Firestore access stays closed even for owners and staff, while auth
   }
   for (const [path, method] of [
     ['user', 'GET'],
+    ['agreements?locale=he', 'GET'],
+    ['agreements/recorded?id=demo', 'GET'],
+    ['admin/agreements', 'GET'],
     ['dogs', 'GET'],
     ['invitation', 'GET'],
     ['admin/dogs', 'GET'],
@@ -70,6 +73,10 @@ test('direct Firestore access stays closed even for owners and staff, while auth
   const stay = account + '/invitations/' + id;
   const pet = account + '/dogs/' + ids[0];
   const probes = [
+    ['GET', 'settings/agreements'],
+    ['PATCH', 'settings/agreements'],
+    ['GET', 'settings/agreements/he/demo'],
+    ['PATCH', 'settings/agreements/he/demo'],
     ['GET', account],
     ['GET', account + '/dogs'],
     ['GET', pet],

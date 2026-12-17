@@ -288,3 +288,83 @@ test('unapproved, missing, altered or stale versions cannot establish consent, i
   expect((await submit(stay)).status()).toBe(200);
   expect((await submit(accepted)).status()).toBe(409);
 });
+
+test('an orphaned acknowledgement on a draft cannot become evidence on either submission route', async ({
+  request,
+}) => {
+  const uid = 'demo-draft-guard';
+  const { user, stay } = await dogFor(request, uid);
+  const draft = { ...stay, status: 'draft' };
+  for (const required of [true, false]) {
+    await config.update({ required });
+    for (const route of ['update', 'update-status']) {
+      const { id } = await (
+        await user('invitation/create', 'POST', draft)
+      ).json();
+      const ref = admin
+        .firestore()
+        .doc('workspace/' + uid + '/invitations/' + id);
+      // Model a stray field on an old record. Only this submission may establish evidence.
+      await ref.update({
+        acknowledgement: {
+          locale: 'he',
+          ...active.he,
+          at: new Date().toISOString(),
+        },
+      });
+      const read = async () => {
+        const bookings: IBooking[] = await (await user('invitation')).json();
+        return bookings.find((item) => item.id === id);
+      };
+      expect(await read()).not.toHaveProperty('acknowledgement');
+      expect((await user('agreements/recorded?id=' + id)).status()).toBe(404);
+      const submit = (choice = {}) =>
+        user('invitation/' + route, 'PATCH', {
+          id,
+          revision: 1,
+          ...(route === 'update' ? stay : { status: stay.status }),
+          ...choice,
+        });
+      const result = await submit();
+      if (required) {
+        expect(result.status()).toBe(409);
+        expect(await result.json()).toEqual({ error: 'agreementRequired' });
+        expect(await read()).toMatchObject({ status: 'draft', revision: 1 });
+        const acknowledgement = { locale: 'en', ...active.en };
+        expect((await submit({ acknowledgement })).status()).toBe(200);
+        expect((await read())?.acknowledgement).toMatchObject(acknowledgement);
+        const original = await user('agreements/recorded?id=' + id);
+        expect(await original.json()).toMatchObject({
+          ...acknowledgement,
+          text: en,
+        });
+      } else {
+        expect(result.status()).toBe(200);
+        expect((await ref.get()).data()).not.toHaveProperty('acknowledgement');
+        expect((await user('agreements/recorded?id=' + id)).status()).toBe(404);
+      }
+      expect(await read()).toMatchObject({ status: stay.status, revision: 2 });
+    }
+  }
+});
+
+test('a malformed policy blocks submissions while drafts and read-only access boundaries remain intact', async ({
+  request,
+}) => {
+  const { user, stay } = await dogFor(request, 'demo-contract-policy');
+  const manager = await auth(request, 'demo-manager');
+  expect(
+    (await manager('admin/agreements', 'PATCH', { required: false })).status(),
+  ).toBe(405);
+  await config.set({ required: 'true', active });
+  expect((await user('agreements?locale=he')).status()).toBe(503);
+  expect((await user('invitation/create', 'POST', stay)).status()).toBe(503);
+  expect(
+    (
+      await user('invitation/create', 'POST', { ...stay, status: 'draft' })
+    ).status(),
+  ).toBe(200);
+  const [saved] = await (await user('invitation')).json();
+  expect(saved.status).toBe('draft');
+  expect(saved).not.toHaveProperty('acknowledgement');
+});
