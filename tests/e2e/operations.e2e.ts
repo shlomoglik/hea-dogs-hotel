@@ -145,6 +145,10 @@ for (const lang of ['he', 'en'] as const) {
         await expect(row.getByText(updated)).toBeVisible();
         for (const value of [dog.feeding, dog.grooming, dog.care])
           await expect(row.getByText(value).first()).toBeVisible();
+        await row
+          .getByText(t('detailsChanged'))
+          .evaluate((el) => el.scrollIntoView({ block: 'start' }));
+        await capture(page, variant + '-updated-care');
         const note = 'Staff handover · ' + lang;
         await row.getByLabel(t('privateNote')).fill(note);
         await row.getByRole('button', { name: t('addNote') }).click();
