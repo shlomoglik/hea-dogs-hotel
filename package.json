@@ -15,7 +15,8 @@
     "test": "jest",
     "build:demo": "node scripts/demo.mjs build",
     "dev:demo": "node scripts/demo.mjs dev",
-    "test:emulator": "node scripts/demo.mjs test"
+    "test:emulator": "node scripts/demo.mjs test",
+    "migration:dry-run": "tsx scripts/migration/dry-run.ts"
   },
   "engines": {
     "node": ">=18.0.0"
