@@ -834,6 +834,24 @@ h3 + p,
 }
 
 /* Staff operations */
+.routeNotice {
+  position: fixed;
+  z-index: 1200;
+  inset-block-start: 12px;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  padding: 8px 16px;
+  background: var(--green);
+  color: white;
+  border-radius: 12px;
+  pointer-events: none;
+}
+[dir='rtl'] .routeNotice {
+  translate: 50% 0;
+}
+.main[inert] {
+  opacity: 0.55;
+}
 .metrics,
 .reportNumbers {
   display: grid;
