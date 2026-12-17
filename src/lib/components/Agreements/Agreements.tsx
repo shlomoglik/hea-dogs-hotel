@@ -1,0 +1,120 @@
+import { useState } from 'react';
+import Alert from '@mui/material/Alert';
+import Button from '@mui/material/Button';
+import { useUserContext, useLanguage } from '@/lib/context/userContext';
+import { useResource } from '@/lib/boarding/client';
+import { displayTimestamp } from '@/lib/boarding/dates';
+import type { IBooking } from '@/lib/boarding/model';
+import {
+  type ICopy,
+  type IOffer,
+  type IAgreementSummary,
+} from '@/lib/boarding/agreement';
+import { Detail, Panel, Loaded } from '../common/Boarding';
+
+function Text({ copy }: { copy: ICopy }) {
+  const { t } = useLanguage();
+  return (
+    <div className='stack small'>
+      <b>
+        {t('version')} <bdi>{copy.version}</bdi> ·{' '}
+        {t(copy.locale === 'he' ? 'hebrew' : 'english')}
+      </b>
+      <p
+        lang={copy.locale}
+        dir={copy.locale === 'he' ? 'rtl' : 'ltr'}
+        className='agreementText'
+      >
+        {copy.text}
+      </p>
+    </div>
+  );
+}
+
+export function AgreementChoice({
+  offer,
+  checked,
+  change,
+}: {
+  offer: IOffer;
+  checked: boolean;
+  change: (value: boolean) => void;
+}) {
+  const { t } = useLanguage();
+  if (!offer.copy)
+    return offer.required ? (
+      <Alert severity='warning'>{t('noApprovedAgreement')}</Alert>
+    ) : null;
+  return (
+    <Panel title='agreement'>
+      <div className='stack small'>
+        <Text copy={offer.copy} />
+        <label className='dogOption'>
+          <input
+            type='checkbox'
+            checked={checked}
+            onChange={(e) => change(e.target.checked)}
+          />
+          <span>
+            {t('acknowledge')}{' '}
+            <small>
+              {t(offer.required ? 'neededToSubmit' : 'optionalAgreement')}
+            </small>
+          </span>
+        </label>
+      </div>
+    </Panel>
+  );
+}
+
+function OriginalCopy({ booking }: { booking: IBooking }) {
+  const { user } = useUserContext();
+  const args = new URLSearchParams({ id: booking.id });
+  if (booking.ownerId !== user.uid) args.set('ownerId', booking.ownerId);
+  const copy = useResource<ICopy>(user, 'agreements/recorded?' + args);
+  return <Loaded resource={copy}>{(data) => <Text copy={data} />}</Loaded>;
+}
+export function RecordedAgreement({ booking }: { booking: IBooking }) {
+  const { t, lang } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const ack = booking.acknowledgement;
+  if (!ack) return null;
+  return (
+    <Panel title='acknowledged'>
+      <div className='stack small'>
+        <div className='spread'>
+          <b>
+            {t(ack.locale === 'he' ? 'hebrew' : 'english')} ·{' '}
+            <bdi>{ack.version}</bdi>
+          </b>
+          <time dateTime={ack.at}>{displayTimestamp(ack.at, lang)}</time>
+        </div>
+        <Button aria-expanded={open} onClick={() => setOpen(!open)}>
+          {t(open ? 'hideCopy' : 'viewCopy')}
+        </Button>
+        {open && <OriginalCopy booking={booking} />}
+      </div>
+    </Panel>
+  );
+}
+
+export function AgreementSettings() {
+  const { user, t } = useUserContext();
+  const summary = useResource<IAgreementSummary>(user, 'admin/agreements');
+  return (
+    <Panel title='agreement'>
+      <Loaded resource={summary}>
+        {({ required, active }) => (
+          <div className='stack small'>
+            <p>{t(required ? 'neededToSubmit' : 'optionalAgreement')}</p>
+            <dl>
+              <Detail label='hebrew'>{active.he ?? t('unpublished')}</Detail>
+              <Detail label='english'>{active.en ?? t('unpublished')}</Detail>
+            </dl>
+            <p>{t('agreementHelp')}</p>
+          </div>
+        )}
+      </Loaded>
+    </Panel>
+  );
+}

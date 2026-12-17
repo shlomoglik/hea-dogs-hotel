@@ -1,3 +1,4 @@
+import { AgreementSettings } from '@/lib/components/Agreements/Agreements';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Button from '@mui/material/Button';
@@ -138,6 +139,7 @@ export default function Settings() {
                   <Detail label='capacity'>{t('notSet')}</Detail>
                 </dl>
               </Panel>
+              <AgreementSettings />
             </div>
           );
         }}

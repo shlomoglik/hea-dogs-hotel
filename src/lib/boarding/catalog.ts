@@ -8,6 +8,44 @@ function words(en: string, he: string): IText {
 }
 
 export const catalog = {
+  agreement: words('Boarding agreement', 'הסכם אירוח'),
+  version: words('Version', 'גרסה'),
+  hebrew: words('Hebrew', 'עברית'),
+  english: words('English', 'אנגלית'),
+  acknowledged: words('Agreement acknowledged', 'אישור ההסכם'),
+  acknowledge: words(
+    'I have read and agree to this version',
+    'קראתי את הגרסה הזו ואני מסכים/ה לתנאיה',
+  ),
+  neededToSubmit: words('Required to submit a request', 'דרוש להגשת בקשה'),
+  optionalAgreement: words(
+    'Acknowledgement is optional',
+    'אישור ההסכם אינו חובה',
+  ),
+  agreementRequired: words(
+    'Review and accept the current agreement to submit this request.',
+    'כדי לשלוח בקשה יש לקרוא ולאשר את ההסכם העדכני.',
+  ),
+  agreementChanged: words(
+    'This version has changed. Reload the agreement and review it again.',
+    'הגרסה השתנתה. טענו את ההסכם מחדש וקראו אותו שוב.',
+  ),
+  agreementUnavailable: words(
+    'This recorded version is unavailable.',
+    'הגרסה שתועדה אינה זמינה.',
+  ),
+  noApprovedAgreement: words(
+    'No approved version is available in this language. You can save a draft.',
+    'אין גרסה מאושרת בשפה זו. ניתן לשמור טיוטה.',
+  ),
+  reloadAgreement: words('Reload agreement', 'טעינה מחדש של ההסכם'),
+  viewCopy: words('Read acknowledged version', 'קריאת הגרסה שאושרה'),
+  hideCopy: words('Hide agreement', 'הסתרת ההסכם'),
+  unpublished: words('No approved version', 'אין גרסה מאושרת'),
+  agreementHelp: words(
+    'Each language requires independent approval. This screen is read-only.',
+    'כל שפה דורשת אישור נפרד. התצוגה כאן לקריאה בלבד.',
+  ),
   dogNights: words('Booked dog nights', 'לילות אירוח לכלבים'),
   snapshot: words(
     'Instructions saved with this booking',

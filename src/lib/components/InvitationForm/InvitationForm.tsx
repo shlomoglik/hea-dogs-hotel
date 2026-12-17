@@ -1,3 +1,9 @@
+import { AgreementChoice } from '../Agreements/Agreements';
+import {
+  matchesCopy,
+  type IOffer,
+  type IAcceptance,
+} from '@/lib/boarding/agreement';
 import DateFlags from '../Invitations/DateFlags';
 import type { IFlag } from '@/lib/boarding/calendar';
 import { useState, type FormEvent } from 'react';
@@ -29,9 +35,14 @@ export default function InvitationForm({
   booking?: IBooking;
   onSaved?: () => Promise<void>;
 }) {
-  const { t, user, profile, notify, refreshSession } = useUserContext();
+  const { t, lang, user, profile, notify, refreshSession } = useUserContext();
   const router = useRouter();
   const flags = useResource<IFlag[]>(user, 'restrictions');
+  const offer = useResource<IOffer>(user, 'agreements?locale=' + lang);
+  const [answers, setAnswers] = useState<
+    Partial<Record<'he' | 'en', IAcceptance>>
+  >({});
+  const acknowledged = matchesCopy(offer.data?.copy, answers[lang]);
   const dogs = useResource<IDog[]>(user, 'dogs');
   const [initial] = useState(booking);
   const [selected, setSelected] = useState(
@@ -55,11 +66,17 @@ export default function InvitationForm({
       ...values,
       ...dates,
       dogIds: selected,
+      ...(!draft && acknowledged ? { acknowledgement: answers[lang] } : {}),
       status: draft ? 'draft' : 'send_for_confirmation',
     };
     const problem = dateError(dates, hotelDay());
     if (problem) return action.setError(problem);
     if (!selected.length) return action.setError('invalidDog');
+    if (!draft && !offer.data) return action.setError('unavailable');
+    if (!draft && offer.data?.required && !acknowledged)
+      return action.setError(
+        offer.data.copy ? 'agreementRequired' : 'noApprovedAgreement',
+      );
     const parsed = requestSchema.safeParse(input);
     if (!parsed.success) return action.setError('invalid');
     void action.run(async () => {
@@ -154,12 +171,56 @@ export default function InvitationForm({
           <ContactFields profile={initial ?? profile} />
           <Notes label='notes' name='notes' defaultValue={initial?.notes} />
         </Panel>
+        <Loaded resource={offer}>
+          {(current) => (
+            <AgreementChoice
+              offer={current}
+              checked={acknowledged}
+              change={(checked) => {
+                const copy = current.copy;
+                setAnswers((old) => ({
+                  ...old,
+                  [lang]:
+                    checked && copy
+                      ? {
+                          locale: lang,
+                          version: copy.version,
+                          digest: copy.digest,
+                        }
+                      : undefined,
+                }));
+                action.setError(undefined);
+              }}
+            />
+          )}
+        </Loaded>
+        {(action.error === 'agreementChanged' ||
+          action.error === 'agreementRequired' ||
+          action.error === 'noApprovedAgreement') && (
+          <Button
+            type='button'
+            onClick={() => {
+              action.setError(undefined);
+              void offer.refresh();
+            }}
+          >
+            {t('reloadAgreement')}
+          </Button>
+        )}
         <FormActions
           error={action.error}
           busy={action.busy}
           cancel='/app/invitations'
         >
-          <Button type='submit' variant='contained' disabled={action.busy}>
+          <Button
+            type='submit'
+            variant='contained'
+            disabled={
+              action.busy ||
+              !offer.data ||
+              (offer.data.required && !offer.data.copy)
+            }
+          >
             {t('submit')}
           </Button>
           <Button

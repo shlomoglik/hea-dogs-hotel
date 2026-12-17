@@ -833,6 +833,18 @@ h3 + p,
   border-radius: 10px;
 }
 
+.agreementText {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  max-height: 22rem;
+  overflow: auto;
+  padding: 16px;
+  border-inline-start: 3px solid var(--green);
+  background: #f4f8f3;
+  text-align: start;
+}
+
 /* Staff operations */
 .metrics,
 .reportNumbers {
