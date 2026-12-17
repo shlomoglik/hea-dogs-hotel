@@ -14,6 +14,7 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: origin,
+    actionTimeout: 12000,
     browserName: 'chromium',
     trace: 'off',
     screenshot: 'only-on-failure',

@@ -110,6 +110,17 @@ for (const lang of ['he', 'en'] as const)
         await expect(page.getByText(t('approvedMessage'))).toBeVisible();
         await expect(page.getByText('Bring harness · רתמה')).toBeVisible();
         await capture(page, variant + '-approved');
+        await page
+          .getByRole('navigation')
+          .getByRole('link', { name: t('dogs') })
+          .click();
+        await page.locator('.dogCard').filter({ hasText: name }).click();
+        await expect(
+          page.getByRole('heading', { name: t('dogHistory') }),
+        ).toBeVisible();
+        await page.locator('.bookingRow').filter({ hasText: name }).click();
+        await expect(page).toHaveURL(url);
+        await expect(page.getByText(t('approvedMessage'))).toBeVisible();
         await page.getByRole('button', { name: t('language') }).click();
         await page.reload();
         await expect(page.getByText(other('approvedMessage'))).toBeVisible();
