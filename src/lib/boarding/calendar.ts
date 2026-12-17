@@ -158,13 +158,14 @@ export const moves: Partial<Record<IStatus, 'checkIn' | 'checkOut'>> = {
 };
 export function boardFor(items: IBooking[], today: string, flags: IFlag[]) {
   const { stays, arrivals, departures, nights } = scheduleFor(items, today);
-  const pending = items
+  const operational = items.filter((b) => !b.archived);
+  const pending = operational
     .filter((b) => b.status === 'send_for_confirmation')
     .sort(byArrival);
-  const current = items
+  const current = operational
     .filter((b) => b.status === 'checked_in')
     .sort((a, b) => a.endDate.localeCompare(b.endDate));
-  const live = items.filter(
+  const live = operational.filter(
     (b) =>
       b.status === 'checked_in' ||
       b.status === 'confirmed' ||

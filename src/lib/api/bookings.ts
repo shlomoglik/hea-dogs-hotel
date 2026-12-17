@@ -77,7 +77,8 @@ export const editBooking = endpoint(
     await db.runTransaction(async (tx) => {
       const old = readBooking(await tx.get(ref));
       checkRevision(revision, old.revision);
-      if (old.status !== 'draft') throw new BoardingError('invalidState', 409);
+      if (old.archived || old.status !== 'draft')
+        throw new BoardingError('invalidState', 409);
       if (fields.status !== 'draft') await enforceDates(tx, db, fields);
       const proof = await agreementForSubmission(
         tx,
@@ -130,6 +131,7 @@ export function changeStatus(asStaff: boolean) {
         const old = readBooking(await tx.get(ref));
         checkRevision(revision, old.revision);
         if (
+          old.archived ||
           !transitions(old.status, asStaff ? actor.role : 'customer').includes(
             status,
           )
