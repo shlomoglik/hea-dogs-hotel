@@ -1,0 +1,147 @@
+import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
+import Button from '@mui/material/Button';
+import { useUserContext } from '@/lib/context/userContext';
+import { useResource, api } from '@/lib/boarding/client';
+import { restrictionModes, type IRestriction } from '@/lib/boarding/calendar';
+import { hotelDay, displayDay } from '@/lib/boarding/dates';
+import {
+  Heading,
+  Panel,
+  Loaded,
+  Field,
+  Notes,
+  SelectField,
+  FormActions,
+  useAction,
+  Detail,
+} from '@/lib/components/common/Boarding';
+
+function RuleForm({
+  day,
+  previous,
+  refresh,
+}: {
+  day: string;
+  previous?: IRestriction;
+  refresh: () => Promise<void>;
+}) {
+  const { t, user, notify } = useUserContext();
+  const action = useAction();
+  const saved = previous;
+  const active = !!saved && saved.mode !== 'clear';
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = Object.fromEntries(new FormData(e.currentTarget));
+    void action.run(async () => {
+      const update = {
+        day,
+        revision: saved?.revision ?? 0,
+        mode: form.mode as IRestriction['mode'],
+        reason: form.mode === 'clear' ? '' : String(form.reason),
+      };
+      await api(user, 'admin/restrictions/update', 'PATCH', update);
+
+      await refresh();
+      notify('saved');
+    });
+  }
+  return (
+    <form className='stack' noValidate onSubmit={submit}>
+      <SelectField
+        label='restriction'
+        name='mode'
+        defaultValue={active ? saved.mode : 'review'}
+      >
+        {restrictionModes.map((key) => (
+          <option key={key} value={key}>
+            {t(key)}
+          </option>
+        ))}
+        {active && <option value='clear'>{t('clear')}</option>}
+      </SelectField>
+      <Notes
+        label='reason'
+        name='reason'
+        defaultValue={saved?.reason}
+        maxLength={500}
+      />
+      <FormActions error={action.error} busy={action.busy}>
+        <Button
+          type='submit'
+          variant='contained'
+          disabled={action.busy || !day}
+        >
+          {t('updateRule')}
+        </Button>
+        {action.error === 'conflict' && (
+          <Button onClick={() => window.location.reload()}>
+            {t('refresh')}
+          </Button>
+        )}
+      </FormActions>
+    </form>
+  );
+}
+
+export default function Settings() {
+  const { user, t, lang } = useUserContext();
+  const resource = useResource<IRestriction[]>(user, 'admin/restrictions');
+  const [day, setDay] = useState(() => hotelDay());
+  return (
+    <div className='narrow'>
+      <Link href='/app/admin'>{t('returnToDesk')}</Link>
+      <Heading title='settings' subtitle={t('israel')} />
+      <Loaded resource={resource}>
+        {(rules) => {
+          const active = rules.filter((r) => r.mode !== 'clear');
+          const previous = rules.find((r) => r.day === day);
+          return (
+            <div className='stack'>
+              <Panel title='restrictions'>
+                <div className='stack small'>
+                  <p>{t('restrictionHelp')}</p>
+                  <Field
+                    type='date'
+                    label='day'
+                    dir='ltr'
+                    value={day}
+                    onChange={(e) => setDay(e.target.value)}
+                  />
+                  <RuleForm
+                    key={day + '/' + (previous?.revision ?? 0)}
+                    day={day}
+                    previous={previous}
+                    refresh={resource.refresh}
+                  />
+                </div>
+              </Panel>
+              <Panel title='calendar'>
+                {active.length ? (
+                  active.map((rule) => (
+                    <div key={rule.day} className='spread event'>
+                      <div>
+                        <b>
+                          {displayDay(rule.day, lang)} · {t(rule.mode)}
+                        </b>
+                        <p dir='auto'>{rule.reason}</p>
+                      </div>
+                      <Button onClick={() => setDay(rule.day)}>
+                        {t('edit')}
+                      </Button>
+                    </div>
+                  ))
+                ) : (
+                  <p>{t('noRestrictions')}</p>
+                )}
+                <dl>
+                  <Detail label='capacity'>{t('notSet')}</Detail>
+                </dl>
+              </Panel>
+            </div>
+          );
+        }}
+      </Loaded>
+    </div>
+  );
+}

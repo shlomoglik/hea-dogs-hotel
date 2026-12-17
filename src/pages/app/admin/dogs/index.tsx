@@ -1,6 +1,7 @@
+import Link from 'next/link';
 import { useState } from 'react';
 import { useUserContext } from '@/lib/context/userContext';
-import { useResource } from '@/lib/boarding/client';
+import { usePages } from '@/lib/boarding/client';
 import type { IStaffDog } from '@/lib/boarding/model';
 import {
   Heading,
@@ -11,10 +12,11 @@ import {
 import { DogDetails } from '@/lib/components/Dogs/Dogs';
 export default function StaffDogs() {
   const { user, t } = useUserContext();
-  const dogs = useResource<IStaffDog[]>(user, 'admin/dogs');
+  const dogs = usePages<IStaffDog>(user, 'admin/dogs');
   const [search, setSearch] = useState('');
   return (
     <>
+      <Link href='/app/admin/users'>{t('people')}</Link>
       <Heading title='allDogs'>
         <Refresh onClick={dogs.refresh} />
       </Heading>
@@ -34,7 +36,15 @@ export default function StaffDogs() {
           return visible.length ? (
             <div className='cards'>
               {visible.map((dog) => (
-                <DogDetails dog={dog} key={dog.ownerId + '/' + dog.id} />
+                <div
+                  className='panel stack small'
+                  key={dog.ownerId + '/' + dog.id}
+                >
+                  <DogDetails dog={dog} />
+                  <Link href={'/app/admin/users/' + dog.ownerId}>
+                    {t('viewCustomer')}
+                  </Link>
+                </div>
               ))}
             </div>
           ) : (

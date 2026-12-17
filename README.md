@@ -41,6 +41,15 @@ With an installed Chromium, skip the browser download and run `HEA_CHROMIUM=/usr
 
 The server verifies an ID token and obtains the UID from it. It checks the server-only `ADMIN_UIDS` and `STAFF_UIDS` allowlists. Neither profile data nor a browser flag can grant a role. Direct browser database access is denied. All status changes validate the expected record revision in a transaction.
 
+## Staff operations
+
+Use **Staff desk** from a staff account. The overview opens the pending queue. Each metric opens its matching bookings. Staff can approve or decline pending requests, check in approved guests, then check them out. The current dog count is based on actual check-ins. A scheduled arrival or departure stays visible on its original day after a status change. A late or unexpected arrival needs staff review. An alert alone never changes a booking.
+
+- In **Daily care**, search by customer, dog, breed, email or phone. Compare saved care instructions with newer profile details. Notes here stay private to staff.
+- In **Calendar**, the grid counts distinct scheduled overnight dogs. A stay is searchable on both boundary dates. Its last day counts as a departure and does not use a bed that night. The reporting view totals booked dog nights within the selected range. It does not infer occupancy limits, actual billing or payments.
+- The booking list supports overlapping dates, a fully contained range, future arrivals, status and sex. Customer profiles link dogs to booking history. The staff API pages lists by document path and excludes private drafts. Large workbooks still require a separate performance rehearsal before cutover.
+- An administrator can add an advisory flag, block arrivals, block departures, block overnight stays or block all stays touching a specific date. A new flag defaults to review only. Blocking rules are checked during submission and approval. They leave existing approvals unchanged and surface affected stays to staff. Clear a rule to remove its effect. Revisions and an audit event prevent silent overwrites.
+
 ## Firestore model
 
 ```text
@@ -48,6 +57,10 @@ workspace/{uid}                    profile, contact and revision
   dogs/{dogId}                     pet details, care and revision
   invitations/{bookingId}          stay, dog snapshots, revision and timeline
     audit/{eventId}                server-recorded staff or customer action
+    staffNotes/{noteId}            private append-only staff notes
+settings/calendar                  change counter for date rule conflicts
+  restrictions/{localDate}         active or cleared date rule and revision
+    audit/{eventId}                server-recorded administrator change
 ```
 
 Existing dog and invitation paths and the legacy `dogBread` spelling remain compatible. Owner identity numbers are strings distinct from the Auth UID. Booking snapshots preserve the instructions supplied for each stay. Server-only data must stay out of customer-facing projections.

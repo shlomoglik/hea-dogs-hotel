@@ -1,4 +1,8 @@
 import Link from 'next/link';
+import { OperationsProvider } from '@/lib/context/operations';
+import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
+import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import { useRouter } from 'next/router';
 import { signOut } from 'firebase/auth';
 import type { PropsWithChildren } from 'react';
@@ -21,8 +25,11 @@ const account: INav[] = [
   ['/app/settings/me', 'profile', AccountCircleOutlined],
 ];
 const staff: INav[] = [
-  ['/app/admin/invitations', 'requests', CalendarMonthRounded],
-  ['/app/admin/dogs', 'allDogs', PetsRounded],
+  ['/app/admin', 'dashboard', DashboardOutlined],
+  ['/app/admin/daily', 'daily', PetsRounded],
+  ['/app/admin/calendar', 'calendar', CalendarMonthRounded],
+  ['/app/admin/invitations', 'requests', EventNoteOutlined],
+  ['/app/admin/users', 'people', GroupsOutlined],
 ];
 
 export function BasePage({ children }: PropsWithChildren) {
@@ -40,10 +47,7 @@ export function BasePage({ children }: PropsWithChildren) {
           <LanguageButton />
         </div>
         {role !== 'customer' && (
-          <Link
-            className='mode'
-            href={inStaff ? '/app' : '/app/admin/invitations'}
-          >
+          <Link className='mode' href={inStaff ? '/app' : '/app/admin'}>
             <SwapHorizRounded />
             {t(inStaff ? 'customer' : 'operations')}
           </Link>
@@ -55,7 +59,9 @@ export function BasePage({ children }: PropsWithChildren) {
               href={href}
               aria-current={
                 path === href ||
-                (href !== '/app' && path.startsWith(href + '/'))
+                (href !== '/app' &&
+                  href !== '/app/admin' &&
+                  path.startsWith(href + '/'))
                   ? 'page'
                   : undefined
               }
@@ -84,7 +90,13 @@ export function BasePage({ children }: PropsWithChildren) {
           </button>
         </div>
       </aside>
-      <main className='main'>{children}</main>
+      <main className='main'>
+        {inStaff && path !== '/app/admin/settings' ? (
+          <OperationsProvider>{children}</OperationsProvider>
+        ) : (
+          children
+        )}
+      </main>
     </div>
   );
 }

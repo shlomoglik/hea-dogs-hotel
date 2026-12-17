@@ -58,9 +58,11 @@ export function BookingList({ items }: { items: IBooking[] }) {
   );
 }
 export function StatusFilter({
+  staff = false,
   value,
   set,
 }: {
+  staff?: boolean;
   value: string;
   set: (value: string) => void;
 }) {
@@ -72,11 +74,13 @@ export function StatusFilter({
       onChange={(e) => set(e.target.value)}
     >
       <option value=''>{t('all')}</option>
-      {statuses.map((s) => (
-        <option value={s} key={s}>
-          {t(s)}
-        </option>
-      ))}
+      {statuses
+        .filter((s) => !staff || s !== 'draft')
+        .map((s) => (
+          <option value={s} key={s}>
+            {t(s)}
+          </option>
+        ))}
     </SelectField>
   );
 }

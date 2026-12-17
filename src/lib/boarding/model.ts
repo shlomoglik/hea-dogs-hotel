@@ -95,6 +95,7 @@ export function transitions(status: IStatus, role: IRole): IStatus[] {
 
 export const errorCodes = [
   'invalid',
+  'restricted',
   'invalidDate',
   'invalidTime',
   'reversedDates',

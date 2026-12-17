@@ -1,0 +1,91 @@
+import Link from 'next/link';
+import { useState } from 'react';
+import PetsOutlined from '@mui/icons-material/PetsOutlined';
+import LoginRounded from '@mui/icons-material/LoginRounded';
+import LogoutRounded from '@mui/icons-material/LogoutRounded';
+import PendingActionsRounded from '@mui/icons-material/PendingActionsRounded';
+import BedtimeOutlined from '@mui/icons-material/BedtimeOutlined';
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import { useUserContext } from '@/lib/context/userContext';
+import { useOperations } from '@/lib/context/operations';
+import { boardFor, dogCount } from '@/lib/boarding/calendar';
+import { hotelDay, displayDay } from '@/lib/boarding/dates';
+import { Heading, Refresh } from '@/lib/components/common/Boarding';
+import { StaffBookings } from '@/lib/components/Invitations/StaffBookings';
+
+const metrics = {
+  current: PetsOutlined,
+  arrivals: LoginRounded,
+  departures: LogoutRounded,
+  pending: PendingActionsRounded,
+  stays: CalendarMonthOutlined,
+  nights: BedtimeOutlined,
+  alerts: WarningAmberRounded,
+};
+type IMetric = keyof typeof metrics;
+export default function Dashboard() {
+  const { items, rules, refresh } = useOperations();
+  const { t, role, lang } = useUserContext();
+  const today = hotelDay();
+  const board = boardFor(items, today, rules);
+  const [selected, setSelected] = useState<IMetric>('pending');
+  return (
+    <>
+      <Heading title='dashboard' subtitle={displayDay(today, lang, true)}>
+        <div className='actions'>
+          <Link href='/app/admin/reports'>{t('reports')}</Link>
+          {role === 'admin' && (
+            <Link href='/app/admin/settings'>{t('settings')}</Link>
+          )}
+          <Refresh onClick={refresh} />
+        </div>
+      </Heading>
+      <div className='stack'>
+        <div className='metrics'>
+          {(Object.keys(metrics) as IMetric[]).map((key) => {
+            const list = board[key];
+            const Icon = metrics[key];
+            const dogs = key === 'current' || key === 'nights';
+            return (
+              <button
+                key={key}
+                type='button'
+                aria-pressed={selected === key}
+                onClick={() => setSelected(key)}
+                className={'metric ' + key}
+              >
+                <span>
+                  <Icon />
+                  {t(key)}
+                </span>
+                <strong>{dogs ? dogCount(list) : list.length}</strong>
+                <small>
+                  {dogs ? list.length : dogCount(list)}{' '}
+                  {t(dogs ? 'bookingTotal' : 'dogTotal')}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+        <div className='spread'>
+          <h2>{t(selected)}</h2>
+          <Link
+            href={
+              selected === 'current'
+                ? '/app/admin/daily'
+                : '/app/admin/calendar'
+            }
+          >
+            {t(selected === 'current' ? 'daily' : 'calendar')}
+          </Link>
+        </div>
+        {selected === 'alerts' && !board.alerts.length ? (
+          <div className='empty'>{t('clearAlerts')}</div>
+        ) : (
+          <StaffBookings items={board[selected]} refresh={refresh} />
+        )}
+      </div>
+    </>
+  );
+}

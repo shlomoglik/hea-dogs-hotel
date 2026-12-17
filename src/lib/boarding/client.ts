@@ -33,18 +33,22 @@ export async function api<T>(
 }
 
 type IResource<T> = { data?: T; error?: IErrorCode; path: string };
-export function useResource<T>(user: User, path: string) {
+export function useResource<T>(
+  user: User,
+  path: string,
+  fetcher: (user: User, path: string) => Promise<T> = api<T>,
+) {
   const [state, setState] = useState<IResource<T>>({ path });
   const generation = useRef(0);
   const refresh = useCallback(async () => {
     const seq = ++generation.current;
     try {
-      const data = await api<T>(user, path);
+      const data = await fetcher(user, path);
       if (generation.current === seq) setState({ path, data });
     } catch (e) {
       if (generation.current === seq) setState({ path, error: failure(e) });
     }
-  }, [path, user]);
+  }, [path, user, fetcher]);
   useEffect(() => {
     // Defer the initial request so React Strict Mode can dispose a superseded subscription.
     let active = true;
@@ -58,4 +62,19 @@ export function useResource<T>(user: User, path: string) {
     };
   }, [refresh]);
   return { ...(state.path === path ? state : { path }), refresh };
+}
+
+type IPage<T> = { items: T[]; next: Record<string, string> | null };
+async function pages<T>(user: User, path: string): Promise<T[]> {
+  const records: T[] = [];
+  let url = path;
+  while (url) {
+    const page: IPage<T> = await api<IPage<T>>(user, url);
+    records.push(...page.items);
+    url = page.next ? path + '?' + new URLSearchParams(page.next) : '';
+  }
+  return records;
+}
+export function usePages<T>(user: User, path: string) {
+  return useResource<T[]>(user, path, pages<T>);
 }

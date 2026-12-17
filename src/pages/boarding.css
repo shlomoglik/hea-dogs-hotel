@@ -587,6 +587,9 @@ h3 + p,
   gap: 10px;
 }
 @media (max-width: 900px) {
+  html {
+    scroll-padding-block: 86px calc(86px + env(safe-area-inset-bottom));
+  }
   .layout {
     display: block;
   }
@@ -828,4 +831,233 @@ h3 + p,
   padding-inline: 10px;
   font-weight: 600;
   border-radius: 10px;
+}
+
+/* Staff operations */
+.metrics,
+.reportNumbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.metric,
+.reportNumbers > div {
+  padding: 18px;
+  border-radius: 17px;
+  border: 1px solid var(--border);
+  background: white;
+  text-align: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.metric span {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.metric svg {
+  color: var(--green);
+  font-size: 1.25rem;
+}
+.metric strong,
+.reportNumbers strong {
+  font-size: 2.05rem;
+  line-height: 1.1;
+  font-weight: 800;
+}
+.metric.alerts svg,
+.flagText {
+  color: #8a4416;
+}
+.metric[aria-pressed='true'],
+.segmented [aria-pressed='true'],
+.monthGrid button[aria-pressed='true'] {
+  background: #155744;
+  color: white;
+  border-color: #155744;
+}
+.metric[aria-pressed='true'] *,
+.monthGrid button[aria-pressed='true'] * {
+  color: white;
+}
+.metric:hover,
+.segmented button:hover,
+.monthGrid button:hover,
+.customerCard:hover {
+  border-color: #145744;
+}
+.metric small {
+  font-size: 0.92rem;
+}
+.segmented {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.segmented button {
+  border: 1px solid var(--border);
+  background: white;
+  padding: 8px 14px;
+  border-radius: 12px;
+  font-weight: 700;
+  min-height: 44px;
+}
+.monthGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+}
+.monthGrid > b {
+  padding-block: 7px;
+  font-size: 0.95rem;
+}
+.monthGrid button {
+  padding: 10px;
+  border: 1px solid var(--border);
+  background: #f9faf7;
+  min-height: 72px;
+  border-radius: 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: relative;
+}
+.monthGrid button span {
+  color: var(--green);
+  font-weight: 800;
+  align-self: flex-end;
+}
+.monthGrid button[aria-current='date'] {
+  box-shadow: inset 0 0 0 2px #459983;
+}
+.monthGrid button.flagged:after,
+.legend span:before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #e39135;
+  display: inline-block;
+}
+.monthGrid button.flagged:after {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 6px;
+}
+.legend {
+  margin-block-start: 15px;
+}
+.legend span:before {
+  margin-inline-end: 6px;
+}
+.flagText,
+.staffNote {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff1d2;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.staffNote {
+  background: #f5f6f1;
+}
+.staffNote time {
+  color: var(--muted);
+  font-size: 0.91rem;
+}
+.staffNote p {
+  color: var(--ink);
+  white-space: pre-wrap;
+}
+.reportNumbers {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.reportNumbers > div {
+  flex-direction: column;
+  padding: 12px;
+  line-height: 1.18;
+}
+.reportNumbers + p {
+  margin-block-start: 16px;
+}
+.customerCard:hover {
+  text-decoration: none;
+}
+.customerCard p {
+  font-size: 1rem;
+  font-weight: 500;
+}
+@media (max-width: 1150px) {
+  .metrics,
+  .reportNumbers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .metrics,
+  .reportNumbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .metric {
+    padding: 12px;
+    gap: 6px 9px;
+  }
+  .metric span {
+    font-size: 0.96rem;
+  }
+  .metric strong,
+  .reportNumbers strong {
+    font-size: 1.62rem;
+  }
+  .month.panel {
+    padding: 12px;
+  }
+  .monthGrid {
+    gap: 3px;
+  }
+  .monthGrid button {
+    min-height: 62px;
+    padding: 6px 5px;
+    flex-direction: column;
+  }
+  .monthGrid button.flagged:after {
+    width: 7px;
+    height: 7px;
+    inset-inline-end: 3px;
+    top: 4px;
+  }
+  .monthGrid > b {
+    font-size: 0.8rem;
+  }
+  .month h2 {
+    font-size: 1.18rem;
+  }
+  .month .actions {
+    gap: 3px;
+  }
+  .month .iconButton {
+    min-width: 34px;
+  }
+  .month button.MuiButton-root {
+    min-width: 0;
+    padding: 4px 8px;
+  }
+  .segmented button {
+    font-size: 0.96rem;
+    padding: 7px 10px;
+  }
+  .layout nav a {
+    font-size: 0.81rem;
+  }
+  .staffBooking > .stack {
+    margin-block-end: 16px;
+  }
 }

@@ -1,3 +1,5 @@
+import DateFlags from '../Invitations/DateFlags';
+import type { IFlag } from '@/lib/boarding/calendar';
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/router';
 import Button from '@mui/material/Button';
@@ -29,6 +31,7 @@ export default function InvitationForm({
 }) {
   const { t, user, profile, notify, refreshSession } = useUserContext();
   const router = useRouter();
+  const flags = useResource<IFlag[]>(user, 'restrictions');
   const dogs = useResource<IDog[]>(user, 'dogs');
   const [initial] = useState(booking);
   const [selected, setSelected] = useState(
@@ -143,6 +146,9 @@ export default function InvitationForm({
             )}
           </div>
           <p>{t('localTime')}</p>
+          <Loaded resource={flags}>
+            {(rules) => <DateFlags rules={rules} stay={dates} />}
+          </Loaded>
         </Panel>
         <Panel title='contact'>
           <ContactFields profile={initial ?? profile} />

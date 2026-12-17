@@ -1,13 +1,15 @@
 import { useRouter } from 'next/router';
 import { useResource } from '@/lib/boarding/client';
-import type { IDog } from '@/lib/boarding/model';
+import { BookingList } from '../../Invitations/Invitations';
+import type { IDog, IBooking } from '@/lib/boarding/model';
 import { useUserContext } from '@/lib/context/userContext';
-import { Heading, Loaded, Problem } from '../../common/Boarding';
+import { Heading, Loaded, Panel, Problem } from '../../common/Boarding';
 import DogForm from '../DogForm';
 export default function DogPage() {
   const router = useRouter();
   const { user } = useUserContext();
   const resource = useResource<IDog[]>(user, 'dogs');
+  const history = useResource<IBooking[]>(user, 'invitation');
   return (
     <div className='narrow'>
       <Heading title='editDog' />
@@ -15,13 +17,26 @@ export default function DogPage() {
         {(dogs) => {
           const dog = dogs.find((d) => d.id === router.query.dogId);
           return dog ? (
-            <DogForm
-              key={dog.id}
-              dog={dog}
-              onSaved={async () => {
-                await router.push('/app/dogs');
-              }}
-            />
+            <div className='stack'>
+              <DogForm
+                key={dog.id}
+                dog={dog}
+                onSaved={async () => {
+                  await router.push('/app/dogs');
+                }}
+              />
+              <Panel title='dogHistory'>
+                <Loaded resource={history}>
+                  {(items) => (
+                    <BookingList
+                      items={items.filter((b) =>
+                        b.dogs.some((d) => d.id === dog.id),
+                      )}
+                    />
+                  )}
+                </Loaded>
+              </Panel>
+            </div>
           ) : (
             <Problem code='notFound' />
           );
