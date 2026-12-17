@@ -33,7 +33,7 @@ Use JDK 21. If missing, install it with `brew install --cask temurin@21`. Run th
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
 export PATH="$JAVA_HOME/bin:$PATH"
 java -version
-node_modules/.bin/firebase setup:emulators:firestore
+node_modules/.bin/firebase setup:emulators:firestore --project demo-hea-boarding --non-interactive
 npm run dev:demo
 ```
 
@@ -101,7 +101,7 @@ To let the plugin inspect settings, **sign in privately in the same trusted work
 
 ```sh
 cd scripts/staging
-../../node_modules/.bin/firebase login
+FIREBASE_DEBUG_PATH=/dev/null ../../node_modules/.bin/firebase login
 ```
 
 For a trusted remote terminal without a local browser, use `login --no-localhost` and complete the flow there. Keep links, codes and tokens out of chat. A Mac login does not authenticate another machine.

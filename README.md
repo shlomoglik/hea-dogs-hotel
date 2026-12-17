@@ -12,7 +12,7 @@ Use Node 22, Yarn Classic 1.22.22 and Java 21. Builds use local fonts. No Fireba
 
 ```sh
 corepack yarn install --frozen-lockfile --non-interactive
-node_modules/.bin/firebase setup:emulators:firestore
+node_modules/.bin/firebase setup:emulators:firestore --project demo-hea-boarding --non-interactive
 npm run type-check
 npm run lint
 npm test -- --runInBand
