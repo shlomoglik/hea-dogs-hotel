@@ -141,9 +141,13 @@ export function plan(input: unknown) {
   const dogs = groups(book.dogs, (d) => d.key);
   const dogIds = groups(book.dogs, (d) => JSON.stringify([d.person, d.id]));
   const inputRows = book.rows.map((row) => rowSchema.safeParse(row));
+  // Even an invalid row can conflict with another row's stable source key.
   const sourceIds = groups(
-    inputRows.flatMap((result) => (result.success ? [result.data] : [])),
-    (r) => r.sourceId,
+    book.rows.flatMap((raw) => {
+      const id = (raw as { sourceId?: unknown } | null)?.sourceId;
+      return typeof id === 'string' ? [id] : [];
+    }),
+    (id) => id,
   );
   const decisions: IDecision[] = inputRows.map((result, i): IDecision => {
     const position = i + 1;
