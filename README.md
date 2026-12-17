@@ -2,9 +2,11 @@
 
 A Hebrew and English boarding app built with the Next.js Pages Router, React, TypeScript, Material UI, Firebase Auth and Firestore.
 
-[Workflow map](REQUIREMENTS.md) · [Acceptance](ACCEPTANCE.md) · [Current checkpoint](TASKS.md) · [Agent guidance](AGENTS.md)
+[Workflow map](REQUIREMENTS.md) · [Acceptance](ACCEPTANCE.md) · [Current checkpoint](TASKS.md) · [Agent guidance](AGENTS.md) · [Mac setup for emulators and Staging](docs/staging.md)
 
 ## Safe local setup
+
+For a clean worktree and separate Mac commands, see the [Staging guide](docs/staging.md). Use `npm run dev:demo` for disposable data. `npm run check:staging` verifies hosted settings with authorized credentials. `npm run dev:staging` repeats that check and runs the app against persistent Staging services. Neither launcher writes `.env.local`.
 
 Use Node 22, Yarn Classic 1.22.22 and Java 21. Builds use local fonts. No Firebase credentials are required for the following commands.
 
@@ -39,7 +41,7 @@ With an installed Chromium, skip the browser download and run `HEA_CHROMIUM=/usr
 2. Save a draft for later or submit it. The customer can edit the draft. A submitted request awaits staff review and remains visible under My bookings.
 3. Authorized staff open Staff desk and review the details before deciding. Reopening the customer booking shows its status and history.
 
-The server verifies an ID token and obtains the UID from it. It checks the server-only `ADMIN_UIDS` and `STAFF_UIDS` allowlists. Neither profile data nor a browser flag can grant a role. Direct browser database access is denied. All status changes validate the expected record revision in a transaction.
+The server verifies an ID token and obtains the UID from it. It checks server-only `ADMIN_UIDS` and `STAFF_UIDS` allowlists. Staging uses its own `HEA_STAGING_ADMIN_UIDS` and `HEA_STAGING_STAFF_UIDS` exclusively. Neither profile data nor a browser flag can grant a role. Direct browser database access is denied. All status changes validate the expected record revision in a transaction.
 
 ## Staff operations
 
