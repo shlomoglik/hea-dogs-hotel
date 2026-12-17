@@ -13,7 +13,9 @@ import type { ICopy } from '../../src/lib/boarding/agreement';
 import admin from '../../src/lib/firebase/admin';
 
 assertIsolated();
-const config = admin.firestore().doc('settings/agreements');
+const db = admin.firestore();
+const config = db.doc('settings/agreements');
+const fixtureOwners = new Set<string>();
 const he = 'טקסט בדיקה בלבד · 1',
   en = 'Synthetic test text only · 2';
 const version = (locale: ILocale) => (locale === 'he' ? 'he-1' : 'en-2');
@@ -40,6 +42,16 @@ test.afterEach(async () => {
     await doc(locale, version(locale)).delete();
     await doc(locale, 'next').delete();
   }
+  // Leave the staff queue as we found it for later pagination and navigation checks.
+  assertIsolated();
+  for (const uid of fixtureOwners) {
+    const workspace = db.collection('workspace').doc(uid);
+    await db.recursiveDelete(workspace);
+    expect(
+      (await workspace.collection('invitations').limit(1).get()).empty,
+    ).toBe(true);
+  }
+  fixtureOwners.clear();
 });
 
 async function auth(request: APIRequestContext, uid: string) {
@@ -56,6 +68,9 @@ async function dogFor(
   uid: string,
   dogName = 'Olive',
 ) {
+  if (!/^demo-contract-[a-z-]+$/.test(uid))
+    throw new Error('Only isolated agreement fixtures may be created');
+  fixtureOwners.add(uid);
   const user = await auth(request, uid);
   const { ids } = await (
     await user('dogs/create', 'POST', [
@@ -293,9 +308,7 @@ for (const lang of ['he', 'en'] as const) {
       const draft = await record();
       expect(draft).not.toHaveProperty('acknowledgement');
       // Even a valid-looking value left on an old draft must never appear as acceptance.
-      const stored = admin
-        .firestore()
-        .doc('workspace/' + uid + '/invitations/' + draft.id);
+      const stored = db.doc('workspace/' + uid + '/invitations/' + draft.id);
       await stored.update({
         acknowledgement: {
           locale: alt,
@@ -470,7 +483,7 @@ test('unapproved, missing, altered or stale versions cannot establish consent, i
 test('an orphaned acknowledgement on a draft cannot become evidence on either submission route', async ({
   request,
 }) => {
-  const uid = 'demo-draft-guard';
+  const uid = 'demo-contract-draft-guard';
   const { user, stay } = await dogFor(request, uid);
   const draft = { ...stay, status: 'draft' };
   for (const required of [true, false]) {
@@ -479,9 +492,7 @@ test('an orphaned acknowledgement on a draft cannot become evidence on either su
       const { id } = await (
         await user('invitation/create', 'POST', draft)
       ).json();
-      const ref = admin
-        .firestore()
-        .doc('workspace/' + uid + '/invitations/' + id);
+      const ref = db.doc('workspace/' + uid + '/invitations/' + id);
       // Model a stray field on an old record. Only this submission may establish evidence.
       await ref.update({
         acknowledgement: {
