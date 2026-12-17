@@ -1,5 +1,10 @@
 import { createHash } from 'node:crypto';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Locator,
+} from '@playwright/test';
 import { capture, labels, login, open, token } from './helpers';
 import { assertIsolated } from '../isolated';
 import { hotelDay, moveDay, type ILocale } from '../../src/lib/boarding/dates';
@@ -46,11 +51,15 @@ async function auth(request: APIRequestContext, uid: string) {
       headers: { Authorization: 'Bearer ' + id },
     });
 }
-async function dogFor(request: APIRequestContext, uid: string) {
+async function dogFor(
+  request: APIRequestContext,
+  uid: string,
+  dogName = 'Olive',
+) {
   const user = await auth(request, uid);
   const { ids } = await (
     await user('dogs/create', 'POST', [
-      { dogName: 'Olive', dogGender: 'Female', dogBread: 'Mixed', dogAge: '6' },
+      { dogName, dogGender: 'Female', dogBread: 'Mixed', dogAge: '6' },
     ])
   ).json();
   return {
@@ -66,156 +75,325 @@ async function dogFor(request: APIRequestContext, uid: string) {
   };
 }
 
+async function center(locator: Locator) {
+  await locator.evaluate((element) =>
+    element.scrollIntoView({ block: 'center' }),
+  );
+}
+
+async function checkText(locator: Locator, lang: ILocale, text: string) {
+  await expect(locator).toHaveText(text);
+  await expect(locator).toHaveAttribute('lang', lang);
+  await expect(locator).toHaveAttribute('dir', lang === 'he' ? 'rtl' : 'ltr');
+  await center(locator);
+}
+
+for (const lang of ['he', 'en'] as const)
+  for (const mobile of [true, false]) {
+    const variant = lang + '-' + (mobile ? 'mobile' : 'desktop');
+    test(
+      'the customer and staff reopen the acknowledged version after approval · ' +
+        variant,
+      async ({ browser, request }) => {
+        const uid = 'demo-contract-' + variant;
+        const name = 'Olive ' + variant;
+        const { user, stay } = await dogFor(request, uid, name);
+        const t = labels(lang);
+        const alt = lang === 'he' ? 'en' : 'he',
+          other = labels(alt);
+        const { context, page, failures } = await open(browser, lang, mobile);
+        await login(page, lang, uid);
+        await page
+          .getByRole('navigation')
+          .getByRole('link', { name: t('bookings') })
+          .click();
+        await page
+          .getByRole('link', { name: t('newBooking'), exact: true })
+          .click();
+        await page.getByRole('checkbox', { name: /Olive/ }).check();
+        await page.getByLabel(t('startDate')).fill(stay.startDate);
+        await page.getByLabel(t('endDate')).fill(stay.endDate);
+        await page.getByLabel(t('ownerName')).fill(stay.ownerName);
+        await page.getByLabel(t('phone')).fill(stay.phone);
+        await page.getByLabel(t('notes')).fill('Immutable original · טקסט');
+        const copy = lang === 'he' ? he : en;
+        await checkText(page.locator('.agreementText'), lang, copy);
+        await capture(page, variant + '-agreement-choice');
+        await page
+          .getByRole('button', { name: t('submit'), exact: true })
+          .click();
+        await expect(page.getByText(t('agreementRequired'))).toBeVisible();
+        const check = page.getByRole('checkbox', {
+          name: new RegExp(t('acknowledge')),
+        });
+        await check.check();
+        await page.getByRole('button', { name: t('language') }).click();
+        await expect(page.locator('.agreementText')).toHaveText(
+          alt === 'he' ? he : en,
+        );
+        await expect(
+          page.getByRole('checkbox', {
+            name: new RegExp(other('acknowledge')),
+          }),
+        ).not.toBeChecked();
+        await expect(page.getByLabel(other('notes'))).toHaveValue(
+          'Immutable original · טקסט',
+        );
+        await page.getByRole('button', { name: other('language') }).click();
+        await expect(check).toBeChecked();
+        await page
+          .getByRole('button', { name: t('submit'), exact: true })
+          .click();
+        await expect(page.getByText(t('waiting'))).toBeVisible();
+        const [saved]: IBooking[] = await (await user('invitation')).json();
+        expect(saved.acknowledgement).toMatchObject({
+          locale: lang,
+          ...active[lang],
+          at: expect.stringMatching(/^\d{4}-/),
+        });
+        const text = 'New synthetic copy';
+        await doc(lang, 'next').create({
+          approved: true,
+          approvedAt: new Date().toISOString(),
+          text,
+        });
+        await config.update({
+          active: { ...active, [lang]: pin('next', text) },
+        });
+        await page.reload();
+        await page.getByRole('button', { name: t('viewCopy') }).click();
+        await expect(page.locator('.agreementText')).toHaveText(copy);
+        await expect(page.getByText(text)).toHaveCount(0);
+        await expect(page.locator('.agreementText')).toHaveAttribute(
+          'lang',
+          lang,
+        );
+        const path = 'agreements/recorded?id=' + saved.id;
+        const otherUser = await auth(request, 'demo-contract-other');
+        expect((await otherUser(path)).status()).toBe(404);
+        expect((await otherUser(path + '&ownerId=' + uid)).status()).toBe(403);
+        const staff = await auth(request, 'demo-desk');
+        const verified: ICopy = await (
+          await staff(path + '&ownerId=' + uid)
+        ).json();
+        expect(verified.text).toBe(copy);
+        expect((await staff('admin/agreements')).status()).toBe(403);
+        expect(
+          (
+            await staff('admin/invitations/status', 'PATCH', {
+              id: saved.id,
+              ownerId: uid,
+              revision: saved.revision,
+              status: 'confirmed',
+              acknowledgement: { locale: alt, ...active[alt] },
+            })
+          ).status(),
+        ).toBe(400);
+        const adminUser = await auth(request, 'demo-manager');
+        const summary = await (await adminUser('admin/agreements')).json();
+        expect(summary).toMatchObject({
+          required: true,
+          active: { [lang]: 'next', [alt]: active[alt].version },
+        });
+        // Review the original in the opposite UI language after the active pin has moved.
+        const desk = await open(browser, alt, mobile);
+        await login(desk.page, alt, 'demo-desk');
+        await desk.page
+          .getByRole('link', { name: other('operations') })
+          .click();
+        await expect(
+          desk.page.getByRole('heading', {
+            name: other('dashboard'),
+            exact: true,
+          }),
+        ).toBeVisible();
+        await desk.page
+          .getByRole('navigation')
+          .getByRole('link', { name: other('requests'), exact: true })
+          .click();
+        await expect(desk.page).toHaveURL('/app/admin/invitations');
+        await expect(
+          desk.page.getByRole('heading', {
+            name: other('requests'),
+            level: 1,
+            exact: true,
+          }),
+        ).toBeVisible();
+        const row = desk.page
+          .locator('article.staffBooking')
+          .filter({ hasText: name });
+        await row
+          .getByRole('button', { name: other('approve'), exact: true })
+          .click();
+        const dialog = desk.page.getByRole('dialog');
+        await dialog.getByRole('button', { name: other('viewCopy') }).click();
+        await checkText(dialog.locator('.agreementText'), lang, copy);
+        await expect(dialog.getByText(text)).toHaveCount(0);
+        const confirm = dialog.getByRole('button', {
+          name: other('confirmAction'),
+        });
+        await expect(confirm).toBeEnabled();
+        await capture(desk.page, variant + '-agreement-staff');
+        await confirm.click();
+        await expect(
+          row.getByText(other('confirmed'), { exact: true }),
+        ).toBeVisible();
+        const [approved]: IBooking[] = await (await user('invitation')).json();
+        expect(approved).toMatchObject({ status: 'confirmed', revision: 2 });
+        expect(approved.acknowledgement).toEqual(saved.acknowledgement);
+        await page.reload();
+        await expect(page.getByText(t('approvedMessage'))).toBeVisible();
+        await page.getByRole('button', { name: t('viewCopy') }).click();
+        await checkText(page.locator('.agreementText'), lang, copy);
+        await capture(page, variant + '-agreement');
+        expect(desk.failures).toEqual([]);
+        await desk.context.close();
+        expect(failures).toEqual([]);
+        await context.close();
+      },
+    );
+  }
+
 for (const lang of ['he', 'en'] as const) {
   test(
-    'consent is specific to language and immutable version · ' + lang,
+    'a draft needs a fresh choice after a missing or changed agreement · ' +
+      lang,
     async ({ browser, request }) => {
-      const uid = 'demo-contract-' + lang;
+      const uid = 'demo-contract-stale-' + lang;
       const { user, stay } = await dogFor(request, uid);
+      const alt = lang === 'he' ? 'en' : 'he';
+      await config.update({ active: { [alt]: active[alt] } });
+      const { context, page, failures } = await open(browser, lang, true);
       const t = labels(lang);
-      const alt = lang === 'he' ? 'en' : 'he',
-        other = labels(alt);
-      const { context, page, failures } = await open(
-        browser,
-        lang,
-        lang === 'he',
-      );
       await login(page, lang, uid);
-      await page
-        .getByRole('navigation')
-        .getByRole('link', { name: t('bookings') })
-        .click();
-      await page
-        .getByRole('link', { name: t('newBooking'), exact: true })
-        .click();
-      await page.getByRole('checkbox', { name: /Olive/ }).check();
+      await page.getByRole('link', { name: t('newBooking') }).click();
+      const dog = page.getByRole('checkbox', { name: /Olive/ });
+      await dog.check();
       await page.getByLabel(t('startDate')).fill(stay.startDate);
       await page.getByLabel(t('endDate')).fill(stay.endDate);
       await page.getByLabel(t('ownerName')).fill(stay.ownerName);
       await page.getByLabel(t('phone')).fill(stay.phone);
-      await page.getByLabel(t('notes')).fill('Immutable original · טקסט');
-      const copy = lang === 'he' ? he : en;
-      await expect(page.locator('.agreementText')).toHaveText(copy);
-      await page
-        .getByRole('button', { name: t('submit'), exact: true })
-        .click();
-      await expect(page.getByText(t('agreementRequired'))).toBeVisible();
-      const check = page.getByRole('checkbox', {
+      const notes = 'טיוטה · synthetic notes';
+      await page.getByLabel(t('notes')).fill(notes);
+      const missing = page.getByText(t('noApprovedAgreement'));
+      await expect(missing).toBeVisible();
+      await expect(page.locator('.agreementText')).toHaveCount(0);
+      const submit = page.getByRole('button', {
+        name: t('submit'),
+        exact: true,
+      });
+      const save = page.getByRole('button', { name: t('saveDraft') });
+      const edit = page.getByRole('button', { name: t('edit') });
+      const reload = page.getByRole('button', { name: t('reloadAgreement') });
+      const record = async () =>
+        (await (await user('invitation')).json())[0] as IBooking;
+      await expect(submit).toBeDisabled();
+      await save.click();
+      await expect(edit).toBeVisible();
+      const draft = await record();
+      expect(draft).not.toHaveProperty('acknowledgement');
+      // Even a valid-looking value left on an old draft must never appear as acceptance.
+      const stored = admin
+        .firestore()
+        .doc('workspace/' + uid + '/invitations/' + draft.id);
+      await stored.update({
+        acknowledgement: {
+          locale: alt,
+          ...active[alt],
+          at: new Date().toISOString(),
+        },
+      });
+      await page.reload();
+      await expect(edit).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: t('acknowledged') }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: t('viewCopy') }),
+      ).toHaveCount(0);
+      await capture(page, lang + '-mobile-agreement-draft');
+      await edit.click();
+      await expect(missing).toBeVisible();
+      await center(missing);
+      await capture(page, lang + '-mobile-agreement-missing');
+      await config.update({ active });
+      await reload.click();
+      const choice = page.getByRole('checkbox', {
         name: new RegExp(t('acknowledge')),
       });
-      await check.check();
-      await page.getByRole('button', { name: t('language') }).click();
-      await expect(page.locator('.agreementText')).toHaveText(
-        alt === 'he' ? he : en,
-      );
-      await expect(
-        page.getByRole('checkbox', { name: new RegExp(other('acknowledge')) }),
-      ).not.toBeChecked();
-      await expect(page.getByLabel(other('notes'))).toHaveValue(
-        'Immutable original · טקסט',
-      );
-      await page.getByRole('button', { name: other('language') }).click();
-      await expect(check).toBeChecked();
-      await page
-        .getByRole('button', { name: t('submit'), exact: true })
-        .click();
-      await expect(page.getByText(t('waiting'))).toBeVisible();
-      const [saved]: IBooking[] = await (await user('invitation')).json();
-      expect(saved.acknowledgement).toMatchObject({
-        locale: lang,
-        ...active[lang],
-        at: expect.stringMatching(/^\d{4}-/),
-      });
-      const text = 'New synthetic copy';
+      await choice.check();
+      // Even a checked box is discarded when saving instead of submitting.
+      await save.click();
+      await expect(edit).toBeVisible();
+      expect(await record()).not.toHaveProperty('acknowledgement');
+      expect((await stored.get()).data()).not.toHaveProperty('acknowledgement');
+      await edit.click();
+      await expect(choice).not.toBeChecked();
+      await choice.check();
+      const text =
+        lang === 'he' ? 'טקסט בדיקה בלבד · 3' : 'Synthetic test text only · 3';
       await doc(lang, 'next').create({
         approved: true,
         approvedAt: new Date().toISOString(),
         text,
       });
       await config.update({ active: { ...active, [lang]: pin('next', text) } });
-      await page.reload();
-      await page.getByRole('button', { name: t('viewCopy') }).click();
-      await expect(page.locator('.agreementText')).toHaveText(copy);
-      await expect(page.getByText(text)).toHaveCount(0);
-      await capture(page, lang + '-agreement');
-      const path = 'agreements/recorded?id=' + saved.id;
-      const otherUser = await auth(request, 'demo-contract-other');
-      expect((await otherUser(path)).status()).toBe(404);
-      expect((await otherUser(path + '&ownerId=' + uid)).status()).toBe(403);
-      const staff = await auth(request, 'demo-desk');
-      const verified: ICopy = await (
-        await staff(path + '&ownerId=' + uid)
-      ).json();
-      expect(verified.text).toBe(copy);
-      expect((await staff('admin/agreements')).status()).toBe(403);
-      const adminUser = await auth(request, 'demo-manager');
-      const summary = await (await adminUser('admin/agreements')).json();
-      expect(summary).toMatchObject({
-        required: true,
-        active: { [lang]: 'next', [alt]: active[alt].version },
+      await submit.click();
+      const changed = page.getByText(t('agreementChanged'));
+      await expect(changed).toBeVisible();
+      expect(await record()).toMatchObject({ status: 'draft', revision: 2 });
+      expect(await record()).not.toHaveProperty('acknowledgement');
+      await center(changed);
+      await capture(page, lang + '-mobile-agreement-changed');
+      await reload.click();
+      await checkText(page.locator('.agreementText'), lang, text);
+      await expect(choice).not.toBeChecked();
+      await expect(dog).toBeChecked();
+      await expect(page.getByLabel(t('phone'))).toHaveValue(stay.phone);
+      await expect(page.getByLabel(t('notes'))).toHaveValue(notes);
+      await expect(page.getByLabel(t('startDate'))).toHaveValue(stay.startDate);
+      await choice.check();
+      await submit.click();
+      await expect(page.getByText(t('waiting'))).toBeVisible();
+      expect((await record()).acknowledgement).toMatchObject({
+        locale: lang,
+        ...pin('next', text),
       });
       expect(failures).toEqual([]);
       await context.close();
     },
   );
-}
 
-test('missing locale allows a draft and a concurrent version change needs a new selection', async ({
-  browser,
-  request,
-}) => {
-  const uid = 'demo-contract-stale';
-  const { user, stay } = await dogFor(request, uid);
-  await config.update({ active: { he: active.he } });
-  const { context, page, failures } = await open(browser, 'en', true);
-  const t = labels('en');
-  await login(page, 'en', uid);
-  await page.getByRole('link', { name: t('newBooking') }).click();
-  await page.getByRole('checkbox', { name: /Olive/ }).check();
-  await page.getByLabel(t('startDate')).fill(stay.startDate);
-  await page.getByLabel(t('endDate')).fill(stay.endDate);
-  await page.getByLabel(t('ownerName')).fill(stay.ownerName);
-  await page.getByLabel(t('phone')).fill(stay.phone);
-  await expect(page.getByText(t('noApprovedAgreement'))).toBeVisible();
-  await expect(page.getByText(he)).toHaveCount(0);
-  const submit = page.getByRole('button', { name: t('submit'), exact: true });
-  await expect(submit).toBeDisabled();
-  await page.getByRole('button', { name: t('saveDraft') }).click();
-  const edit = page.getByRole('button', { name: t('edit') });
-  await expect(edit).toBeVisible();
-  const record = async () =>
-    (await (await user('invitation')).json())[0] as IBooking;
-  expect((await record()).acknowledgement).toBeUndefined();
-  await config.update({ active });
-  await edit.click();
-  const choice = page.getByRole('checkbox', {
-    name: new RegExp(t('acknowledge')),
-  });
-  await choice.check();
-  const text = 'Second synthetic test text';
-  await doc('en', 'next').create({
-    approved: true,
-    approvedAt: new Date().toISOString(),
-    text,
-  });
-  await config.update({ active: { ...active, en: pin('next', text) } });
-  await submit.click();
-  await expect(page.getByText(t('agreementChanged'))).toBeVisible();
-  expect((await record()).status).toBe('draft');
-  await page.getByRole('button', { name: t('reloadAgreement') }).click();
-  await expect(page.locator('.agreementText')).toHaveText(text);
-  await expect(choice).not.toBeChecked();
-  await expect(page.getByLabel(t('phone'))).toHaveValue(stay.phone);
-  await choice.check();
-  await submit.click();
-  await expect(page.getByText(t('waiting'))).toBeVisible();
-  expect((await record()).acknowledgement).toMatchObject({
-    locale: 'en',
-    ...pin('next', text),
-  });
-  expect(failures).toEqual([]);
-  await context.close();
-});
+  test(
+    'the administrator can only inspect the two independent agreement pins · ' +
+      lang,
+    async ({ browser }) => {
+      await config.update({ active: { he: active.he } });
+      const { context, page, failures } = await open(browser, lang, true);
+      const t = labels(lang);
+      await login(page, lang, 'demo-manager');
+      await page.getByRole('link', { name: t('operations') }).click();
+      await page
+        .getByRole('link', { name: t('settings'), exact: true })
+        .click();
+      const panel = page.locator('section').filter({
+        has: page.getByRole('heading', { name: t('agreement'), exact: true }),
+      });
+      await expect(panel.getByText(t('neededToSubmit'))).toBeVisible();
+      await expect(panel.locator('dd')).toHaveText([
+        active.he.version,
+        t('unpublished'),
+      ]);
+      await expect(
+        panel.locator('input, button, textarea, select'),
+      ).toHaveCount(0);
+      await center(panel);
+      await capture(page, lang + '-mobile-agreement-settings');
+      expect(failures).toEqual([]);
+      await context.close();
+    },
+  );
+}
 
 test('unapproved, missing, altered or stale versions cannot establish consent, including drafts', async ({
   request,
