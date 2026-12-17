@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { stagingProject as projectId } from '../../src/lib/firebase/target';
-import { apiKey, appId, clean, sentinel } from './fixture';
+import { apiKey, appId, buildEnv, clean, sentinel } from './fixture';
 
 const build = spawnSync(
   process.execPath,
@@ -12,7 +12,7 @@ const build = spawnSync(
     env: {
       ...process.env,
       ...clean,
-      HEA_BUILD_PROJECT: projectId,
+      ...buildEnv,
       FIREBASE_WEBAPP_CONFIG: JSON.stringify({
         projectId,
         apiKey,
