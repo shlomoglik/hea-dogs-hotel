@@ -1,3 +1,5 @@
+import { agreementForSubmission } from './agreements';
+import { acceptance } from '../boarding/agreement';
 import { enforceDates } from './restrictions';
 import { z } from 'zod';
 import { endpoint } from './endpoint';
@@ -24,15 +26,22 @@ export const createBooking = endpoint(
   async ({ db, actor }, input) => {
     validateStay(input, hotelDay());
     const ref = bookingsFor(db, actor.uid).doc();
-    const { dogIds, ...fields } = input;
+    const { dogIds, acknowledgement, ...fields } = input;
     await db.runTransaction(async (tx) => {
       const profile = workspace(db, actor.uid);
       const saved = await tx.get(profile);
       if (fields.status !== 'draft') await enforceDates(tx, db, fields);
+      const proof = await agreementForSubmission(
+        tx,
+        db,
+        fields.status === 'draft',
+        acknowledgement,
+      );
       const dogs = await ownedDogs(tx, db, actor.uid, dogIds);
       const at = new Date().toISOString();
       const booking: IBooking = {
         ...fields,
+        ...proof,
         id: ref.id,
         ownerId: actor.uid,
         email: actor.email,
@@ -61,7 +70,7 @@ export const editBooking = endpoint(
   'signedIn',
   requestSchema.extend(existing.shape),
   async ({ db, actor }, input) => {
-    const { id, revision, dogIds, ...fields } = input;
+    const { id, revision, dogIds, acknowledgement, ...fields } = input;
     validateStay(fields, hotelDay());
     const ref = bookingsFor(db, actor.uid).doc(id);
     await db.runTransaction(async (tx) => {
@@ -69,6 +78,12 @@ export const editBooking = endpoint(
       checkRevision(revision, old.revision);
       if (old.status !== 'draft') throw new BoardingError('invalidState', 409);
       if (fields.status !== 'draft') await enforceDates(tx, db, fields);
+      const proof = await agreementForSubmission(
+        tx,
+        db,
+        fields.status === 'draft',
+        acknowledgement,
+      );
       const dogs = await ownedDogs(tx, db, actor.uid, dogIds);
       const history =
         old.status === fields.status
@@ -79,6 +94,7 @@ export const editBooking = endpoint(
             ];
       tx.update(ref, {
         ...fields,
+        ...proof,
         ownerId: actor.uid,
         email: actor.email,
         revision: revision + 1,
@@ -93,13 +109,18 @@ export const editBooking = endpoint(
 const actionSchema = existing.extend({
   status: z.enum(statuses),
   ownerId: keySchema.optional(),
+  acknowledgement: acceptance.optional(),
 });
 export function changeStatus(asStaff: boolean) {
   return endpoint(
     'PATCH',
     asStaff ? 'staff' : 'signedIn',
     actionSchema,
-    async ({ db, actor }, { id, revision, status, ownerId }) => {
+    async (
+      { db, actor },
+      { id, revision, status, ownerId, acknowledgement },
+    ) => {
+      if (asStaff && acknowledgement) throw new BoardingError('invalid');
       if (asStaff ? !ownerId : ownerId !== undefined)
         throw new BoardingError('invalid');
       const ref = bookingsFor(db, ownerId ?? actor.uid).doc(id);
@@ -124,8 +145,12 @@ export function changeStatus(asStaff: boolean) {
           await enforceDates(tx, db, old);
           await ownedDogs(tx, db, old.ownerId, ids);
         }
+        const proof = asStaff
+          ? {}
+          : await agreementForSubmission(tx, db, false, acknowledgement);
         const at = new Date().toISOString();
         tx.update(ref, {
+          ...proof,
           status,
           revision: revision + 1,
           history: [...old.history, { at, status }],

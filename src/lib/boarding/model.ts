@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { acceptance, type IEvidence } from './agreement';
 import { dateError, type IStay } from './dates';
 
 export const genders = [
@@ -66,6 +67,7 @@ export const requestSchema = z.strictObject({
     .refine((ids) => new Set(ids).size === ids.length),
   notes: note,
   status: z.enum(['draft', 'send_for_confirmation']),
+  acknowledgement: acceptance.optional(),
 });
 export type IRequest = z.output<typeof requestSchema>;
 export type IChange = { status: IStatus; at: string };
@@ -79,6 +81,7 @@ export type IBooking = IStay &
     notes: string;
     history: IChange[];
     createdAt: string;
+    acknowledgement?: IEvidence;
   };
 export type IStaffDog = IDog & { ownerId: string };
 
@@ -96,6 +99,9 @@ export function transitions(status: IStatus, role: IRole): IStatus[] {
 export const errorCodes = [
   'invalid',
   'restricted',
+  'agreementChanged',
+  'agreementRequired',
+  'agreementUnavailable',
   'invalidDate',
   'invalidTime',
   'reversedDates',
