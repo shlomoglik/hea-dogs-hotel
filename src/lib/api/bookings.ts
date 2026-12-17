@@ -1,3 +1,4 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import { agreementForSubmission } from './agreements';
 import { acceptance } from '../boarding/agreement';
 import { enforceDates } from './restrictions';
@@ -41,7 +42,7 @@ export const createBooking = endpoint(
       const at = new Date().toISOString();
       const booking: IBooking = {
         ...fields,
-        ...proof,
+        ...(proof ? { acknowledgement: proof } : {}),
         id: ref.id,
         ownerId: actor.uid,
         email: actor.email,
@@ -94,7 +95,8 @@ export const editBooking = endpoint(
             ];
       tx.update(ref, {
         ...fields,
-        ...proof,
+        // Never carry a stray field from a draft into a submitted booking.
+        acknowledgement: proof ?? FieldValue.delete(),
         ownerId: actor.uid,
         email: actor.email,
         revision: revision + 1,
@@ -145,12 +147,13 @@ export function changeStatus(asStaff: boolean) {
           await enforceDates(tx, db, old);
           await ownedDogs(tx, db, old.ownerId, ids);
         }
+        // Only the customer can establish evidence. Staff decisions preserve it.
         const proof = asStaff
-          ? {}
+          ? undefined
           : await agreementForSubmission(tx, db, false, acknowledgement);
         const at = new Date().toISOString();
         tx.update(ref, {
-          ...proof,
+          ...(!asStaff && { acknowledgement: proof ?? FieldValue.delete() }),
           status,
           revision: revision + 1,
           history: [...old.history, { at, status }],

@@ -62,6 +62,7 @@ export function readBooking(doc: DocumentSnapshot): IBooking {
   if (!data) throw new BoardingError('notFound', 404);
   // Do not copy private audit, staff or import metadata into account responses.
   const ownerId = ownerOf(doc);
+  const status = data.status ?? 'draft';
   const proof = evidence.safeParse(data.acknowledgement);
   return {
     id: doc.id,
@@ -76,13 +77,15 @@ export function readBooking(doc: DocumentSnapshot): IBooking {
     endDate: data.endDate,
     sHour: data.sHour ?? '',
     eHour: data.eHour ?? '',
-    status: data.status ?? 'draft',
+    status,
     revision: data.revision ?? 0,
     notes: data.notes ?? '',
     dogs: data.dogs ?? [],
     createdAt: data.createdAt ?? '',
     history: data.history ?? [],
-    ...(proof.success ? { acknowledgement: proof.data } : {}),
+    ...(status !== 'draft' && proof.success
+      ? { acknowledgement: proof.data }
+      : {}),
   };
 }
 

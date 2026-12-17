@@ -91,18 +91,18 @@ export async function agreementForSubmission(
   db: Firestore,
   draft: boolean,
   response?: IAcceptance,
-): Promise<{ acknowledgement?: IEvidence }> {
+): Promise<IEvidence | undefined> {
   if (draft) {
     if (response) throw new BoardingError('invalid');
-    return {};
+    return undefined;
   }
   if (!response) {
     if ((await policy(tx, db)).required)
       throw new BoardingError('agreementRequired', 409);
-    return {};
+    return undefined;
   }
   const { copy } = await offerFor(tx, db, response.locale);
   if (!matchesCopy(copy, response))
     throw new BoardingError('agreementChanged', 409);
-  return { acknowledgement: { ...response, at: new Date().toISOString() } };
+  return { ...response, at: new Date().toISOString() };
 }
