@@ -28,7 +28,7 @@ function RuleForm({
 }) {
   const { t, user, notify } = useUserContext();
   const action = useAction();
-  const [saved, setSaved] = useState(previous);
+  const saved = previous;
   const active = !!saved && saved.mode !== 'clear';
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -41,7 +41,7 @@ function RuleForm({
         reason: form.mode === 'clear' ? '' : String(form.reason),
       };
       await api(user, 'admin/restrictions/update', 'PATCH', update);
-      setSaved({ ...update, revision: update.revision + 1 });
+
       await refresh();
       notify('saved');
     });
@@ -109,7 +109,7 @@ export default function Settings() {
                     onChange={(e) => setDay(e.target.value)}
                   />
                   <RuleForm
-                    key={day}
+                    key={day + '/' + (previous?.revision ?? 0)}
                     day={day}
                     previous={previous}
                     refresh={resource.refresh}

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Temporal } from '@js-temporal/polyfill';
 import { useOperations } from '@/lib/context/operations';
 import { useLanguage } from '@/lib/context/userContext';
-import { dogCount, scheduled } from '@/lib/boarding/calendar';
+import { bookedDogNights, dogCount, scheduled } from '@/lib/boarding/calendar';
 import { hotelDay, overlaps } from '@/lib/boarding/dates';
 import { statuses } from '@/lib/boarding/model';
 import {
@@ -32,16 +32,7 @@ export default function Reports() {
     arrivals: stays.filter((b) => b.startDate >= from),
     departures: stays.filter((b) => b.endDate <= through),
   };
-  const totals = stays.reduce((total, stay) => {
-    const start = Temporal.PlainDate.from(
-      stay.startDate < from ? from : stay.startDate,
-    );
-    const end =
-      stay.endDate > through
-        ? Temporal.PlainDate.from(through).add({ days: 1 })
-        : Temporal.PlainDate.from(stay.endDate);
-    return total + start.until(end).days * stay.dogs.length;
-  }, 0);
+  const totals = valid ? bookedDogNights(stays, from, through) : 0;
   const visible = range.filter((b) => !selected || b.status === selected);
   return (
     <>

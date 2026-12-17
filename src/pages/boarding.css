@@ -587,6 +587,9 @@ h3 + p,
   gap: 10px;
 }
 @media (max-width: 900px) {
+  html {
+    scroll-padding-block: 86px calc(86px + env(safe-area-inset-bottom));
+  }
   .layout {
     display: block;
   }

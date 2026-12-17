@@ -1,6 +1,7 @@
 import {
   affected,
   boardFor,
+  bookedDogNights,
   dayList,
   dogCount,
   inRange,
@@ -67,6 +68,23 @@ test('Calendar includes approved stays, distinct dogs and separate operational a
   expect(board.alerts).toHaveLength(3);
   expect(board.current).toHaveLength(1);
   expect(board.pending).toHaveLength(1);
+});
+test('Reports clip the date range and count one bed per dog even on overlapping bookings', () => {
+  const extra: IBooking = {
+    ...booking,
+    startDate: '2026-02-03',
+    endDate: '2026-02-05',
+  };
+  const records: IBooking[] = [
+    extra,
+    booking,
+    { ...booking, ownerId: 'b' },
+    { ...extra, ownerId: 'c', status: 'declined' },
+  ];
+  expect(bookedDogNights(records, '2026-02-02', '2026-02-05')).toBe(10);
+  expect(bookedDogNights(records, '2026-02-03', '2026-02-03')).toBe(4);
+  expect(bookedDogNights(records, '2026-02-04', '2026-02-04')).toBe(2);
+  expect(bookedDogNights(records, '2026-02-05', '2026-02-05')).toBe(0);
 });
 test('Sunday-based calendar navigates month ends and leap years', () => {
   expect(dayList('2026-02-04').offset).toBe(0);

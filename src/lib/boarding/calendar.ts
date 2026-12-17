@@ -92,6 +92,37 @@ export function dogCount(bookings: IBooking[]) {
     bookings.flatMap((b) => b.dogs.map((d) => dogKey(b.ownerId, d))),
   ).size;
 }
+// A second booking for one dog must not consume a second bed. Merge its
+// overnight intervals, clipped to the inclusive reporting window.
+export function bookedDogNights(
+  items: IBooking[],
+  from: string,
+  through: string,
+) {
+  const seenThrough = new Map<string, string>();
+  const limit = Temporal.PlainDate.from(through).add({ days: 1 });
+  let total = 0;
+  const bookings = items
+    .filter((b) => scheduled(b) && overlaps(b, from, through))
+    .sort(byArrival);
+  for (const booking of bookings) {
+    const end =
+      booking.endDate > through
+        ? limit
+        : Temporal.PlainDate.from(booking.endDate);
+    for (const dog of booking.dogs) {
+      const key = dogKey(booking.ownerId, dog);
+      const previous = seenThrough.get(key) ?? from;
+      const start = Temporal.PlainDate.from(
+        previous > booking.startDate ? previous : booking.startDate,
+      );
+      if (Temporal.PlainDate.compare(end, start) <= 0) continue;
+      total += start.until(end).days;
+      seenThrough.set(key, end.toString());
+    }
+  }
+  return total;
+}
 export function byArrival(a: IBooking, b: IBooking) {
   return (
     (a.startDate + a.sHour).localeCompare(b.startDate + b.sHour) ||
