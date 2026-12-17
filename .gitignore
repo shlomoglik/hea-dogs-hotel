@@ -45,6 +45,8 @@ change-prefix.sh
 .firebase/
 firebase-export-*/
 service-account*.json
+application_default_credentials.json
+client_secret*.json
 playwright-report/
 test-results/
 .local/
