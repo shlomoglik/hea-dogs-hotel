@@ -3,6 +3,18 @@ import { randomUUID } from 'node:crypto';
 import { catalog, type IKey } from '../../src/lib/boarding/catalog';
 import { apiKey, baseURL } from './fixture';
 
+test('The Staging server initializes without a key and rejects a malformed token locally', async ({
+  request,
+}) => {
+  // Verify that the built server and runtime agree before token validation.
+  // An undecodable token fails before any signature lookup or database read.
+  const response = await request.get('/api/user', {
+    headers: { Authorization: 'Bearer synthetic-invalid' },
+  });
+  expect(response.status()).toBe(401);
+  expect(await response.json()).toEqual({ error: 'unauthorized' });
+});
+
 for (const lang of ['he', 'en'] as const) {
   test(
     'Staging build uses Email/Password at the root entirely offline · ' + lang,
