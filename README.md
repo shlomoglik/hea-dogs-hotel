@@ -43,6 +43,10 @@ With an installed Chromium, skip the browser download and run `HEA_CHROMIUM=/usr
 
 The server verifies an ID token and obtains the UID from it. It checks server-only `ADMIN_UIDS` and `STAFF_UIDS` allowlists. Staging uses its own `HEA_STAGING_ADMIN_UIDS` and `HEA_STAGING_STAFF_UIDS` exclusively. Neither profile data nor a browser flag can grant a role. Direct browser database access is denied. All status changes validate the expected record revision in a transaction.
 
+## Agreement review
+
+Only independently approved Hebrew and English versions can be shown. No legal copy is installed by default. The server pins each acknowledgement to the language, version, exact text digest and acceptance time. Customers and authorized staff can reopen that specific version. With a required agreement and no available copy for the selected language, a customer can still save a draft. See [agreement evidence](docs/agreements.md) for approval boundaries and test coverage.
+
 ## Staff operations
 
 Use **Staff desk** from a staff account. The overview opens the pending queue. Each metric opens its matching bookings. Staff can approve or decline pending requests, check in approved guests, then check them out. The current dog count is based on actual check-ins. A scheduled arrival or departure stays visible on its original day after a status change. A late or unexpected arrival needs staff review. An alert alone never changes a booking.
@@ -60,6 +64,8 @@ workspace/{uid}                    profile, contact and revision
   invitations/{bookingId}          stay, dog snapshots, revision and timeline
     audit/{eventId}                server-recorded staff or customer action
     staffNotes/{noteId}            private append-only staff notes
+settings/agreements                acknowledgement policy and active version pins
+  {locale}/{version}               immutable approved plain text and approval time
 settings/calendar                  change counter for date rule conflicts
   restrictions/{localDate}         active or cleared date rule and revision
     audit/{eventId}                server-recorded administrator change

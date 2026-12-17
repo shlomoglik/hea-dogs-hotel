@@ -4,6 +4,7 @@ import type {
   Transaction,
 } from 'firebase-admin/firestore';
 import type { IActor } from './endpoint';
+import { evidence } from '../boarding/agreement';
 import {
   BoardingError,
   type IBooking,
@@ -61,6 +62,7 @@ export function readBooking(doc: DocumentSnapshot): IBooking {
   if (!data) throw new BoardingError('notFound', 404);
   // Do not copy private audit, staff or import metadata into account responses.
   const ownerId = ownerOf(doc);
+  const proof = evidence.safeParse(data.acknowledgement);
   return {
     id: doc.id,
     ownerId,
@@ -80,6 +82,7 @@ export function readBooking(doc: DocumentSnapshot): IBooking {
     dogs: data.dogs ?? [],
     createdAt: data.createdAt ?? '',
     history: data.history ?? [],
+    ...(proof.success ? { acknowledgement: proof.data } : {}),
   };
 }
 

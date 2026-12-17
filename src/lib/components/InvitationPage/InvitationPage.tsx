@@ -1,3 +1,4 @@
+import { RecordedAgreement } from '../Agreements/Agreements';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -37,6 +38,7 @@ export function BookingDetails({ booking: b }: { booking: IBooking }) {
       {b.dogs.map((d) => (
         <DogDetails key={d.id} dog={d} />
       ))}
+      <RecordedAgreement booking={b} />
       {b.history.length > 0 && (
         <Panel title='timeline'>
           {b.history.map((event, i) => (
