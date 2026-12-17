@@ -7,10 +7,5 @@ env:
   - variable: HEA_RUNTIME_PROJECT
     value: hea-dogs-hotel-staging
     availability: [RUNTIME]
-  # Keep both lists empty until the owner configures Staging-only UIDs at runtime.
-  - variable: HEA_STAGING_STAFF_UIDS
-    value: ""
-    availability: [RUNTIME]
-  - variable: HEA_STAGING_ADMIN_UIDS
-    value: ""
-    availability: [RUNTIME]
+# Leave HEA_STAGING_STAFF_UIDS and HEA_STAGING_ADMIN_UIDS unset by default.
+# App Hosting rejects empty values. Approved lists belong at runtime only.

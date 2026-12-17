@@ -13,6 +13,7 @@ const build = spawnSync(
       ...process.env,
       ...clean,
       ...buildEnv,
+      HEA_STAGING_STAFF_UIDS: sentinel,
       FIREBASE_WEBAPP_CONFIG: JSON.stringify({
         projectId,
         apiKey,
