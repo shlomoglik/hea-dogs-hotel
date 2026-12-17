@@ -54,6 +54,10 @@ Use **Staff desk** from a staff account. The overview opens the pending queue. E
 - The booking list supports overlapping dates, a fully contained range, future arrivals, status and sex. Customer profiles link dogs to booking history. The staff API pages lists by document path and excludes private drafts. Large workbooks still require a separate performance rehearsal before cutover.
 - An administrator can add an advisory flag, block arrivals, block departures, block overnight stays or block all stays touching a specific date. A new flag defaults to review only. Blocking rules are checked during submission and approval. They leave existing approvals unchanged and surface affected stays to staff. Clear a rule to remove its effect. Revisions and an audit event prevent silent overwrites.
 
+## Offline planning and isolated rehearsal
+
+Run `npm run migration:dry-run` to reconcile the built-in current and historical examples with **zero writes**. Use only synthetic examples in this workspace. The regular emulator suite includes the fixed fixture-only rehearsal, authenticated history checks, idempotency and rollback. [Mapping and reconciliation](docs/migration.md) · [Backup, cutover and recovery](docs/cutover.md). The existing system stays authoritative until separately approved cutover.
+
 ## Firestore model
 
 ```text
@@ -67,6 +71,8 @@ settings/agreements                acknowledgement policy and active version pin
 settings/calendar                  change counter for date rule conflicts
   restrictions/{localDate}         active or cleared date rule and revision
     audit/{eventId}                server-recorded administrator change
+importReceipts/{runId}             private ownership and reconciliation receipt
+  sources/{bookingId}              private provenance and opaque references
 ```
 
 Existing dog and invitation paths and the legacy `dogBread` spelling remain compatible. Owner identity numbers are strings distinct from the Auth UID. Booking snapshots preserve the instructions supplied for each stay. Server-only data must stay out of customer-facing projections.
