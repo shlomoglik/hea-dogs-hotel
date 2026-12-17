@@ -537,6 +537,47 @@ test('an orphaned acknowledgement on a draft cannot become evidence on either su
   }
 });
 
+test('concurrent draft submissions record only the winning language and version', async ({
+  request,
+}) => {
+  const { user, stay } = await dogFor(request, 'demo-contract-race');
+  const created = await user('invitation/create', 'POST', {
+    ...stay,
+    status: 'draft',
+  });
+  expect(created.status()).toBe(200);
+  const { id } = await created.json();
+  const draft = { id, revision: 1 };
+  const hebrew = { locale: 'he', ...active.he };
+  const english = { locale: 'en', ...active.en };
+  const [edit, status] = await Promise.all([
+    user('invitation/update', 'PATCH', {
+      ...draft,
+      ...stay,
+      acknowledgement: hebrew,
+    }),
+    user('invitation/update-status', 'PATCH', {
+      ...draft,
+      status: stay.status,
+      acknowledgement: english,
+    }),
+  ]);
+  expect([edit.status(), status.status()].sort()).toEqual([200, 409]);
+  expect(await (edit.ok() ? status : edit).json()).toEqual({
+    error: 'conflict',
+  });
+  const [saved]: IBooking[] = await (await user('invitation')).json();
+  expect(saved).toMatchObject({
+    id,
+    revision: 2,
+    status: stay.status,
+    acknowledgement: edit.ok() ? hebrew : english,
+  });
+  expect(saved.history).toHaveLength(2);
+  const original = await user('agreements/recorded?id=' + id);
+  expect((await original.json()).text).toBe(edit.ok() ? he : en);
+});
+
 test('a malformed policy blocks submissions while drafts and read-only access boundaries remain intact', async ({
   request,
 }) => {
