@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { applicationDefault } from 'firebase-admin/app';
 import { stagingProject as project } from '../../src/lib/firebase/target';
-import { checkStaging, StagingError } from './check';
+import { assertLocalAdc, checkStaging, StagingError } from './check';
 
 async function run() {
   const action = process.argv[2];
@@ -25,6 +25,7 @@ async function run() {
     throw new StagingError(
       'Staging sign-in required. Follow docs/staging.md to configure isolated Google ADC.',
     );
+  assertLocalAdc(readFileSync(adc, 'utf8'));
   // Ignore default project, old Admin credentials and role settings. Empty
   // strings also prevent Next from loading these values from a local env file.
   Object.assign(process.env, {

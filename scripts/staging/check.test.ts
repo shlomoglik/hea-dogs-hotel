@@ -1,6 +1,45 @@
 import { readFileSync } from 'node:fs';
-import { checkStaging, StagingError } from './check';
+import { assertLocalAdc, checkStaging, StagingError } from './check';
 import { stagingProject as id } from '../../src/lib/firebase/target';
+
+test('Local ADC must be keyless and any delegation must stay in Staging', () => {
+  const user = { type: 'authorized_user' };
+  const delegation = {
+    type: 'impersonated_service_account',
+    source_credentials: user,
+    service_account_impersonation_url:
+      'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/demo@' +
+      id +
+      '.iam.gserviceaccount.com:generateAccessToken',
+  };
+  for (const credentials of [
+    user,
+    { ...user, quota_project_id: id },
+    delegation,
+  ])
+    expect(() => assertLocalAdc(JSON.stringify(credentials))).not.toThrow();
+  for (const credentials of [
+    { type: 'service_account' },
+    { ...user, private_key: 'synthetic' },
+    { ...user, quota_project_id: 'another' },
+    { ...delegation, source_credentials: { type: 'service_account' } },
+    {
+      ...delegation,
+      service_account_impersonation_url:
+        delegation.service_account_impersonation_url.replace(id, 'another'),
+    },
+    {
+      ...delegation,
+      service_account_impersonation_url: 'https://example.test',
+    },
+  ])
+    expect(() => assertLocalAdc(JSON.stringify(credentials))).toThrow(
+      StagingError,
+    );
+  expect(() => assertLocalAdc('synthetic invalid')).toThrow(
+    /^Expected keyless Staging ADC\. Follow docs\/staging\.md to sign in again\.$/,
+  );
+});
 
 const resource = 'projects/' + id;
 const local = readFileSync('firestore.rules', 'utf8');

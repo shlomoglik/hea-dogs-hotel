@@ -15,6 +15,42 @@ const app = z.object({
 
 export class StagingError extends Error {}
 
+// Accept only user ADC or its short-lived delegation to this Staging project.
+// Do not pass arbitrary credential types, signing keys or token URLs to the SDK.
+const keyless = z.object({
+  private_key: z.never().optional(),
+  privateKey: z.never().optional(),
+  quota_project_id: z.literal(project).optional(),
+  universe_domain: z.literal('googleapis.com').optional(),
+});
+const user = keyless.extend({ type: z.literal('authorized_user') });
+const impersonated = keyless.extend({
+  type: z.literal('impersonated_service_account'),
+  source_credentials: user,
+  service_account_impersonation_url: z.string().refine((value) => {
+    const prefix =
+      'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/';
+    return (
+      value.startsWith(prefix) &&
+      /^[a-z0-9-]+(@|%40)hea-dogs-hotel-staging\.iam\.gserviceaccount\.com:generateAccessToken$/.test(
+        value.slice(prefix.length),
+      )
+    );
+  }),
+});
+
+export function assertLocalAdc(json: string) {
+  try {
+    if (z.union([user, impersonated]).safeParse(JSON.parse(json)).success)
+      return;
+  } catch {
+    // Invalid JSON can include private input in the parser error.
+  }
+  throw new StagingError(
+    'Expected keyless Staging ADC. Follow docs/staging.md to sign in again.',
+  );
+}
+
 type IRead = (url: string, label: string) => Promise<unknown>;
 
 // Ignore indentation and explanatory comment lines. Do not accept additional
