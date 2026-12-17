@@ -5,7 +5,7 @@ import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import { useRouter } from 'next/router';
 import { signOut } from 'firebase/auth';
-import type { PropsWithChildren } from 'react';
+import { useEffect, useState, type PropsWithChildren } from 'react';
 import HomeRounded from '@mui/icons-material/HomeRounded';
 import PetsRounded from '@mui/icons-material/PetsRounded';
 import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
@@ -37,6 +37,30 @@ export function BasePage({ children }: PropsWithChildren) {
   const router = useRouter();
   const path = router.pathname === '/' ? '/app' : router.pathname;
   const inStaff = path.startsWith('/app/admin') && role !== 'customer';
+  const [destination, setDestination] = useState<string>();
+  const { events } = router;
+  useEffect(() => {
+    // The desk and booking list both have actionable copies of a pending stay.
+    // Disable the outgoing page while Next loads its replacement, preserving inputs on cancellation.
+    function start(url: string) {
+      setDestination(url);
+    }
+    function finish(url: string) {
+      setDestination((value) => (value === url ? undefined : value));
+    }
+    function cancel(_error: unknown, url: string) {
+      finish(url);
+    }
+    events.on('routeChangeStart', start);
+    events.on('routeChangeComplete', finish);
+    events.on('routeChangeError', cancel);
+    return () => {
+      events.off('routeChangeStart', start);
+      events.off('routeChangeComplete', finish);
+      events.off('routeChangeError', cancel);
+    };
+  }, [events]);
+  const changing = inStaff && !!destination;
   return (
     <div className='layout'>
       <aside className='sidebar'>
@@ -90,7 +114,12 @@ export function BasePage({ children }: PropsWithChildren) {
           </button>
         </div>
       </aside>
-      <main className='main'>
+      {changing && (
+        <div className='routeNotice' role='status'>
+          {t('loading')}
+        </div>
+      )}
+      <main className='main' inert={changing} aria-busy={changing}>
         {inStaff && path !== '/app/admin/settings' ? (
           <OperationsProvider>{children}</OperationsProvider>
         ) : (

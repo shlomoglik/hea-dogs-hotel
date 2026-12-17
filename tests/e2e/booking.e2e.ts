@@ -88,6 +88,15 @@ for (const lang of ['he', 'en'] as const)
           .getByRole('navigation')
           .getByRole('link', { name: t('requests'), exact: true })
           .click();
+        // The same booking is also actionable on the dashboard.
+        await expect(staff.page).toHaveURL('/app/admin/invitations');
+        await expect(
+          staff.page.getByRole('heading', {
+            name: t('requests'),
+            level: 1,
+            exact: true,
+          }),
+        ).toBeVisible();
         const row = staff.page
           .locator('article.staffBooking')
           .filter({ hasText: name });
@@ -97,6 +106,7 @@ for (const lang of ['he', 'en'] as const)
           .click();
         const dialog = staff.page.getByRole('dialog');
         await expect(dialog.getByText('טיול קצר · Short walks')).toBeVisible();
+        await expect(dialog.getByRole('status')).toHaveCount(0);
         await dialog.getByRole('button', { name: t('confirmAction') }).click();
         await expect(
           row.getByText(t('confirmed'), { exact: true }),
