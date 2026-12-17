@@ -15,6 +15,9 @@
     "test": "jest",
     "build:demo": "node scripts/demo.mjs build",
     "dev:demo": "node scripts/demo.mjs dev",
+    "test:staging:offline": "tsx tests/staging/build.ts && playwright test --config=tests/staging/playwright.config.ts",
+    "check:staging": "tsx scripts/staging/run.ts check",
+    "dev:staging": "tsx scripts/staging/run.ts dev",
     "test:emulator": "node scripts/demo.mjs test"
   },
   "engines": {

@@ -1,0 +1,59 @@
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { catalog, type IKey } from '../../src/lib/boarding/catalog';
+import { apiKey, baseURL } from './fixture';
+
+for (const lang of ['he', 'en'] as const) {
+  test(
+    'Staging build uses Email/Password at the root entirely offline · ' + lang,
+    async ({ browser }) => {
+      const t = (key: IKey) => catalog[key][lang];
+      const context = await browser.newContext({
+        locale: lang === 'he' ? 'he-IL' : 'en-GB',
+        serviceWorkers: 'block',
+        viewport:
+          lang === 'he'
+            ? { width: 390, height: 844 }
+            : { width: 1360, height: 920 },
+      });
+      let intercepted = 0;
+      await context.route('**/*', (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        if (url.origin === baseURL) return route.continue();
+        if (
+          url.origin === 'https://identitytoolkit.googleapis.com' &&
+          url.pathname === '/v1/accounts:signInWithPassword' &&
+          request.method() === 'POST' &&
+          url.searchParams.get('key') === apiKey
+        ) {
+          intercepted++;
+          return route.fulfill({
+            status: 400,
+            json: {
+              error: { code: 400, message: 'INVALID_LOGIN_CREDENTIALS' },
+            },
+          });
+        }
+        return route.abort();
+      });
+      const page = await context.newPage();
+      await page.goto(baseURL + '/');
+      await expect(page.locator('html')).toHaveAttribute(
+        'dir',
+        lang === 'he' ? 'rtl' : 'ltr',
+      );
+      await expect(
+        page.getByRole('heading', { name: t('welcome') }),
+      ).toBeVisible();
+      await page.getByLabel(t('email')).fill('synthetic@example.test');
+      await page.getByLabel(t('password')).fill(randomUUID());
+      await page
+        .getByRole('button', { name: t('signin'), exact: true })
+        .click();
+      await expect(page.getByText(t('signInError'))).toBeVisible();
+      expect(intercepted).toBe(1);
+      await context.close();
+    },
+  );
+}
