@@ -1,0 +1,16 @@
+# Set the backend environment name to "staging" before a separately approved rollout.
+# App Hosting supplies FIREBASE_WEBAPP_CONFIG while building and ADC at runtime.
+env:
+  - variable: HEA_BUILD_PROJECT
+    value: hea-dogs-hotel-staging
+    availability: [BUILD]
+  - variable: HEA_RUNTIME_PROJECT
+    value: hea-dogs-hotel-staging
+    availability: [RUNTIME]
+  # Keep both lists empty until the owner configures Staging-only UIDs at runtime.
+  - variable: HEA_STAGING_STAFF_UIDS
+    value: ""
+    availability: [RUNTIME]
+  - variable: HEA_STAGING_ADMIN_UIDS
+    value: ""
+    availability: [RUNTIME]

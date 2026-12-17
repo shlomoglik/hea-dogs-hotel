@@ -10,8 +10,16 @@ type IAccess = 'signedIn' | 'staff' | 'admin';
 
 function roleFor(uid: string): IRole {
   const has = (ids?: string) => ids?.split(',').some((id) => id.trim() === uid);
-  if (has(process.env.ADMIN_UIDS)) return 'admin';
-  return has(process.env.STAFF_UIDS) ? 'staff' : 'customer';
+  const staging = !!process.env.HEA_RUNTIME_PROJECT;
+  if (
+    has(staging ? process.env.HEA_STAGING_ADMIN_UIDS : process.env.ADMIN_UIDS)
+  )
+    return 'admin';
+  return has(
+    staging ? process.env.HEA_STAGING_STAFF_UIDS : process.env.STAFF_UIDS,
+  )
+    ? 'staff'
+    : 'customer';
 }
 
 async function requireActor(
