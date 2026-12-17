@@ -12,8 +12,17 @@ const config = parse(readFileSync('apphosting.staging.yaml', 'utf8'));
 export const buildEnv: Record<string, string> = {};
 export const runtimeEnv: Record<string, string> = {};
 for (const row of config.env) {
-  if (row.availability?.length !== 1 || typeof row.value !== 'string')
-    throw new Error('Each Staging setting must have one explicit phase');
+  // The App Hosting buildpack rejects an empty value even when the CLI parses it.
+  if (
+    row.availability?.length !== 1 ||
+    !['BUILD', 'RUNTIME'].includes(row.availability[0]) ||
+    typeof row.value !== 'string' ||
+    !row.value.trim() ||
+    'secret' in row
+  )
+    throw new Error(
+      'Expected a nonempty project marker with one explicit phase',
+    );
   const env = row.availability[0] === 'BUILD' ? buildEnv : runtimeEnv;
   env[row.variable] = row.value;
 }
@@ -21,13 +30,8 @@ if (
   buildEnv.HEA_BUILD_PROJECT !== stagingProject ||
   Object.keys(buildEnv).length !== 1 ||
   runtimeEnv.HEA_RUNTIME_PROJECT !== stagingProject ||
-  runtimeEnv.HEA_STAGING_ADMIN_UIDS !== '' ||
-  runtimeEnv.HEA_STAGING_STAFF_UIDS !== '' ||
-  Object.keys(runtimeEnv).length !== 3 ||
-  config.env.some(
-    (row: { availability: string[] }) =>
-      !['BUILD', 'RUNTIME'].includes(row.availability[0]),
-  )
+  Object.keys(runtimeEnv).length !== 1 ||
+  config.env.length !== 2
 )
   throw new Error('Invalid Staging build or runtime settings');
 
@@ -47,7 +51,7 @@ export const clean = {
   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: '',
   NEXT_PUBLIC_FIREBASE_APP_ID: '',
   NEXT_PUBLIC_FIREBASE_API_KEY: '',
-  HEA_STAGING_STAFF_UIDS: sentinel,
+  HEA_STAGING_STAFF_UIDS: '',
   HEA_STAGING_ADMIN_UIDS: '',
   METADATA_SERVER_DETECTION: 'none',
   NEXT_TELEMETRY_DISABLED: '1',
