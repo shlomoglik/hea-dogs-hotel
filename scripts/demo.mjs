@@ -4,6 +4,12 @@ import { readFileSync } from 'node:fs';
 const project = 'demo-hea-boarding';
 const env = {
   ...process.env,
+  HEA_BUILD_PROJECT: '',
+  HEA_RUNTIME_PROJECT: '',
+  HEA_STAGING_STAFF_UIDS: '',
+  HEA_STAGING_ADMIN_UIDS: '',
+  FIREBASE_WEBAPP_CONFIG: '',
+  FIREBASE_TOKEN: '',
   NEXT_PUBLIC_FIREBASE_PROJECT_ID: project,
   NEXT_PUBLIC_FIREBASE_API_KEY: 'demo-local-only',
   NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: 'localhost',
@@ -21,8 +27,9 @@ const env = {
   STAFF_UIDS: 'demo-desk',
   ADMIN_UIDS: 'demo-manager',
 };
-delete env.GOOGLE_APPLICATION_CREDENTIALS;
-delete env.FIREBASE_CONFIG;
+// Defined empty values prevent Next from reloading these from .env.local.
+env.GOOGLE_APPLICATION_CREDENTIALS = '';
+env.FIREBASE_CONFIG = '';
 
 const { emulators } = JSON.parse(readFileSync('firebase.json', 'utf8'));
 for (const [service, port] of [
