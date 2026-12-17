@@ -28,6 +28,9 @@ for (const lang of ['he', 'en'] as const)
         await page.getByLabel(t('dogAge')).fill('4');
         await page.getByLabel(t('dogGender')).selectOption('SpayedFemale');
         await page.getByLabel(t('feeding')).fill('1 cup · 08:00 / 17:00');
+        await page.getByLabel(t('feedingFrequency')).fill('Twice daily');
+        await page.getByLabel(t('feedingAmount')).fill('One cup');
+        await page.getByLabel(t('treats')).fill('Carrots');
         await page.getByLabel(t('grooming')).fill('Brush after walks');
         await page.getByLabel(t('care')).fill('טיול קצר · Short walks');
         await page
@@ -97,6 +100,9 @@ for (const lang of ['he', 'en'] as const)
           .click();
         const dialog = staff.page.getByRole('dialog');
         await expect(dialog.getByText('טיול קצר · Short walks')).toBeVisible();
+        await expect(dialog.getByText('Carrots')).toBeVisible();
+        await expect(dialog.getByText('Twice daily')).toBeVisible();
+        await expect(dialog.getByText('One cup')).toBeVisible();
         await dialog.getByRole('button', { name: t('confirmAction') }).click();
         await expect(
           row.getByText(t('confirmed'), { exact: true }),

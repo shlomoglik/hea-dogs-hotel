@@ -44,7 +44,15 @@ export function DogDetails({ dog }: { dog: IDog }) {
       </p>
       <dl>
         {(
-          ['dogPhysicalDescription', 'feeding', 'grooming', 'care'] as const
+          [
+            'dogPhysicalDescription',
+            'feeding',
+            'feedingFrequency',
+            'feedingAmount',
+            'treats',
+            'grooming',
+            'care',
+          ] as const
         ).map((key) => (
           <Detail label={key} key={key}>
             {dog[key]}

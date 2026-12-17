@@ -1,4 +1,5 @@
 import type {
+  DocumentData,
   DocumentSnapshot,
   Firestore,
   Transaction,
@@ -38,25 +39,31 @@ export function readProfile(doc: DocumentSnapshot, actor?: IActor): IProfile {
   };
 }
 
-export function readDog(doc: DocumentSnapshot): IDog {
-  const data = doc.data();
-  if (!data) throw new BoardingError('invalidDog', 404);
+function dogFields(id: string, data: DocumentData): IDog {
   // Retain the original field spelling for existing Firestore dogs.
   return {
-    id: doc.id,
-    dogId: doc.id,
+    id,
+    dogId: id,
     dogName: data.dogName,
     dogBread: data.dogBread ?? '',
     dogGender: data.dogGender,
     dogAge: data.dogAge ?? '',
     dogPhysicalDescription: data.dogPhysicalDescription ?? '',
     feeding: data.feeding ?? '',
+    feedingFrequency: data.feedingFrequency ?? '',
+    feedingAmount: data.feedingAmount ?? '',
+    treats: data.treats ?? '',
     grooming: data.grooming ?? '',
     care: data.care ?? '',
     revision: data.revision ?? 0,
   };
 }
 
+export function readDog(doc: DocumentSnapshot): IDog {
+  const data = doc.data();
+  if (!data) throw new BoardingError('invalidDog', 404);
+  return dogFields(doc.id, data);
+}
 export function readBooking(doc: DocumentSnapshot): IBooking {
   const data = doc.data();
   if (!data) throw new BoardingError('notFound', 404);
@@ -79,7 +86,10 @@ export function readBooking(doc: DocumentSnapshot): IBooking {
     status: data.status ?? 'draft',
     revision: data.revision ?? 0,
     notes: data.notes ?? '',
-    dogs: data.dogs ?? [],
+    dogs: (data.dogs ?? []).map((dog: DocumentData) =>
+      dogFields(dog.id ?? dog.dogId, dog),
+    ),
+    ...(data.archived === true ? { archived: true } : {}),
     createdAt: data.createdAt ?? '',
     history: data.history ?? [],
     ...(proof.success ? { acknowledgement: proof.data } : {}),
