@@ -83,7 +83,8 @@ export default function InvitationPage() {
             );
           return (
             <div className='panel stack'>
-              {booking.status === 'draft' && (
+              {booking.archived && <b>{t('archive')}</b>}
+              {!booking.archived && booking.status === 'draft' && (
                 <Button
                   variant='contained'
                   onClick={() => setEditing(booking.id)}
@@ -91,10 +92,11 @@ export default function InvitationPage() {
                   {t('edit')}
                 </Button>
               )}
-              {booking.status === 'send_for_confirmation' && (
-                <p>{t('waiting')}</p>
-              )}
-              {booking.status === 'confirmed' && (
+              {!booking.archived &&
+                booking.status === 'send_for_confirmation' && (
+                  <p>{t('waiting')}</p>
+                )}
+              {!booking.archived && booking.status === 'confirmed' && (
                 <h2>{t('approvedMessage')}</h2>
               )}
               <BookingDetails booking={booking} />

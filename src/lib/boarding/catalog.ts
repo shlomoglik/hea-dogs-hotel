@@ -220,10 +220,15 @@ export const catalog = {
     'תיאור חיצוני וסימנים מזהים',
   ),
   instructions: words('Care instructions', 'הנחיות לטיפול'),
-  feeding: words(
-    'Food, portions, schedule and treats',
-    'מזון, כמויות, זמני האכלה ופינוקים',
+  archive: words('Historical booking', 'הזמנה מהארכיון'),
+  feeding: words('Food and feeding instructions', 'מזון והנחיות האכלה'),
+  feedingFrequency: words(
+    'Meals per day or schedule',
+    'מספר ארוחות ביום או שעות האכלה',
   ),
+  feedingAmount: words('Portion size', 'כמות בכל ארוחה'),
+  treats: words('Treats', 'חטיפים'),
+
   grooming: words('Grooming and bathing', 'טיפוח ורחצה'),
   care: words('Other care instructions', 'הנחיות טיפול נוספות'),
   dogAdded: words('Dog added', 'הכלב נוסף'),

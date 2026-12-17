@@ -102,7 +102,23 @@ export default function DogForm({
       </Panel>
       <Panel title='instructions'>
         <div className='fields'>
-          {(['feeding', 'grooming', 'care'] as const).map((key) => (
+          <Notes
+            label='feeding'
+            name='feeding'
+            defaultValue={initial?.feeding}
+          />
+          {(['feedingFrequency', 'feedingAmount', 'treats'] as const).map(
+            (key) => (
+              <Notes
+                key={key}
+                name={key}
+                label={key}
+                rows={1}
+                defaultValue={initial?.[key]}
+              />
+            ),
+          )}
+          {(['grooming', 'care'] as const).map((key) => (
             <Notes
               key={key}
               name={key}

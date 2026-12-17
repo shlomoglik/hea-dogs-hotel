@@ -31,6 +31,9 @@ export const dogSchema = z.strictObject({
   dogAge: text,
   dogPhysicalDescription: note,
   feeding: note,
+  feedingFrequency: note,
+  feedingAmount: note,
+  treats: note,
   grooming: note,
   care: note,
 });
@@ -81,6 +84,7 @@ export type IBooking = IStay &
     notes: string;
     history: IChange[];
     createdAt: string;
+    archived?: boolean;
     acknowledgement?: IEvidence;
   };
 export type IStaffDog = IDog & { ownerId: string };

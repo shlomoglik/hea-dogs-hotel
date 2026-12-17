@@ -56,6 +56,7 @@ export default function Home() {
                 items={items
                   .filter(
                     (b) =>
+                      !b.archived &&
                       b.endDate >= today &&
                       !['canceled', 'declined', 'done', 'draft'].includes(
                         b.status,

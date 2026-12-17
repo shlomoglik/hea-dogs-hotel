@@ -38,8 +38,9 @@ export function StaffBooking({
   const { user, t, role, notify } = useUserContext();
   const { rules } = useOperations();
   const today = hotelDay();
-  const late =
-    booking.status === 'checked_in' && booking.endDate < today
+  const late = booking.archived
+    ? null
+    : booking.status === 'checked_in' && booking.endDate < today
       ? 'lateDeparture'
       : booking.status === 'confirmed' && booking.startDate < today
         ? 'lateArrival'
@@ -47,14 +48,15 @@ export function StaffBooking({
             booking.startDate < today
           ? 'latePending'
           : null;
-  const hasFlags = rules.some((rule) => affected(booking, rule));
+  const hasFlags =
+    !booking.archived && rules.some((rule) => affected(booking, rule));
   const [expanded, setExpanded] = useState(open);
   const [decision, setDecision] = useState<{
     status: IStatus;
     booking: IBooking;
   }>();
   const action = useAction();
-  const actions = transitions(booking.status, role);
+  const actions = booking.archived ? [] : transitions(booking.status, role);
   function commit() {
     if (!decision) return;
     const {
@@ -89,6 +91,7 @@ export function StaffBooking({
             <Dates booking={booking} />
           </div>
         </button>
+        {booking.archived && <b>{t('archive')}</b>}
         <Status value={booking.status} />
       </div>
       {(expanded || late || hasFlags) && (
@@ -100,7 +103,7 @@ export function StaffBooking({
               <Link href={'/app/admin/users/' + booking.ownerId}>
                 {t('viewCustomer')}
               </Link>
-              <CareChanges booking={booking} />
+              {!booking.archived && <CareChanges booking={booking} />}
               <h3>{t('snapshot')}</h3>
               <BookingDetails booking={booking} />
               <StaffNotes booking={booking} />

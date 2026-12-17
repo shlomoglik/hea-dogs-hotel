@@ -86,6 +86,18 @@ test('Reports clip the date range and count one bed per dog even on overlapping 
   expect(bookedDogNights(records, '2026-02-04', '2026-02-04')).toBe(2);
   expect(bookedDogNights(records, '2026-02-05', '2026-02-05')).toBe(0);
 });
+test('Archived stays remain searchable without triggering new work', () => {
+  const bookings: IBooking[] = [
+    { ...booking, archived: true },
+    { ...booking, archived: true, status: 'send_for_confirmation' },
+  ];
+  expect(scheduleFor(bookings, stay.startDate).arrivals).toHaveLength(1);
+  expect(boardFor(bookings, '2030-01-01', [])).toMatchObject({
+    pending: [],
+    current: [],
+    alerts: [],
+  });
+});
 test('Sunday-based calendar navigates month ends and leap years', () => {
   expect(dayList('2026-02-04').offset).toBe(0);
   expect(dayList('2024-02-10').days).toHaveLength(29);
