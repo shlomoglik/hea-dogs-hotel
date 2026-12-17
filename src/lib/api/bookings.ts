@@ -1,3 +1,4 @@
+import { enforceDates } from './restrictions';
 import { z } from 'zod';
 import { endpoint } from './endpoint';
 import { bookingsFor, ownedDogs, readBooking, workspace } from './records';
@@ -27,6 +28,7 @@ export const createBooking = endpoint(
     await db.runTransaction(async (tx) => {
       const profile = workspace(db, actor.uid);
       const saved = await tx.get(profile);
+      if (fields.status !== 'draft') await enforceDates(tx, db, fields);
       const dogs = await ownedDogs(tx, db, actor.uid, dogIds);
       const at = new Date().toISOString();
       const booking: IBooking = {
@@ -66,6 +68,7 @@ export const editBooking = endpoint(
       const old = readBooking(await tx.get(ref));
       checkRevision(revision, old.revision);
       if (old.status !== 'draft') throw new BoardingError('invalidState', 409);
+      if (fields.status !== 'draft') await enforceDates(tx, db, fields);
       const dogs = await ownedDogs(tx, db, actor.uid, dogIds);
       const history =
         old.status === fields.status
@@ -118,6 +121,7 @@ export function changeStatus(asStaff: boolean) {
             new Set(ids).size !== ids.length
           )
             throw new BoardingError('invalidDog');
+          await enforceDates(tx, db, old);
           await ownedDogs(tx, db, old.ownerId, ids);
         }
         const at = new Date().toISOString();

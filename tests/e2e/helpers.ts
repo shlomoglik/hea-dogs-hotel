@@ -78,6 +78,7 @@ export async function login(page: Page, lang: ILocale, uid: string) {
 }
 export async function capture(page: Page, name: string) {
   await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(page.locator('.MuiSnackbar-root')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,

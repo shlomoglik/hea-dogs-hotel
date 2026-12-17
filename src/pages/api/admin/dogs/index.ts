@@ -1,8 +1,8 @@
-import { endpoint, empty } from '@/lib/api/endpoint';
-import { ownerOf, readDog } from '@/lib/api/records';
-
-export default endpoint('GET', 'staff', empty, async ({ db }) =>
-  (await db.collectionGroup('dogs').get()).docs.map((doc) => ({
+import { endpoint } from '@/lib/api/endpoint';
+import { readDog, ownerOf } from '@/lib/api/records';
+import { cursorSchema, pageOf } from '@/lib/api/pages';
+export default endpoint('GET', 'staff', cursorSchema, async ({ db }, cursor) =>
+  pageOf(db, 'dogs', cursor, (doc) => ({
     ...readDog(doc),
     ownerId: ownerOf(doc),
   })),

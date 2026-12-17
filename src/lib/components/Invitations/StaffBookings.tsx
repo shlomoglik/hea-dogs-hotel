@@ -1,4 +1,11 @@
 import { useState } from 'react';
+import Link from 'next/link';
+import { useOperations } from '@/lib/context/operations';
+import { hotelDay, overlaps } from '@/lib/boarding/dates';
+import { affected } from '@/lib/boarding/calendar';
+import CareChanges from './CareChanges';
+import StaffNotes from './StaffNotes';
+import DateFlags from './DateFlags';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogContent from '@mui/material/DialogContent';
@@ -29,6 +36,18 @@ export function StaffBooking({
   open?: boolean;
 }) {
   const { user, t, role, notify } = useUserContext();
+  const { rules } = useOperations();
+  const today = hotelDay();
+  const late =
+    booking.status === 'checked_in' && booking.endDate < today
+      ? 'lateDeparture'
+      : booking.status === 'confirmed' && booking.startDate < today
+        ? 'lateArrival'
+        : booking.status === 'send_for_confirmation' &&
+            booking.startDate < today
+          ? 'latePending'
+          : null;
+  const hasFlags = rules.some((rule) => affected(booking, rule));
   const [expanded, setExpanded] = useState(open);
   const [decision, setDecision] = useState<{
     status: IStatus;
@@ -72,7 +91,23 @@ export function StaffBooking({
         </button>
         <Status value={booking.status} />
       </div>
-      {expanded && <BookingDetails booking={booking} />}
+      {(expanded || late || hasFlags) && (
+        <div className='stack small'>
+          {late && <p className='flagText'>{t(late)}</p>}
+          {hasFlags && <DateFlags stay={booking} rules={rules} />}
+          {expanded && (
+            <>
+              <Link href={'/app/admin/users/' + booking.ownerId}>
+                {t('viewCustomer')}
+              </Link>
+              <h3>{t('snapshot')}</h3>
+              <BookingDetails booking={booking} />
+              <CareChanges booking={booking} />
+              <StaffNotes booking={booking} />
+            </>
+          )}
+        </div>
+      )}
       {actions.length > 0 && (
         <div className='actions'>
           {actions.map((status) => (
@@ -99,7 +134,13 @@ export function StaffBooking({
           <>
             <DialogTitle>{t(actionLabel[decision.status]!)}</DialogTitle>
             <DialogContent>
+              <DateFlags stay={decision.booking} rules={rules} />
+              {decision.status === 'checked_in' &&
+                !overlaps(decision.booking, today, today) && (
+                  <p className='flagText'>{t('unexpectedArrival')}</p>
+                )}
               <BookingDetails booking={decision.booking} />
+              <CareChanges booking={decision.booking} />
               <Problem
                 code={action.error}
                 retry={
@@ -136,21 +177,28 @@ export function StaffBooking({
 export function StaffBookings({
   items,
   refresh,
+  showCare = false,
 }: {
+  showCare?: boolean;
   items: IBooking[];
   refresh: () => Promise<void>;
 }) {
   const { t } = useUserContext();
+  const [count, setCount] = useState(20);
   if (!items.length) return <div className='empty'>{t('noResults')}</div>;
   return (
     <div className='stack small'>
-      {items.map((booking) => (
+      {items.slice(0, count).map((booking) => (
         <StaffBooking
           key={booking.ownerId + '/' + booking.id}
           booking={booking}
+          open={showCare}
           refresh={refresh}
         />
       ))}
+      {count < items.length && (
+        <Button onClick={() => setCount(count + 20)}>{t('more')}</Button>
+      )}
     </div>
   );
 }
