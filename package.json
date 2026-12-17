@@ -18,7 +18,8 @@
     "test:staging:offline": "tsx tests/staging/build.ts && playwright test --config=tests/staging/playwright.config.ts",
     "check:staging": "tsx scripts/staging/run.ts check",
     "dev:staging": "tsx scripts/staging/run.ts dev",
-    "test:emulator": "node scripts/demo.mjs test"
+    "test:emulator": "node scripts/demo.mjs test",
+    "migration:dry-run": "tsx scripts/migration/dry-run.ts"
   },
   "engines": {
     "node": ">=18.0.0"
