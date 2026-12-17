@@ -92,6 +92,12 @@ export function dogCount(bookings: IBooking[]) {
     bookings.flatMap((b) => b.dogs.map((d) => dogKey(b.ownerId, d))),
   ).size;
 }
+export function byArrival(a: IBooking, b: IBooking) {
+  return (
+    (a.startDate + a.sHour).localeCompare(b.startDate + b.sHour) ||
+    bookingKey(a).localeCompare(bookingKey(b))
+  );
+}
 // A second booking for one dog must not consume a second bed. Merge its
 // overnight intervals, clipped to the inclusive reporting window.
 export function bookedDogNights(
@@ -122,12 +128,6 @@ export function bookedDogNights(
     }
   }
   return total;
-}
-export function byArrival(a: IBooking, b: IBooking) {
-  return (
-    (a.startDate + a.sHour).localeCompare(b.startDate + b.sHour) ||
-    bookingKey(a).localeCompare(bookingKey(b))
-  );
 }
 export function dayList(date: string) {
   const first = Temporal.PlainDate.from(date).with({ day: 1 });
