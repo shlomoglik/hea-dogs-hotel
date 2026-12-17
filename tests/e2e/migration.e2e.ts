@@ -143,7 +143,11 @@ test('dry run, apply twice, verify history through the app and roll back only ow
       .filter({ hasText: 'Clover' });
     await expect(row).toHaveCount(1);
     await row.click();
-    await expect(page.getByText(t('archive'))).toBeVisible();
+    await expect(page).toHaveURL('/app/invitations/' + archived.booking.id);
+    await expect(
+      page.getByRole('heading', { name: t('details'), exact: true }),
+    ).toBeVisible();
+    await expect(page.getByText(t('archive'), { exact: true })).toBeVisible();
     await expect(page.getByText('Original food')).toBeVisible();
     await expect(page.getByText('carrots')).toBeVisible();
     await expect(page.getByText('Brush before bed')).toBeVisible();

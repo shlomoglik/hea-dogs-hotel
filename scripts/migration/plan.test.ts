@@ -126,6 +126,17 @@ test('uses reviewed profile rows and stable IDs independent of input order', () 
   expect(b.pets.find((p) => p.dog.id === 'demo-clover')?.dog.dogAge).toBe('4');
 });
 
+test('a malformed duplicate cannot allow its valid twin through', () => {
+  const source = syntheticWorkbook();
+  const twin = source.rows[3];
+  const result = plan({
+    ...source,
+    rows: [...source.rows, { ...twin, cells: [1, 2] }],
+  });
+  expect(result.report.reasons).toMatchObject({ bad_row: 1, duplicate_id: 1 });
+  expect(result.rows.some((p) => p.row.sourceId === twin.sourceId)).toBe(false);
+});
+
 test('quarantines ambiguous owner associations, duplicate IDs and dependent rows', () => {
   const source = syntheticWorkbook();
   source.rows.push({ ...source.rows[0] });
