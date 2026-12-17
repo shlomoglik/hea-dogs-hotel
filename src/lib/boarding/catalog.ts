@@ -8,6 +8,21 @@ function words(en: string, he: string): IText {
 }
 
 export const catalog = {
+  dogNights: words('Booked dog nights', 'לילות אירוח לכלבים'),
+  snapshot: words(
+    'Instructions saved with this booking',
+    'הנחיות שנשמרו בהזמנה',
+  ),
+  unexpectedArrival: words(
+    'Outside the scheduled stay. Check the dates before recording an arrival.',
+    'מחוץ לתאריכי האירוח. בדקו את המועד לפני רישום הכניסה.',
+  ),
+  viewCustomer: words('Open customer profile', 'לפרופיל הלקוח'),
+  currentDog: words('Current dog profile', 'פרטי הכלב העדכניים'),
+  detailsChanged: words(
+    'The dog profile changed after this request. Check both versions.',
+    'פרטי הכלב השתנו לאחר הגשת הבקשה. בדקו את שתי הגרסאות.',
+  ),
   dashboard: words('Overview', 'סקירה'),
   calendar: words('Calendar', 'יומן'),
   daily: words('Daily care', 'טיפול יומי'),

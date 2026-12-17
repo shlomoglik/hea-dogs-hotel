@@ -78,6 +78,16 @@ for (const lang of ['he', 'en'] as const)
         const staff = await open(browser, lang, mobile);
         await login(staff.page, lang, 'demo-desk');
         await staff.page.getByRole('link', { name: t('operations') }).click();
+        await expect(
+          staff.page.getByRole('heading', {
+            name: t('dashboard'),
+            exact: true,
+          }),
+        ).toBeVisible();
+        await staff.page
+          .getByRole('navigation')
+          .getByRole('link', { name: t('requests'), exact: true })
+          .click();
         const row = staff.page
           .locator('article.staffBooking')
           .filter({ hasText: name });
