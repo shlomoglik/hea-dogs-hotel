@@ -91,3 +91,58 @@ test('Sunday-based calendar navigates month ends and leap years', () => {
   expect(dayList('2024-02-10').days).toHaveLength(29);
   expect(shiftMonth('2024-01-31', 1)).toBe('2024-02-29');
 });
+
+test('Same-day stays have an arrival and departure but no overnight beds', () => {
+  const day = stay.startDate;
+  const visit = { ...booking, endDate: day };
+  const board = boardFor([visit], day, [{ day, mode: 'noOvernight' }]);
+  expect(board).toMatchObject({
+    arrivals: [visit],
+    departures: [visit],
+    stays: [visit],
+    current: [],
+    nights: [],
+    alerts: [],
+  });
+  expect(bookedDogNights([visit], day, day)).toBe(0);
+  expect(affected(visit, { day, mode: 'arrivalsOnly' })).toBe(true);
+  expect(affected(visit, { day, mode: 'departuresOnly' })).toBe(true);
+  expect(affected(visit, { day, mode: 'review' })).toBe(true);
+});
+
+test('Actual check-ins and flagged or late stays remain distinct from expected occupancy', () => {
+  const day = stay.endDate;
+  const late = {
+    ...booking,
+    status: 'checked_in' as const,
+    endDate: '2026-02-03',
+    id: 'late',
+  };
+  const due = { ...booking, status: 'checked_in' as const, id: 'due' };
+  const other = {
+    ...booking,
+    ownerId: 'b',
+    id: 'arriving',
+    startDate: day,
+    endDate: '2026-02-05',
+  };
+  const closed: IBooking[] = (['declined', 'canceled', 'draft'] as const).map(
+    (status) => ({ ...booking, status }),
+  );
+  const pending = {
+    ...other,
+    id: 'pending',
+    status: 'send_for_confirmation' as const,
+  };
+  const board = boardFor([due, late, other, pending, ...closed], day, [
+    { day, mode: 'arrivalsOnly' },
+  ]);
+  expect(board.current).toEqual([late, due]);
+  expect(dogCount(board.current)).toBe(2);
+  expect(board.alerts).toEqual([late, other, pending]);
+  expect(board.arrivals).toEqual([other]);
+  expect(board.departures).toEqual([due]);
+  expect(board.nights).toEqual([other]);
+  expect(board.pending).toEqual([pending]);
+  expect(board.stays).toEqual([due, other]);
+});
