@@ -100,9 +100,9 @@ export function StaffBooking({
               <Link href={'/app/admin/users/' + booking.ownerId}>
                 {t('viewCustomer')}
               </Link>
+              <CareChanges booking={booking} />
               <h3>{t('snapshot')}</h3>
               <BookingDetails booking={booking} />
-              <CareChanges booking={booking} />
               <StaffNotes booking={booking} />
             </>
           )}
@@ -131,44 +131,51 @@ export function StaffBooking({
         fullWidth
       >
         {decision && (
-          <>
-            <DialogTitle>{t(actionLabel[decision.status]!)}</DialogTitle>
-            <DialogContent>
-              <DateFlags stay={decision.booking} rules={rules} />
-              {decision.status === 'checked_in' &&
-                !overlaps(decision.booking, today, today) && (
-                  <p className='flagText'>{t('unexpectedArrival')}</p>
-                )}
-              <BookingDetails booking={decision.booking} />
-              <CareChanges booking={decision.booking} />
-              <Problem
-                code={action.error}
-                retry={
-                  action.error === 'conflict'
-                    ? () => {
-                        setDecision(undefined);
-                        void refresh();
-                      }
-                    : undefined
-                }
-              />
-            </DialogContent>
-            <DialogActions>
-              <Button
-                onClick={() => setDecision(undefined)}
-                disabled={action.busy}
-              >
-                {t('cancel')}
-              </Button>
-              <Button
-                variant='contained'
-                onClick={commit}
-                disabled={action.busy || action.error === 'conflict'}
-              >
-                {t('confirmAction')}
-              </Button>
-            </DialogActions>
-          </>
+          <CareChanges booking={decision.booking}>
+            {(changes, ready) => (
+              <>
+                <DialogTitle>{t(actionLabel[decision.status]!)}</DialogTitle>
+                <DialogContent>
+                  <DateFlags stay={decision.booking} rules={rules} />
+                  {decision.status === 'checked_in' &&
+                    !overlaps(decision.booking, today, today) && (
+                      <p className='flagText'>{t('unexpectedArrival')}</p>
+                    )}
+                  {changes}
+                  <h3>{t('snapshot')}</h3>
+                  <BookingDetails booking={decision.booking} />
+                  <Problem
+                    code={action.error}
+                    retry={
+                      action.error === 'conflict'
+                        ? () => {
+                            setDecision(undefined);
+                            void refresh();
+                          }
+                        : undefined
+                    }
+                  />
+                </DialogContent>
+                <DialogActions>
+                  <Button
+                    onClick={() => setDecision(undefined)}
+                    disabled={action.busy}
+                  >
+                    {t('cancel')}
+                  </Button>
+                  <Button
+                    variant='contained'
+                    onClick={commit}
+                    disabled={
+                      !ready || action.busy || action.error === 'conflict'
+                    }
+                  >
+                    {t('confirmAction')}
+                  </Button>
+                </DialogActions>
+              </>
+            )}
+          </CareChanges>
         )}
       </Dialog>
     </article>

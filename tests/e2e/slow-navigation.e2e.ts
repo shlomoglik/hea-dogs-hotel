@@ -98,10 +98,31 @@ for (const lang of ['he', 'en'] as const) {
         await expect(
           row.getByText(t('send_for_confirmation'), { exact: true }),
         ).toBeVisible();
-        await approve.click();
-        await expect(dialog.getByText('Synthetic walk')).toBeVisible();
+        let releaseCare!: () => void;
+        const profile = new Promise<void>((resolve) => {
+          releaseCare = resolve;
+        });
+        await page.route(
+          'http://127.0.0.1:3300/api/admin/users/detail?*',
+          async (route) => {
+            await profile;
+            await route.continue();
+          },
+        );
+        const confirm = dialog.getByRole('button', {
+          name: t('confirmAction'),
+        });
+        try {
+          await approve.click();
+          await expect(dialog.getByText('Synthetic walk')).toBeVisible();
+          await expect(dialog.getByRole('status')).toBeVisible();
+          await expect(confirm).toBeDisabled();
+        } finally {
+          releaseCare();
+        }
         await expect(dialog.getByRole('status')).toHaveCount(0);
-        await dialog.getByRole('button', { name: t('confirmAction') }).click();
+        await expect(confirm).toBeEnabled();
+        await confirm.click();
         await expect(
           row.getByText(t('confirmed'), { exact: true }),
         ).toBeVisible();

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Alert from '@mui/material/Alert';
 import { useUserContext } from '@/lib/context/userContext';
 import { useResource } from '@/lib/boarding/client';
@@ -6,13 +7,19 @@ import type { ICustomerDetail } from '@/lib/boarding/directory';
 import { Loaded } from '../common/Boarding';
 import { DogDetails } from '../Dogs/Dogs';
 
-export default function CareChanges({ booking }: { booking: IBooking }) {
+export default function CareChanges({
+  booking,
+  children,
+}: {
+  booking: IBooking;
+  children?: (changes: ReactNode, ready: boolean) => ReactNode;
+}) {
   const { user, t } = useUserContext();
   const detail = useResource<ICustomerDetail>(
     user,
     'admin/users/detail?ownerId=' + encodeURIComponent(booking.ownerId),
   );
-  return (
+  const changes = (
     <Loaded resource={detail}>
       {({ dogs }) => {
         const newer = dogs.filter((d) =>
@@ -32,4 +39,5 @@ export default function CareChanges({ booking }: { booking: IBooking }) {
       }}
     </Loaded>
   );
+  return children ? children(changes, !!detail.data) : changes;
 }
