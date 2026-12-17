@@ -1,0 +1,28 @@
+import { stagingProject } from '../../src/lib/firebase/target';
+
+export const appId = '1:1234:web:abcd';
+export const apiKey = 'synthetic-stage-browser';
+export const sentinel = 'synthetic-do-not-bundle';
+export const baseURL = 'http://127.0.0.1:3410';
+
+export const clean = {
+  FIREBASE_CONFIG: JSON.stringify({ projectId: stagingProject }),
+  FIREBASE_WEBAPP_CONFIG: '',
+  GCLOUD_PROJECT: stagingProject,
+  GOOGLE_CLOUD_PROJECT: stagingProject,
+  GOOGLE_APPLICATION_CREDENTIALS: '',
+  FIREBASE_ADMIN_PRIVATE_KEY: '',
+  FIREBASE_ADMIN_CLIENT_EMAIL: '',
+  FIREBASE_AUTH_EMULATOR_HOST: '',
+  FIRESTORE_EMULATOR_HOST: '',
+  HEA_BUILD_PROJECT: '',
+  HEA_RUNTIME_PROJECT: '',
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: '',
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: '',
+  NEXT_PUBLIC_FIREBASE_APP_ID: '',
+  NEXT_PUBLIC_FIREBASE_API_KEY: '',
+  HEA_STAGING_STAFF_UIDS: sentinel,
+  HEA_STAGING_ADMIN_UIDS: '',
+  METADATA_SERVER_DETECTION: 'none',
+  NEXT_TELEMETRY_DISABLED: '1',
+};

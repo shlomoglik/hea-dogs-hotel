@@ -31,6 +31,7 @@ jobs:
       - run: npm test -- --runInBand
       - run: npm run build
       - run: node_modules/.bin/playwright install --with-deps chromium
+      - run: npm run test:staging:offline
       - run: npm run build:demo
       - run: npm run test:emulator
       - uses: actions/upload-artifact@v4
