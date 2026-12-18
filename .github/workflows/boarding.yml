@@ -46,11 +46,11 @@ jobs:
         run: |
           for locale in he en; do
             for viewport in desktop mobile; do
-              for screen in signin home pending staff approved dashboard calendar daily profile report settings; do
+              for screen in signin home pending staff approved dashboard calendar daily updated-care profile report settings agreement agreement-choice agreement-staff historical-stay; do
                 test -s ".local/screenshots/$locale-$viewport-$screen.png"
               done
             done
-            for screen in mobile-restricted mobile-multi-dog agreement historical-stay; do
+            for screen in mobile-restricted mobile-multi-dog mobile-agreement-draft mobile-agreement-missing mobile-agreement-changed mobile-agreement-settings; do
               test -s ".local/screenshots/$locale-$screen.png"
             done
           done
