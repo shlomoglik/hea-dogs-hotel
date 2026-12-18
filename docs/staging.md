@@ -1,5 +1,11 @@
 # Run HEA Dogs Hotel on a Mac
 
+## Already set up? One command
+
+From an up-to-date checkout with dependencies installed and isolated Staging credentials configured, run `npm run dev:staging`, then open [localhost:3400](http://localhost:3400/). It runs the Staging checks automatically and starts the full Next.js app locally. Use `npm run check:staging` only when you want to verify the hosted configuration **without** starting the app. Startup checks are read-only; using the app may write to Staging, so use synthetic data.
+
+If you need a disposable local environment rather than hosted Staging data, run `npm run dev:demo` after the one-time emulator setup. `firebase serve --only hosting` is for classic [Firebase Hosting](https://firebase.google.com/docs/hosting/test-preview-deploy), not this repository's full Next.js runtime and authenticated server API. Firebase CLI login does not replace the server's isolated Google Application Default Credentials (ADC).
+
 Use a separate checkout and start one server at a time. Both commands open the same bilingual app at `/`. They set Firebase options in the child process. Leave your existing `.env.local` where it is.
 
 | Goal | Command | Open | Data |
@@ -15,15 +21,15 @@ Use only synthetic accounts and records. The last command can write to **hea-dog
 In macOS Terminal (zsh), start in your existing repository. These steps assume Git and [nvm](https://github.com/nvm-sh/nvm) are installed. Pick a new, empty destination. Git worktrees leave ignored files in the original checkout.
 
 ```sh
-git fetch origin feature-firebase-staging
-git worktree add --detach ../hea-staging-review origin/feature-firebase-staging
+git fetch origin master
+git worktree add --detach ../hea-staging-review FETCH_HEAD
 cd ../hea-staging-review
 nvm install
 nvm use
 corepack yarn@1.22.22 install --frozen-lockfile --non-interactive
 ```
 
-After the branch lands, use `origin/master` from a fresh fetch instead. On later runs, enter the review directory and run `nvm use`. Skip copying env files, tokens or credentials.
+If you already have a clean, up-to-date review checkout, reuse it. On later runs, enter that directory and use Node 22 (`nvm use` if needed). Skip copying env files, tokens or credentials.
 
 ## 2. Start the emulators
 
@@ -75,11 +81,10 @@ Enter the absolute file path locally and complete sign-in in Google's browser wi
 The launcher accepts only keyless user ADC or delegation to this project's service account in `~/.config/hea-dogs-hotel-staging/application_default_credentials.json`. It ignores default Google credentials and pins the quota project to Staging. Keep all login files, output and codes private.
 
 ```sh
-npm run check:staging
 npm run dev:staging
 ```
 
-The second command repeats the check before starting Next. Open http://localhost:3400/ in a separate browser profile. Use only authorized synthetic Staging identities. Staff and admin lists default to empty. If the owner has approved test staff, supply their comma-separated Staging UIDs privately as `HEA_STAGING_STAFF_UIDS` or `HEA_STAGING_ADMIN_UIDS` in this shell before startup. Legacy role lists and the demo password are ignored. Never put privileges in browser settings.
+The launcher checks the exact Staging project and settings before starting Next. Open http://localhost:3400/ in a separate browser profile. Use only authorized synthetic Staging identities. Staff and admin lists default to empty. If the owner has approved test staff, supply their comma-separated Staging UIDs privately as `HEA_STAGING_STAFF_UIDS` or `HEA_STAGING_ADMIN_UIDS` in this shell before startup. Legacy role lists and the demo password are ignored. Never put privileges in browser settings.
 
 - **No login, 401 or 403** — Verify the dedicated ADC profile, approved OAuth client, enabled APIs and [permissions](#access-for-owner-review). A failed lookup does not prove the resource is absent.
 - **Multiple Web Apps** — Select an existing verified app using `HEA_STAGING_WEB_APP_ID` in this shell. The preflight matches its project number, ID and config. It refuses an incomplete listing.
