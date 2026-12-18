@@ -1,3 +1,5 @@
+import { StayField } from '../common/StayField';
+import { calendarDate, errorField, stayValues } from '@/lib/boarding/formDates';
 import { AgreementChoice } from '../Agreements/Agreements';
 import {
   matchesCopy,
@@ -6,7 +8,7 @@ import {
 } from '@/lib/boarding/agreement';
 import DateFlags from '../Invitations/DateFlags';
 import type { IFlag } from '@/lib/boarding/calendar';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/router';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -20,11 +22,11 @@ import { requestSchema, type IBooking, type IDog } from '@/lib/boarding/model';
 import { ContactFields } from '../UserProfileForm';
 import DogForm from '../Dogs/DogForm';
 import {
-  Field,
   FormActions,
   Loaded,
   Notes,
   Panel,
+  Problem,
   useAction,
 } from '../common/Boarding';
 
@@ -52,12 +54,15 @@ export default function InvitationForm({
   );
   const [showDog, setShowDog] = useState(false);
   const action = useAction();
-  const [dates, setDates] = useState(() => ({
+  const [entered, setEntered] = useState(() => ({
     startDate: initial?.startDate ?? '',
     sHour: initial?.sHour ?? '',
     endDate: initial?.endDate ?? '',
     eHour: initial?.eHour ?? '',
   }));
+  const dates = stayValues(entered);
+  const errorId = useId();
+  const invalidField = errorField(dates, action.error);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const draft =
@@ -72,7 +77,13 @@ export default function InvitationForm({
       status: draft ? 'draft' : 'send_for_confirmation',
     };
     const problem = dateError(dates, hotelDay());
-    if (problem) return action.setError(problem);
+    if (problem) {
+      action.setError(problem);
+      const key = errorField(dates, problem);
+      const field = key && event.currentTarget.elements.namedItem(key);
+      if (field instanceof HTMLInputElement) field.focus();
+      return;
+    }
     if (!selected.length) return action.setError('invalidDog');
     if (!draft && !offer.data) return action.setError('unavailable');
     if (!draft && offer.data?.required && !acknowledged)
@@ -143,25 +154,30 @@ export default function InvitationForm({
           </Loaded>
         </Panel>
         <Panel title='stayDates'>
+          {invalidField && (
+            <div className='stayError' id={errorId}>
+              <Problem code={action.error} />
+            </div>
+          )}
           <div className='fields'>
             {(['startDate', 'sHour', 'endDate', 'eHour'] as const).map(
-              (key) => {
-                const day = key.endsWith('Date');
-                return (
-                  <Field
-                    key={key}
-                    label={key}
-                    type={day ? 'date' : 'time'}
-                    required={day}
-                    dir='ltr'
-                    min={day ? hotelDay() : undefined}
-                    value={dates[key]}
-                    onChange={(e) =>
-                      setDates({ ...dates, [key]: e.target.value })
-                    }
-                  />
-                );
-              },
+              (key) => (
+                <StayField
+                  key={key}
+                  label={key}
+                  errorId={invalidField === key ? errorId : undefined}
+                  value={entered[key]}
+                  reference={
+                    key === 'endDate'
+                      ? (calendarDate(entered.startDate) ?? undefined)
+                      : undefined
+                  }
+                  onChange={(value) => {
+                    if (invalidField) action.setError(undefined);
+                    setEntered((prev) => ({ ...prev, [key]: value }));
+                  }}
+                />
+              ),
             )}
           </div>
           <p>{t('localTime')}</p>
@@ -211,7 +227,7 @@ export default function InvitationForm({
           </Button>
         )}
         <FormActions
-          error={action.error}
+          error={invalidField ? undefined : action.error}
           busy={action.busy}
           cancel='/app/invitations'
         >
