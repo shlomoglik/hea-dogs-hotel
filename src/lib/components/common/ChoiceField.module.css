@@ -1,0 +1,65 @@
+.control:global(.MuiOutlinedInput-root) {
+  background: white;
+  color: var(--ink);
+  border-radius: 11px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.control :global(.MuiSelect-select.MuiSelect-outlined) {
+  padding: 10px 13px;
+  padding-inline-end: 44px;
+  line-height: 28px;
+  text-align: start;
+  scroll-margin-block: min(130px, 10vh);
+}
+.control :global(.MuiOutlinedInput-notchedOutline) {
+  border-color: var(--mutedBorder);
+}
+.control:global(.Mui-focused) {
+  outline: 3px solid #27735c24;
+}
+.control :global(.MuiSelect-icon) {
+  right: auto;
+  left: auto;
+  inset-inline-end: 12px;
+  color: var(--green);
+}
+
+.menu:global(.MuiPaper-root) {
+  max-height: calc(100% - 48px);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px #123d3026;
+  overscroll-behavior: contain;
+}
+.menu [role='listbox'] {
+  padding: 5px;
+}
+.menu [role='option'] {
+  min-height: 46px;
+  padding-inline: 13px;
+  border-radius: 9px;
+  gap: 14px;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: start;
+}
+.menu [role='option'][aria-selected='true'] {
+  color: var(--green);
+  background: var(--pale);
+  font-weight: 700;
+}
+.menu [role='option'][aria-selected='true']::after {
+  content: '';
+  width: 8px;
+  height: 14px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-inline-start: auto;
+}
+.menu [role='option']:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: -3px;
+}
