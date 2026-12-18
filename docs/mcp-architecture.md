@@ -27,3 +27,11 @@ Never include credentials or consent capabilities in deep links. Re-authenticate
 - Chat handles bounded documentation, acceptance criteria, checklists and routine small changes when a safe isolated editor/test path is available. For code delegation, use Lune for routine work, Sol for medium complexity and Astra for hard architecture/auth changes.
 - Use Work/Chat for deep, read-only research; keep evidence and compatibility gaps visible.
 - Reserve Astra for cross-cutting implementation or migrations. A quota block stops that workstream, not independent tasks. Keep GitHub issues as the queue, avoid overlapping PRs, and record exact tests and commit evidence. No automatic merge or deployment.
+
+## Compatibility research (documentation verified; runtime not tested)
+
+Keep Firebase sign-in; link a separate MCP OAuth grant to the verified Firebase UID, client, resource and scopes. Use a documented OAuth authorization server and never pass the Firebase ID token to MCP tools. For the first interactive test use VS Code with a loopback Streamable HTTP test server and synthetic accounts, targeting 2025-11-25 first; record actual negotiation. Start with read-only booking status before the draft write. ChatGPT setup is a distinct verification step: test ordinary tool calls and account-linking support in the intended account before claiming compatibility. Do not expose the emulator for that check.
+
+First hosting candidate is the existing Next.js app on Firebase App Hosting, subject to ingress and billing verification. If it does not fit, a separate handler deployment can still share this repository and server commands. No hosted authorization provider was chosen, no browser OAuth flow was exercised, and no service was deployed.
+
+References: [MCP authorization](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization), [VS Code MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration), [ChatGPT connection](https://developers.openai.com/plugins/deploy/connect-chatgpt), [Firebase account linking](https://firebase.google.com/docs/auth/web/account-linking), [App Hosting architecture](https://firebase.google.com/docs/app-hosting/about-app-hosting).
