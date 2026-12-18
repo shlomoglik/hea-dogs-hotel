@@ -1,0 +1,38 @@
+# A local assistant can prepare a draft
+
+[Issue #16](https://github.com/shlomoglik/hea-dogs-hotel/issues/16) · [Compatibility research #18](https://github.com/shlomoglik/hea-dogs-hotel/issues/18) · [Architecture proposal #19](https://github.com/shlomoglik/hea-dogs-hotel/pull/19)
+
+The [test harness](../tests/e2e/mcp.e2e.ts) starts a temporary server and a real MCP TypeScript SDK client. Normal Next.js startup exposes no MCP endpoint. This exercise uses a synthetic account-link service and two local Firebase emulators. It requires no provider credentials, network tunnel, cloud project or paid service.
+
+## Reproduce
+
+Use the [local prerequisites](../AGENTS.md) and install Chromium as described in the [README](../README.md). Stop other local demo servers first. From the repository root run
+
+```sh
+npm run build:demo
+npm run test:mcp
+```
+
+The second command starts Auth on 127.0.0.1:9099, Firestore on 127.0.0.1:8180 and the HEA demo on 127.0.0.1:3300. It also runs in the full `npm run test:emulator` suite. The browser signs in at `/`, reopens the assisted draft from the bookings list, checks its exact link and follows that link independently. Inspect `.local/screenshots/{he,en}-{desktop,mobile}-assisted-draft.png`. All data and agreement copies are synthetic.
+
+## Capabilities
+
+| Scope | Tool | Result |
+| --- | --- | --- |
+| `bookings:read` | `booking_status` | Own booking ID, current status, revision and authenticated HEA link |
+| `dogs:read` | `list_my_dogs` | Own dog IDs and names only |
+| `drafts:create` | `create_booking_draft` | One saved draft ID and link. No status read on retry without read scope |
+
+A trusted HEA test harness supplies a verified synthetic customer identity and explicit connection consent to the [link service](../scripts/mcp/grants.ts) in process. The MCP endpoint accepts a separate, random, short-lived bearer grant. It never accepts a Firebase token. Grants are held by digest, bound to the fixture issuer, client, resource, scopes and account, rechecked against current account status, revocable and discarded on shutdown. The fixture client is fixed at issue time. There is no HTTP grant endpoint. This demonstrates resource-side checks only.
+
+The [server](../scripts/mcp/emulator.ts) is opt-in and requires both local emulators with the exact demo project. It binds a random loopback port, validates Host and Origin, limits bodies to 64 KiB and supports stateless Streamable HTTP POST with JSON responses. GET returns 405. The SDK pair is pinned to 1.32.2 for the [2025-11-25 transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports). The handshake test asserts the negotiated version. A successful SDK negotiation says nothing about an external client's onboarding, discovery or authorization.
+
+HEA and the adapter call [the same commands](../src/lib/api/customerBookings.ts). The server chooses the workspace from the authenticated actor, reads saved contact details, checks every selected dog and validates Israeli dates and times. Drafts use the existing HEA rule that date restrictions and any required agreement are enforced when submitting. The assistant can never supply an owner, contact, status or acknowledgement. Connection consent cannot establish agreement evidence. Only an interactive submission in HEA can do so. A draft stays out of staff review.
+
+For one intent, reuse an `idempotencyKey` of 8–128 letters, digits, underscores or hyphens. A receipt keyed by client and key in the customer's workspace is committed atomically with the draft. It stores a fingerprint and the booking ID. Matching retries return the same link, even after the customer submits, without changing the stay. Reusing a key with different input returns `conflict`. A different customer has a separate namespace. There is no time-based eviction in this disposable harness.
+
+The audit sink receives a timestamp, actor, client, allowlisted action, target, revision and outcome. Unknown tool names, denied targets, tokens, contact information, notes, dog names and payloads are excluded. The tests capture events in memory. No external log service is configured.
+
+## What remains gated
+
+No external account linking, hosted OAuth authorization server, VS Code or ChatGPT integration, public URL, deployed transport, or live consent flow has been verified. A separate review must confirm client interoperability, authorization, identity verification, revocation, transport versions, grants and audit retention before exposing any endpoint. Real first-time customers must register, verify their contact and approve the connection in HEA. Dog changes, submission, signing, staff actions, outbound messages and payments are outside this first adapter.

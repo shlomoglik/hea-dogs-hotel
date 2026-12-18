@@ -14,6 +14,7 @@
     "prepare": "husky",
     "test": "jest",
     "build:demo": "node scripts/demo.mjs build",
+    "test:mcp": "node scripts/demo.mjs mcp",
     "dev:demo": "node scripts/demo.mjs dev",
     "test:staging:offline": "tsx tests/staging/build.ts && playwright test --config=tests/staging/playwright.config.ts",
     "check:staging": "tsx scripts/staging/run.ts check",
@@ -58,6 +59,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@playwright/test": "1.66.0",
     "@testing-library/dom": "10",
     "@testing-library/jest-dom": "^7.0.0",
