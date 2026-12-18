@@ -6,7 +6,8 @@ import { roleFor } from '../firebase/target';
 import { BoardingError, keySchema, type IRole } from '../boarding/model';
 
 export type IActor = { uid: string; email: string; name: string; role: IRole };
-type IContext = { db: Firestore; actor: IActor; request: NextApiRequest };
+export type ICustomerContext = { db: Firestore; actor: IActor };
+type IContext = ICustomerContext & { request: NextApiRequest };
 type IAccess = 'signedIn' | 'staff' | 'admin';
 
 async function requireActor(

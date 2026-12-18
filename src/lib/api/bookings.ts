@@ -4,7 +4,8 @@ import { acceptance } from '../boarding/agreement';
 import { enforceDates } from './restrictions';
 import { z } from 'zod';
 import { endpoint } from './endpoint';
-import { bookingsFor, ownedDogs, readBooking, workspace } from './records';
+import { saveNewBooking } from './customerBookings';
+import { bookingsFor, ownedDogs, readBooking } from './records';
 import {
   BoardingError,
   checkRevision,
@@ -14,7 +15,6 @@ import {
   statuses,
   transitions,
   validateStay,
-  type IBooking,
 } from '../boarding/model';
 import { hotelDay } from '../boarding/dates';
 
@@ -24,45 +24,9 @@ export const createBooking = endpoint(
   'POST',
   'signedIn',
   requestSchema,
-  async ({ db, actor }, input) => {
-    validateStay(input, hotelDay());
-    const ref = bookingsFor(db, actor.uid).doc();
-    const { dogIds, acknowledgement, ...fields } = input;
-    await db.runTransaction(async (tx) => {
-      const profile = workspace(db, actor.uid);
-      const saved = await tx.get(profile);
-      if (fields.status !== 'draft') await enforceDates(tx, db, fields);
-      const proof = await agreementForSubmission(
-        tx,
-        db,
-        fields.status === 'draft',
-        acknowledgement,
-      );
-      const dogs = await ownedDogs(tx, db, actor.uid, dogIds);
-      const at = new Date().toISOString();
-      const booking: IBooking = {
-        ...fields,
-        ...(proof ? { acknowledgement: proof } : {}),
-        id: ref.id,
-        ownerId: actor.uid,
-        email: actor.email,
-        dogs,
-        revision: 1,
-        createdAt: at,
-        history: [{ at, status: fields.status }],
-      };
-      // Populate a new profile once. Later requests do not silently change a saved profile.
-      if (!saved.exists)
-        tx.create(profile, {
-          ownerName: input.ownerName,
-          identityNumber: input.identityNumber,
-          phone: input.phone,
-          email: actor.email,
-          revision: 1,
-        });
-      tx.create(ref, booking);
-    });
-    return { id: ref.id };
+  async (context, input) => {
+    const { id } = await saveNewBooking(context, { kind: 'form', input });
+    return { id };
   },
 );
 
