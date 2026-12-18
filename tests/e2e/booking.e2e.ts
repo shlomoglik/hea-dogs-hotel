@@ -26,7 +26,10 @@ for (const lang of ['he', 'en'] as const)
         await page.getByLabel(t('dogName')).fill(name);
         await page.getByLabel(t('dogBread')).fill('Mixed');
         await page.getByLabel(t('dogAge')).fill('4');
-        await page.getByLabel(t('dogGender')).selectOption('SpayedFemale');
+        await page.getByRole('combobox', { name: t('dogGender') }).click();
+        await page
+          .getByRole('option', { name: t('SpayedFemale'), exact: true })
+          .click();
         await page.getByLabel(t('feeding')).fill('1 cup · 08:00 / 17:00');
         await page.getByLabel(t('feedingFrequency')).fill('Twice daily');
         await page.getByLabel(t('feedingAmount')).fill('One cup');

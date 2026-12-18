@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import Button from '@mui/material/Button';
+import { ChoiceField } from '../../common/ChoiceField';
 import { dogSchema, genders, type IDog } from '@/lib/boarding/model';
 import { api } from '@/lib/boarding/client';
 import { useUserContext } from '@/lib/context/userContext';
@@ -7,7 +8,6 @@ import {
   Field,
   Notes,
   Panel,
-  SelectField,
   useAction,
   FormActions,
 } from '../../common/Boarding';
@@ -24,12 +24,21 @@ export default function DogForm({
   const { t, user, notify } = useUserContext();
   const action = useAction();
   const [initial] = useState(dog);
+  const genderInput = useRef<{ focus(): void }>(null);
+  const [genderError, setGenderError] = useState(false);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsed = dogSchema.safeParse(
       Object.fromEntries(new FormData(event.currentTarget)),
     );
-    if (!parsed.success) return action.setError('invalidDogDetails');
+    if (!parsed.success) {
+      const onlyGender = parsed.error.issues.every(
+        ({ path }) => path[0] === 'dogGender',
+      );
+      setGenderError(onlyGender);
+      if (onlyGender) genderInput.current?.focus();
+      return action.setError(onlyGender ? undefined : 'invalidDogDetails');
+    }
     void action.run(async () => {
       let id: string;
       if (initial) {
@@ -80,19 +89,16 @@ export default function DogForm({
             maxLength={160}
             defaultValue={initial?.dogAge}
           />
-          <SelectField
+          <ChoiceField
             required
             name='dogGender'
             label='dogGender'
             defaultValue={initial?.dogGender ?? ''}
-          >
-            <option value=''>{t('select')}</option>
-            {genders.map((code) => (
-              <option key={code} value={code}>
-                {t(code)}
-              </option>
-            ))}
-          </SelectField>
+            options={genders}
+            inputRef={genderInput}
+            error={genderError ? 'invalidDogDetails' : undefined}
+            onChange={() => setGenderError(false)}
+          />
           <Notes
             name='dogPhysicalDescription'
             label='dogPhysicalDescription'
