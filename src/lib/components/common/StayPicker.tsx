@@ -26,6 +26,26 @@ const localDay = (day: string) => dayjs.tz(day, hotelZone);
 // selected time on the actual Israeli date (including gaps and repeated times).
 const clock = (hour: string) => dayjs.utc('2000-01-01T' + hour + ':00Z');
 
+// MUI centers columns when the value changes. Rotating a phone can shrink
+// them without a value change. Keep keyboard focus ahead of the saved choice.
+function keepClockInView(root: HTMLDivElement | null) {
+  if (!root) return;
+  const observer = new ResizeObserver(() => {
+    for (const list of root.querySelectorAll<HTMLElement>('[role="listbox"]')) {
+      const active =
+        list.querySelector<HTMLElement>('[role="option"]:focus') ??
+        list.querySelector<HTMLElement>('[aria-selected="true"]');
+      if (active)
+        list.scrollTo({
+          top: active.offsetTop - (list.clientHeight - active.offsetHeight) / 2,
+          behavior: 'instant',
+        });
+    }
+  });
+  observer.observe(root);
+  return () => observer.disconnect();
+}
+
 export default function StayPicker({
   day,
   title,
@@ -91,7 +111,7 @@ export default function StayPicker({
               }
             />
           ) : (
-            <div dir='ltr' className='clockChoices'>
+            <div ref={keepClockInView} dir='ltr' className='clockChoices'>
               <div className='clockLabels' aria-hidden='true'>
                 <span>{t('pickerHour')}</span>
                 <span>{t('pickerMinute')}</span>

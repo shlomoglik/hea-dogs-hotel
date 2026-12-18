@@ -5,6 +5,8 @@ import ScheduleRounded from '@mui/icons-material/ScheduleRounded';
 import { useLanguage } from '@/lib/context/userContext';
 import { displayDay, type IStay } from '@/lib/boarding/dates';
 import { calendarDate, clockTime } from '@/lib/boarding/formDates';
+import type { IKey } from '@/lib/boarding/catalog';
+import { Problem } from './Boarding';
 import StayPicker from './StayPicker';
 
 const actions = {
@@ -19,16 +21,17 @@ export function StayField({
   value,
   onChange,
   reference,
-  errorId,
+  error,
 }: {
   label: keyof IStay;
   value: string;
   onChange: (value: string) => void;
   reference?: string;
-  errorId?: string;
+  error?: IKey;
 }) {
   const { lang, t } = useLanguage();
   const id = useId();
+  const errorId = error ? id + '-error' : undefined;
   const day = label === 'startDate' || label === 'endDate';
   const canonical = day ? calendarDate(value) : clockTime(value);
   const [open, setOpen] = useState(false);
@@ -80,6 +83,11 @@ export function StayField({
       <span className='stayHint' id={id + '-format'}>
         {t(day ? 'dayFormat' : 'timeFormat')}
       </span>
+      {error && (
+        <div id={errorId}>
+          <Problem code={error} />
+        </div>
+      )}
       {open && (
         <StayPicker
           day={day}
