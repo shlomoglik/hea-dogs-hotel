@@ -1100,12 +1100,6 @@ h3 + p,
   overflow: hidden;
   clip-path: inset(50%);
 }
-.stayError {
-  margin-block-end: 12px;
-}
-.stayEditor:has([aria-invalid='true']) {
-  border-color: #aa2c22;
-}
 .stayEditor {
   display: flex;
   align-items: center;
@@ -1118,6 +1112,9 @@ h3 + p,
 .stayEditor:focus-within {
   outline: 3px solid #27735c24;
   border-color: var(--green);
+}
+.stayEditor:has(input[aria-invalid='true']) {
+  border-color: #aa2c22;
 }
 .stayEditor input {
   scroll-margin-block: 140px;
@@ -1169,6 +1166,7 @@ h3 + p,
 }
 .stayPicker .MuiDialog-paper {
   width: min(370px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
   border-radius: 20px;
 }
 .stayPicker .MuiDialogTitle-root {
@@ -1209,6 +1207,7 @@ h3 + p,
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
+.clockChoices [role='option']:focus-visible,
 .stayPicker [role='gridcell']:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: 1px;
@@ -1252,4 +1251,26 @@ h3 + p,
   font-size: 1.08rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* Keep the active clock rows visible above the actions on short phones. */
+@media (max-height: 500px) {
+  .stayPicker .MuiDialog-paper {
+    margin-block: 6px;
+    max-height: calc(100% - 12px);
+  }
+  .stayPicker .MuiDialogTitle-root,
+  .stayPicker .MuiDialogActions-root {
+    padding-block: 5px;
+  }
+  .pickerSelection {
+    padding: 3px;
+  }
+  .clockChoices,
+  .clockLabels {
+    margin-block: 3px;
+  }
+  .clockChoices [role='listbox'] {
+    max-height: clamp(92px, 100dvh - 196px, 230px);
+  }
 }

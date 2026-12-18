@@ -56,10 +56,27 @@ for (const lang of ['he', 'en'] as const)
           .click();
         await expect(departure).toHaveValue(start);
         await expect(departure).toBeFocused();
+        const formError = page.locator('form').getByRole('alert');
+        const draft = page.getByRole('button', {
+          name: t('saveDraft'),
+          exact: true,
+        });
+        if (mobile) await page.setViewportSize({ width: 320, height: 568 });
+        await draft.click();
+        await expect(leaving).toBeFocused();
+        await expect(formError).toHaveText(t('sameDayTimes'));
+        await expect(formError).toBeInViewport({ ratio: 1 });
+        if (mobile) {
+          await capture(page, variant + '-compact-error');
+          await page.setViewportSize({ width: 568, height: 320 });
+        }
         await leaving.press('Alt+ArrowDown');
         await expect(
           clockDialog.getByRole('button', { name: t('applyChoice') }),
         ).toBeDisabled();
+        await expect(clockDialog.getByRole('option').first()).toBeInViewport({
+          ratio: 1,
+        });
         await clockDialog
           .getByRole('listbox')
           .first()
@@ -69,6 +86,7 @@ for (const lang of ['he', 'en'] as const)
         await clockDialog.getByRole('button', { name: t('cancel') }).click();
         await expect(leaving).toBeFocused();
         await expect(leaving).toHaveValue('');
+        if (mobile) await page.setViewportSize({ width: 390, height: 844 });
         await departure.fill(end);
         await page.getByLabel(t('eHour')).fill('09:42');
         await page.getByRole('heading', { name: t('stayDates') }).click();
@@ -82,11 +100,6 @@ for (const lang of ['he', 'en'] as const)
           () => document.documentElement.clientWidth,
         );
 
-        const formError = page.locator('form').getByRole('alert');
-        const draft = page.getByRole('button', {
-          name: t('saveDraft'),
-          exact: true,
-        });
         const time = page.getByLabel(t('sHour'));
         const notes = 'Keep original text · הערת בדיקה';
         await page.getByLabel(t('ownerName')).fill('Demo Guest');
@@ -153,12 +166,24 @@ for (const lang of ['he', 'en'] as const)
         await expect(hours.getByRole('option')).toHaveCount(24);
         await expect(minutes.getByRole('option')).toHaveCount(60);
         await capture(page, variant + '-clock-choice', true);
-        if (mobile)
+        if (mobile) {
+          await page.setViewportSize({ width: 568, height: 320 });
+          for (const list of [hours, minutes])
+            await expect(
+              list.getByRole('option', { selected: true }),
+            ).toBeInViewport({ ratio: 1 });
+          await capture(page, variant + '-landscape-clock');
+          await page.setViewportSize({ width: 390, height: 844 });
           await minutes.getByRole('option').filter({ hasText: /^18$/ }).tap();
-        else {
-          await minutes
-            .getByRole('option', { selected: true })
-            .press('ArrowDown');
+        } else {
+          await expect(
+            hours.getByRole('option', { selected: true }),
+          ).toBeFocused();
+          await page.keyboard.press('Tab');
+          await expect(
+            minutes.getByRole('option', { selected: true }),
+          ).toBeFocused();
+          await page.keyboard.press('ArrowDown');
           await page.keyboard.press('Enter');
         }
         await clock.getByRole('button', { name: t('applyChoice') }).click();

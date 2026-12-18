@@ -8,7 +8,7 @@ import {
 } from '@/lib/boarding/agreement';
 import DateFlags from '../Invitations/DateFlags';
 import type { IFlag } from '@/lib/boarding/calendar';
-import { useId, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/router';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -26,7 +26,6 @@ import {
   Loaded,
   Notes,
   Panel,
-  Problem,
   useAction,
 } from '../common/Boarding';
 
@@ -59,7 +58,6 @@ export default function InvitationForm({
     eHour: initial?.eHour ?? '',
   }));
   const dates = stayValues(entered);
-  const errorId = useId();
   const invalidField = errorField(dates, action.error);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,18 +150,13 @@ export default function InvitationForm({
           </Loaded>
         </Panel>
         <Panel title='stayDates'>
-          {invalidField && (
-            <div className='stayError' id={errorId}>
-              <Problem code={action.error} />
-            </div>
-          )}
           <div className='fields'>
             {(['startDate', 'sHour', 'endDate', 'eHour'] as const).map(
               (key) => (
                 <StayField
                   key={key}
                   label={key}
-                  errorId={invalidField === key ? errorId : undefined}
+                  error={invalidField === key ? action.error : undefined}
                   value={entered[key]}
                   reference={
                     key === 'endDate'
@@ -171,8 +164,12 @@ export default function InvitationForm({
                       : undefined
                   }
                   onChange={(value) => {
-                    if (invalidField) action.setError(undefined);
-                    setEntered((prev) => ({ ...prev, [key]: value }));
+                    const next = { ...entered, [key]: value };
+                    if (invalidField)
+                      action.setError(
+                        dateError(stayValues(next), hotelDay()) ?? undefined,
+                      );
+                    setEntered(next);
                   }}
                 />
               ),
