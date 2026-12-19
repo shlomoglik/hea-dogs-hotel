@@ -1,0 +1,265 @@
+.zone,
+.slot,
+.title,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.zone,
+.regular,
+.appointment,
+.closed {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+.zone,
+.regular {
+  color: var(--green);
+  background: var(--pale);
+}
+.zone {
+  padding: 8px 14px;
+}
+.appointment {
+  background: #fff1d4;
+  color: #724310;
+}
+.closed {
+  display: block;
+  background: #f8e8e2;
+  color: #843a26;
+}
+.unset,
+.source {
+  color: var(--muted);
+}
+.source {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.scope {
+  margin-block: -8px 20px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.row {
+  border-block-start: 1px solid var(--border);
+  padding-block: 12px;
+  justify-content: space-between;
+  font-size: 1rem;
+}
+.row:last-child {
+  padding-block-end: 0;
+}
+.row > div,
+.preview > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.row h3 {
+  font-size: 1.1rem;
+}
+.row button {
+  align-self: start;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+}
+.windows {
+  display: grid;
+  gap: 10px;
+}
+.slot {
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.slot bdi {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.preview {
+  display: grid;
+  gap: 16px;
+  border-radius: 14px;
+  background: var(--cream);
+  padding: 16px;
+}
+.saved {
+  margin-block-start: 10px;
+}
+
+.dialog .title {
+  justify-content: space-between;
+  padding: 18px 24px;
+}
+.dialog .actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 24px;
+  flex-wrap: wrap;
+}
+.failure {
+  padding: 12px 16px 0;
+}
+.body,
+.block,
+.options {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+.body,
+.block {
+  display: grid;
+  gap: 16px;
+}
+.block {
+  gap: 12px;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--border);
+  background: var(--cream);
+  border-radius: 14px;
+}
+.block > legend {
+  font-weight: 800;
+  color: var(--green);
+  padding-inline: 6px;
+  font-size: 1.1rem;
+}
+.block > button {
+  justify-self: start;
+}
+.times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.times input[aria-invalid='true'] {
+  border: 2px solid #a52a14;
+}
+.clock {
+  align-self: start;
+  font-size: 0.95rem;
+}
+.error {
+  font-weight: 700;
+  text-wrap: pretty;
+  color: #a52a14;
+}
+.options legend {
+  font-weight: 700;
+  padding: 0 0 6px;
+}
+.options > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.options label {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+.options input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.options span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--mutedBorder);
+  background: white;
+  text-align: center;
+  padding: 5px 9px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+.options input:checked + span {
+  color: var(--green);
+  background: var(--pale);
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+  font-weight: 800;
+}
+.options input:focus-visible + span {
+  outline: 3px solid #267b6e;
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .options input:checked + span {
+    outline: 2px solid Highlight;
+    outline-offset: -5px;
+  }
+}
+@media (max-width: 1060px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .dialog.dialog {
+    width: 100%;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 16px;
+  }
+  .dialog .title,
+  .dialog .content,
+  .dialog .actions {
+    padding: 12px 16px;
+  }
+  .title h2 {
+    font-size: 1.3rem;
+  }
+  .title button {
+    font-size: 1rem;
+  }
+  .block {
+    padding: 10px 12px 14px;
+  }
+  .body {
+    gap: 12px;
+  }
+  .options span {
+    padding-inline: 7px;
+  }
+  .failure {
+    padding: 8px 12px 0;
+  }
+  .dialog .actions button {
+    padding-inline: 12px;
+  }
+}
