@@ -5,6 +5,7 @@ import { enforceDates } from './restrictions';
 import { z } from 'zod';
 import { endpoint } from './endpoint';
 import { saveNewBooking } from './customerBookings';
+import { queueBookingEmail } from './bookingEmail';
 import { bookingsFor, ownedDogs, readBooking } from './records';
 import {
   BoardingError,
@@ -18,14 +19,20 @@ import {
 } from '../boarding/model';
 import { hotelDay } from '../boarding/dates';
 
+const locale = z.enum(['he', 'en']).optional();
 const existing = z.strictObject({ id: keySchema, revision: revisionSchema });
 
 export const createBooking = endpoint(
   'POST',
   'signedIn',
-  requestSchema,
-  async (context, input) => {
-    const { id } = await saveNewBooking(context, { kind: 'form', input });
+  requestSchema.extend({ locale, idempotencyKey: z.uuid().optional() }),
+  async (context, { locale, idempotencyKey, ...input }) => {
+    const { id } = await saveNewBooking(context, {
+      kind: 'form',
+      input,
+      locale,
+      idempotencyKey,
+    });
     return { id };
   },
 );
@@ -33,9 +40,9 @@ export const createBooking = endpoint(
 export const editBooking = endpoint(
   'PATCH',
   'signedIn',
-  requestSchema.extend(existing.shape),
+  requestSchema.extend({ ...existing.shape, locale }),
   async ({ db, actor }, input) => {
-    const { id, revision, dogIds, acknowledgement, ...fields } = input;
+    const { id, revision, dogIds, acknowledgement, locale, ...fields } = input;
     validateStay(fields, hotelDay());
     const ref = bookingsFor(db, actor.uid).doc(id);
     await db.runTransaction(async (tx) => {
@@ -58,6 +65,7 @@ export const editBooking = endpoint(
               ...old.history,
               { status: fields.status, at: new Date().toISOString() },
             ];
+      await queueBookingEmail(tx, ref, fields.status, revision + 1, locale);
       tx.update(ref, {
         ...fields,
         // Never carry a stray field from a draft into a submitted booking.
@@ -77,6 +85,7 @@ const actionSchema = existing.extend({
   status: z.enum(statuses),
   ownerId: keySchema.optional(),
   acknowledgement: acceptance.optional(),
+  locale,
 });
 export function changeStatus(asStaff: boolean) {
   return endpoint(
@@ -85,9 +94,10 @@ export function changeStatus(asStaff: boolean) {
     actionSchema,
     async (
       { db, actor },
-      { id, revision, status, ownerId, acknowledgement },
+      { id, revision, status, ownerId, acknowledgement, locale },
     ) => {
-      if (asStaff && acknowledgement) throw new BoardingError('invalid');
+      if (asStaff && (acknowledgement || locale))
+        throw new BoardingError('invalid');
       if (asStaff ? !ownerId : ownerId !== undefined)
         throw new BoardingError('invalid');
       const ref = bookingsFor(db, ownerId ?? actor.uid).doc(id);
@@ -117,6 +127,7 @@ export function changeStatus(asStaff: boolean) {
         const proof = asStaff
           ? undefined
           : await agreementForSubmission(tx, db, false, acknowledgement);
+        await queueBookingEmail(tx, ref, status, revision + 1, locale);
         const at = new Date().toISOString();
         tx.update(ref, {
           ...(!asStaff && { acknowledgement: proof ?? FieldValue.delete() }),
