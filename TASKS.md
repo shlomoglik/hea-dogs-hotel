@@ -4,7 +4,7 @@
 
 Reused the shared choice and stay picker UI for customer/staff status filters, staff gender/range filters, customer dog history, restriction mode/date, report date range, exception date and opening-hour clocks. Staff dates allow historical days; original booking limits, codes, optional fields, APIs and validators stay intact. Dog names remain dynamic. Existing custom styled radio groups and native consent/dog checkboxes keep their semantics; free text is not converted into an invented choice list.
 
-Updated browser coverage for custom options, historical date application, invalid filter text and opening-hour clocks. Source review only: clone failed because GitHub was not reachable from the local execution environment, so type-check, lint, build, unit and emulator checks are unverified. Review CI at the exact PR head and test both locales/viewports before marking ready. No live writes or deployment.
+Updated browser coverage for custom options, historical date application, invalid filter text and opening-hour clocks. [CI at `7c4534a`](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/50530737424) passed type-check, lint (one warning), unit tests, migration dry run, both builds and staging offline checks. Emulator tests: 74 passed, 2 failed (Hebrew and English realtime tests used `toHaveValue` on a non-native MUI combobox). Changed the assertion to the selected translated label without removing the filter persistence or realtime assertions, and reordered the shared date field declarations to remove the lint warning. New head requires CI confirmation; no local execution, live writes or deployment.
 
 # Intake audit and onboarding · 2026-12-19
 

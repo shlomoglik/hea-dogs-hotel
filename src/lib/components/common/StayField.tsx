@@ -24,18 +24,6 @@ type IStayField = {
   error?: IKey;
 };
 
-export function StayField(props: IStayField) {
-  const day = props.label === 'startDate' || props.label === 'endDate';
-  return (
-    <DateTimeField
-      {...props}
-      kind={day ? 'date' : 'time'}
-      title={actions[props.label]}
-      required={day}
-    />
-  );
-}
-
 export function DateTimeField({
   label,
   kind,
@@ -102,7 +90,9 @@ export function DateTimeField({
           inputMode={compactTime ? 'numeric' : undefined}
           maxLength={compactTime ? 5 : undefined}
           aria-invalid={!!errorId || !!invalid || (!!value && !canonical)}
-          aria-describedby={describedBy ?? [errorId, id + '-format'].filter(Boolean).join(' ')}
+          aria-describedby={
+            describedBy ?? [errorId, id + '-format'].filter(Boolean).join(' ')
+          }
           aria-keyshortcuts='Alt+ArrowDown'
           placeholder={t(day ? 'dayPlaceholder' : 'timePlaceholder')}
           onKeyDown={(e) => {
@@ -116,7 +106,9 @@ export function DateTimeField({
         />
         {canonical && (
           <span className='formattedStay' aria-hidden='true'>
-            <bdi>{day ? displayDay(canonical, lang, !allowPast) : canonical}</bdi>
+            <bdi>
+              {day ? displayDay(canonical, lang, !allowPast) : canonical}
+            </bdi>
           </span>
         )}
         <IconButton
@@ -153,5 +145,17 @@ export function DateTimeField({
         />
       )}
     </div>
+  );
+}
+
+export function StayField(props: IStayField) {
+  const day = props.label === 'startDate' || props.label === 'endDate';
+  return (
+    <DateTimeField
+      {...props}
+      kind={day ? 'date' : 'time'}
+      title={actions[props.label]}
+      required={day}
+    />
   );
 }
