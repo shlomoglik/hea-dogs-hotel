@@ -163,6 +163,10 @@ test('dry run, apply twice, verify history through the app and roll back only ow
       await expect(page.getByText('1 cup')).toBeVisible();
       await expect(page.getByText(t('approvedMessage'))).toHaveCount(0);
       await expect(page.getByText(t('acknowledged'))).toHaveCount(0);
+      await expect(page.getByText(t('noAcknowledgement'))).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: t('viewCopy') }),
+      ).toHaveCount(0);
       await expect(page.getByText(/urn:demo/)).toHaveCount(0);
       await page
         .getByText('Original food')
@@ -210,6 +214,10 @@ test('dry run, apply twice, verify history through the app and roll back only ow
     await expect(history.getByText('Original food')).toBeVisible();
     await expect(history.getByText(t('currentDog'))).toHaveCount(0);
     await expect(history.getByText(t('acknowledged'))).toHaveCount(0);
+    await expect(history.getByText(t('noAcknowledgement'))).toBeVisible();
+    await expect(
+      history.getByRole('button', { name: t('viewCopy') }),
+    ).toHaveCount(0);
     await page.getByLabel(t('search')).fill('Mint');
     const archivedRequest = page
       .locator('article.staffBooking')
