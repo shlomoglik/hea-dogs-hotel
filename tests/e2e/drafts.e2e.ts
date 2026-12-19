@@ -43,7 +43,16 @@ for (const lang of ['he', 'en'] as const) {
         await dialog.getByLabel(t('dogName')).fill(name);
         await dialog.getByLabel(t('dogBread')).fill('Mixed');
         await dialog.getByLabel(t('dogAge')).fill('5');
-        await dialog.getByLabel(t('dogGender')).selectOption('Male');
+        const choice = dialog.getByRole('combobox', { name: t('dogGender') });
+        await choice.press('Enter');
+        await expect(
+          page.getByRole('listbox', { name: t('dogGender'), exact: true }),
+        ).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(choice).toBeFocused();
+        await expect(dialog.getByLabel(t('dogName'))).toHaveValue(name);
+        await choice.tap();
+        await page.getByRole('option', { name: t('Male'), exact: true }).tap();
         await dialog
           .getByRole('button', { name: t('addDog'), exact: true })
           .click();

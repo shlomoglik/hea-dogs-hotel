@@ -1,3 +1,5 @@
+import { StayField } from '../common/StayField';
+import { calendarDate, errorField, stayValues } from '@/lib/boarding/formDates';
 import { AgreementChoice } from '../Agreements/Agreements';
 import {
   matchesCopy,
@@ -20,7 +22,6 @@ import { requestSchema, type IBooking, type IDog } from '@/lib/boarding/model';
 import { ContactFields } from '../UserProfileForm';
 import DogForm from '../Dogs/DogForm';
 import {
-  Field,
   FormActions,
   Loaded,
   Notes,
@@ -45,17 +46,21 @@ export default function InvitationForm({
   const acknowledged = matchesCopy(offer.data?.copy, answers[lang]);
   const dogs = useResource<IDog[]>(user, 'dogs');
   const [initial] = useState(booking);
+  // Retries of this form share a key. A new stay gets a fresh one.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [selected, setSelected] = useState(
     () => initial?.dogs.map((d) => d.id) ?? [],
   );
   const [showDog, setShowDog] = useState(false);
   const action = useAction();
-  const [dates, setDates] = useState(() => ({
+  const [entered, setEntered] = useState(() => ({
     startDate: initial?.startDate ?? '',
     sHour: initial?.sHour ?? '',
     endDate: initial?.endDate ?? '',
     eHour: initial?.eHour ?? '',
   }));
+  const dates = stayValues(entered);
+  const invalidField = errorField(dates, action.error);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const draft =
@@ -70,7 +75,13 @@ export default function InvitationForm({
       status: draft ? 'draft' : 'send_for_confirmation',
     };
     const problem = dateError(dates, hotelDay());
-    if (problem) return action.setError(problem);
+    if (problem) {
+      action.setError(problem);
+      const key = errorField(dates, problem);
+      const field = key && event.currentTarget.elements.namedItem(key);
+      if (field instanceof HTMLInputElement) field.focus();
+      return;
+    }
     if (!selected.length) return action.setError('invalidDog');
     if (!draft && !offer.data) return action.setError('unavailable');
     if (!draft && offer.data?.required && !acknowledged)
@@ -83,15 +94,15 @@ export default function InvitationForm({
       const result = initial
         ? await api<{ id: string }>(user, 'invitation/update', 'PATCH', {
             ...parsed.data,
+            locale: lang,
             id: initial.id,
             revision: initial.revision,
           })
-        : await api<{ id: string }>(
-            user,
-            'invitation/create',
-            'POST',
-            parsed.data,
-          );
+        : await api<{ id: string }>(user, 'invitation/create', 'POST', {
+            ...parsed.data,
+            locale: lang,
+            idempotencyKey,
+          });
       await refreshSession();
       if (onSaved) await onSaved();
       else await router.push('/app/invitations/' + result.id);
@@ -143,23 +154,27 @@ export default function InvitationForm({
         <Panel title='stayDates'>
           <div className='fields'>
             {(['startDate', 'sHour', 'endDate', 'eHour'] as const).map(
-              (key) => {
-                const day = key.endsWith('Date');
-                return (
-                  <Field
-                    key={key}
-                    label={key}
-                    type={day ? 'date' : 'time'}
-                    required={day}
-                    dir='ltr'
-                    min={day ? hotelDay() : undefined}
-                    value={dates[key]}
-                    onChange={(e) =>
-                      setDates({ ...dates, [key]: e.target.value })
-                    }
-                  />
-                );
-              },
+              (key) => (
+                <StayField
+                  key={key}
+                  label={key}
+                  error={invalidField === key ? action.error : undefined}
+                  value={entered[key]}
+                  reference={
+                    key === 'endDate'
+                      ? (calendarDate(entered.startDate) ?? undefined)
+                      : undefined
+                  }
+                  onChange={(value) => {
+                    const next = { ...entered, [key]: value };
+                    if (invalidField)
+                      action.setError(
+                        dateError(stayValues(next), hotelDay()) ?? undefined,
+                      );
+                    setEntered(next);
+                  }}
+                />
+              ),
             )}
           </div>
           <p>{t('localTime')}</p>
@@ -209,7 +224,7 @@ export default function InvitationForm({
           </Button>
         )}
         <FormActions
-          error={action.error}
+          error={invalidField ? undefined : action.error}
           busy={action.busy}
           cancel='/app/invitations'
         >
