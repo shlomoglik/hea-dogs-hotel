@@ -494,7 +494,7 @@ for (const lang of ['he', 'en'] as const) {
           direction,
         );
         await expect(dialog.locator('.agreementText')).toHaveText(text);
-        await capture(desk, variant + '-terms-activation', false);
+        await capture(desk, variant + '-terms-activation', true);
         await button(dialog, 'cancel').click();
         expect((await customer.offer(lang)).copy).toBeNull();
         await review.click();
@@ -504,7 +504,7 @@ for (const lang of ['he', 'en'] as const) {
         expect((await customer.offer(lang)).required).toBe(false);
         await button(desk, 'requireTerms').click();
         await expect(dialog.getByText(t('missingTerms'))).toBeVisible();
-        await capture(desk, variant + '-terms-policy', false);
+        await capture(desk, variant + '-terms-policy', true);
         await button(dialog, 'requireTerms').click();
         await expect(button(desk, 'optionalTerms')).toBeVisible();
         expect(await customer.offer(other)).toEqual({
@@ -532,7 +532,7 @@ for (const lang of ['he', 'en'] as const) {
         expect(await record()).not.toHaveProperty('acknowledgement');
         await choice.check();
         await center(choice);
-        await capture(page, variant + '-terms-checkbox', false);
+        await capture(page, variant + '-terms-checkbox', true);
         await button(page, 'submit').click();
         await expect(page.getByText(t('waiting'))).toBeVisible();
         const proof = (await record()).acknowledgement!;
@@ -584,7 +584,7 @@ for (const lang of ['he', 'en'] as const) {
           displayTimestamp(proof.at, lang),
         );
         await center(evidence);
-        await capture(desk, variant + '-terms-recorded', false);
+        await capture(desk, variant + '-terms-recorded', true);
 
         await button(page, 'viewCopy').click();
         await expect(copy).toHaveText(text);
