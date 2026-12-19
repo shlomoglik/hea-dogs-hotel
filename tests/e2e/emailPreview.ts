@@ -1,3 +1,4 @@
+import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, type Page } from '@playwright/test';
 import { capture, labels, seed } from './helpers';
 import { assertIsolated } from '../isolated';
@@ -93,7 +94,16 @@ export async function inspectEmail(
     expect(preview.text).toContain(url);
     const size =
       (message.viewportSize()?.width ?? 0) < 500 ? 'mobile' : 'desktop';
-    await capture(message, `${lang}-${size}-email-${kind}`);
+    const name = `${lang}-${size}-email-${kind}`;
+    await capture(message, name);
+    // Export only the three reviewed message fields, never the job or envelope.
+    const dir = '.local/email-previews';
+    await mkdir(dir, { recursive: true });
+    await writeFile(`${dir}/${name}.html`, preview.html);
+    await writeFile(
+      `${dir}/${name}.txt`,
+      preview.subject + '\n\n' + preview.text + '\n',
+    );
     await link.click();
     await expect(message).toHaveURL(url);
     await expect(
