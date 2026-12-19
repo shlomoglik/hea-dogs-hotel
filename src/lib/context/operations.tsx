@@ -4,6 +4,8 @@ import {
   useCallback,
   type PropsWithChildren,
 } from 'react';
+import { useRouter } from 'next/router';
+import { useBookingUpdates } from '@/lib/hooks/useBookingUpdates';
 import { useResource, usePages } from '@/lib/boarding/client';
 import type { IRestriction } from '@/lib/boarding/calendar';
 import type { IBooking } from '@/lib/boarding/model';
@@ -22,6 +24,10 @@ export function OperationsProvider({ children }: PropsWithChildren) {
   const flags = useResource<IRestriction[]>(user, 'admin/restrictions');
   const { refresh: reloadBookings } = bookings;
   const { refresh: reloadFlags } = flags;
+  const { pathname } = useRouter();
+  const reviews =
+    pathname === '/app/admin' || pathname === '/app/admin/invitations';
+  useBookingUpdates(reviews ? 'review' : undefined, reloadBookings);
   const refresh = useCallback(async () => {
     await Promise.all([reloadBookings(), reloadFlags()]);
   }, [reloadBookings, reloadFlags]);

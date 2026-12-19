@@ -70,15 +70,31 @@ export function browserSettings(env: IEnv): Record<string, string> {
   return web;
 }
 
+// The API and the private projection used by Firestore rules must agree.
 // A Staging identity never inherits privileges from another project's lists.
-export function roleFor(uid: string, env: IEnv) {
-  const has = (ids?: string) => ids?.split(',').some((id) => id.trim() === uid);
+function staffLists(env: IEnv) {
+  const ids = (list?: string) =>
+    list
+      ?.split(',')
+      .map((id) => id.trim())
+      .filter(Boolean) ?? [];
   const staging = env.HEA_RUNTIME_PROJECT === stagingProject;
-  if (has(staging ? env.HEA_STAGING_ADMIN_UIDS : env.ADMIN_UIDS))
-    return 'admin';
-  if (has(staging ? env.HEA_STAGING_STAFF_UIDS : env.STAFF_UIDS))
-    return 'staff';
+  return {
+    admin: ids(staging ? env.HEA_STAGING_ADMIN_UIDS : env.ADMIN_UIDS),
+    staff: ids(staging ? env.HEA_STAGING_STAFF_UIDS : env.STAFF_UIDS),
+  };
+}
+
+export function roleFor(uid: string, env: IEnv) {
+  const lists = staffLists(env);
+  if (lists.admin.includes(uid)) return 'admin';
+  if (lists.staff.includes(uid)) return 'staff';
   return 'customer';
+}
+
+export function reviewerIds(env: IEnv) {
+  const { admin, staff } = staffLists(env);
+  return [...new Set([...admin, ...staff])].sort();
 }
 
 // Pass the inlined browser project explicitly. A server runtime variable

@@ -54,7 +54,7 @@ export function assertLocalAdc(json: string) {
 type IRead = (url: string, label: string) => Promise<unknown>;
 
 // Ignore indentation and explanatory comment lines. Do not accept additional
-// files, conditions or grants as equivalent to the reviewed deny-all policy.
+// files, conditions or grants as equivalent to the checked-in rules.
 function canonical(source: string) {
   return source.replace(/^\s*\/\/[^\n]*/gm, '').replace(/\s/g, '');
 }

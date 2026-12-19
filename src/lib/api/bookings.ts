@@ -4,6 +4,7 @@ import { acceptance, language } from '../boarding/agreement';
 import { enforceDates } from './restrictions';
 import { z } from 'zod';
 import { endpoint } from './endpoint';
+import { signalBookingChange } from './bookingSignals';
 import { saveNewBooking } from './customerBookings';
 import { bookingEmail } from './bookingEmail';
 import { bookingsFor, ownedDogs, readBooking } from './records';
@@ -77,6 +78,7 @@ export const editBooking = endpoint(
         dogs,
         history,
       });
+      signalBookingChange(tx, db, actor.uid, fields.status, old.status);
     });
     await email?.afterCommit();
     return { id };
@@ -138,6 +140,7 @@ export function changeStatus(asStaff: boolean) {
           revision: revision + 1,
           history: [...old.history, { at, status }],
         });
+        signalBookingChange(tx, db, old.ownerId, status, old.status);
         tx.create(ref.collection('audit').doc(), {
           at,
           status,

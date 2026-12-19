@@ -1,5 +1,6 @@
 import {
   roleFor,
+  reviewerIds,
   browserSettings,
   demoProject,
   serverTarget,
@@ -110,4 +111,14 @@ test('Staging shares no staff or administrator grants with another project', () 
   expect(roleFor('stage-owner', env)).toBe('customer');
   expect(roleFor('old-owner', env)).toBe('admin');
   expect(roleFor('stage-staff', stage)).toBe('customer');
+  expect(reviewerIds(current)).toEqual([
+    'second-desk',
+    'stage-owner',
+    'stage-staff',
+  ]);
+  expect(reviewerIds(env)).toEqual(['old-owner', 'old-staff']);
+  expect(reviewerIds({ ...env, STAFF_UIDS: 'old-owner, , old-owner' })).toEqual(
+    ['old-owner'],
+  );
+  expect(reviewerIds({ ...stage, ADMIN_UIDS: 'old-owner' })).toEqual([]);
 });

@@ -43,9 +43,9 @@ The local demo records a pending-review receipt on submission and a separate con
 
 1. Register or sign in. Add dogs from My dogs or inside the request form. Saved contact details prefill the form.
 2. Save a draft for later or submit it. The customer can edit the draft. A submitted request awaits staff review and remains visible under My bookings.
-3. Authorized staff open Staff desk and review the details before deciding. Reopening the customer booking shows its status and history.
+3. Authorized staff open Staff desk and review the details before deciding. A submission appears in the open pending queue. Approval updates the customer's open booking list and detail page. Drafts stay private.
 
-The server verifies an ID token and obtains the UID from it. It checks server-only `ADMIN_UIDS` and `STAFF_UIDS` allowlists. Staging uses its own `HEA_STAGING_ADMIN_UIDS` and `HEA_STAGING_STAFF_UIDS` exclusively. Neither profile data nor a browser flag can grant a role. Direct browser database access is denied. All status changes validate the expected record revision in a transaction.
+The server verifies an ID token and obtains the UID from it. It checks server-only `ADMIN_UIDS` and `STAFF_UIDS` allowlists. Staging uses its own `HEA_STAGING_ADMIN_UIDS` and `HEA_STAGING_STAFF_UIDS` exclusively. Neither profile data nor a browser flag can grant a role. Browsers may watch only the [scoped booking change markers](docs/firestore-access.md#booking-updates). The authenticated API supplies all records. All status changes validate the expected record revision in a transaction.
 
 ## Agreement review
 
@@ -68,6 +68,9 @@ Run `npm run migration:dry-run` to reconcile the built-in current and historical
 ## Firestore model
 
 ```text
+customerBookingSignals/{uid}       timestamp only, readable by that account
+staffBookingSignals/review         timestamp only, readable by reviewers
+bookingSignalAccess/review         private server-derived reviewer UIDs
 workspace/{uid}                    profile, contact and revision
   bookingRequests/{keyDigest}      private form retry fingerprint and booking reference
   dogs/{dogId}                     pet details, care and revision
