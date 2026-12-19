@@ -6,15 +6,15 @@ import {
 import type { ILocale } from '../boarding/dates';
 import type { IStatus } from '../boarding/model';
 import { demoProject } from '../firebase/target';
+import { attemptPreview } from './previewMailbox';
 
-// Both transitions are one-way. The booking path scopes the key to its owner.
-// Only write an intent here. Firestore can rerun or abort the transaction.
-export async function queueBookingEmail(
-  tx: Transaction,
+// Constructing a job has no side effects. Both transitions are one-way and
+// the booking path scopes each key to its owner.
+export function bookingEmail(
   booking: DocumentReference,
   status: IStatus,
   revision: number,
-  locale: ILocale = 'he',
+  language: ILocale = 'he',
 ) {
   if (
     process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID !== demoProject ||
@@ -24,19 +24,32 @@ export async function queueBookingEmail(
 
   const outbox = booking.collection('bookingEmails');
   const approval = status === 'confirmed';
-  if (approval) {
-    // The customer selected the language, independently of the reviewer.
-    const receipt = await tx.get(outbox.doc('receipt'));
-    locale = receipt.get('locale') === 'en' ? 'en' : 'he';
-  }
   const job = outbox.doc(approval ? 'approval' : 'receipt');
-  tx.create(job, {
-    mode: 'preview',
-    state: 'pending',
-    attempts: 0,
-    createdAt: FieldValue.serverTimestamp(),
-    revision,
-    locale,
-  });
-  return job;
+  return {
+    // Firestore can rerun this callback. Commit only a durable intent here.
+    async queue(tx: Transaction) {
+      let locale = language;
+      if (approval) {
+        // The customer's choice survives staff language changes.
+        const receipt = await tx.get(outbox.doc('receipt'));
+        locale = receipt.get('locale') === 'en' ? 'en' : 'he';
+      }
+      tx.create(job, {
+        mode: 'preview',
+        state: 'pending',
+        attempts: 0,
+        createdAt: FieldValue.serverTimestamp(),
+        revision,
+        locale,
+      });
+    },
+    async afterCommit() {
+      try {
+        await attemptPreview(job);
+      } catch {
+        // The booking is already committed. On a storage outage the pending
+        // job remains available to the separate recovery pass.
+      }
+    },
+  };
 }

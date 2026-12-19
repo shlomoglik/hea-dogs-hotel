@@ -63,8 +63,8 @@ export function emailPreview(
           ${rows
             .map(
               ([key, value], i) => `<tr>
-            <th scope="row" align="${dir === 'rtl' ? 'right' : 'left'}" style="padding:11px 8px 11px 0;border-top:1px solid #d7e3dc;font-weight:normal;color:#47665b">${key}</th>
-            <td align="${dir === 'rtl' ? 'left' : 'right'}" style="border-top:1px solid #d7e3dc;font-weight:bold;overflow-wrap:anywhere"><span dir="${i === 0 ? 'ltr' : dir}">${value}</span></td>
+            <th scope="row" align="${dir === 'rtl' ? 'right' : 'left'}" style="padding:11px 0;border-top:1px solid #d7e3dc;font-weight:normal;color:#47665b">${key}</th>
+            <td align="${dir === 'rtl' ? 'left' : 'right'}" style="border-top:1px solid #d7e3dc;font-weight:bold;overflow-wrap:anywhere"><span dir="${i === 0 ? 'ltr' : dir}"${i === 0 ? ' style="font: bold 14px monospace"' : ''}>${value}</span></td>
           </tr>`,
             )
             .join('')}

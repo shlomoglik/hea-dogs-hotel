@@ -128,9 +128,3 @@ export async function attemptPreview(
     });
   });
 }
-
-// Never turn an already committed booking into a failed API request. On a
-// storage outage the pending job remains available to the recovery pass.
-export async function afterCommit(job?: DocumentReference) {
-  if (job) await attemptPreview(job).catch(() => {});
-}
