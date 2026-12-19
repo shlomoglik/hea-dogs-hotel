@@ -46,7 +46,8 @@ export function BookingList({ items }: { items: IBooking[] }) {
             <CalendarMonthOutlined />
           </span>
           <div>
-            <b dir='auto'>{dogNames(b)}</b>
+            <b dir='auto'>{dogNames(b)}</b>{' '}
+            {b.archived && <small>{t('archive')}</small>}
             <Dates booking={b} />
           </div>
           <Status value={b.status} />

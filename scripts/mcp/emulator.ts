@@ -1,0 +1,108 @@
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import admin from '../../src/lib/firebase/admin';
+import { assertIsolated } from '../../tests/isolated';
+import { syntheticLinker } from './grants';
+import { createTools, type IAudit } from './tools';
+
+type IOptions = {
+  enabled?: boolean;
+  now?: () => number;
+  audit?: (event: IAudit) => void;
+};
+
+// Only an explicit test harness may opt in. This file is outside Next API routes
+// and the server has no fixed port, public bind address or token-minting route.
+export async function startEmulator(options: IOptions = {}) {
+  if (options.enabled !== true) throw new Error('adapter_disabled');
+  assertIsolated();
+  const audit =
+    options.audit ?? ((event: IAudit) => console.info(JSON.stringify(event)));
+  const http = createServer();
+  http.requestTimeout = 10000;
+  http.listen(0, '127.0.0.1');
+  await once(http, 'listening');
+  const addr = http.address();
+  if (!addr || typeof addr === 'string') throw new Error('no_loopback');
+  const url = new URL('http://127.0.0.1:' + addr.port + '/mcp');
+  const links = syntheticLinker(url.href, options.now);
+  http.on('request', async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store');
+    const stop = (code: number) => {
+      res.writeHead(code).end();
+    };
+    try {
+      assertIsolated();
+      if (
+        req.headers.host !== url.host ||
+        (req.headers.origin !== undefined && req.headers.origin !== url.origin)
+      )
+        return stop(403);
+      if (req.url !== url.pathname) return stop(404);
+      if (req.method !== 'POST') {
+        res.setHeader('Allow', 'POST');
+        return stop(405);
+      }
+      // Never dispatch a command from a slow body after its grant was revoked.
+      const parts: Buffer[] = [];
+      let size = 0;
+      for await (const part of req) {
+        size += part.length;
+        if (size > 64 * 1024) return stop(413);
+        parts.push(part);
+      }
+      const linked = await links.authenticate(req.headers.authorization);
+      if (!linked) {
+        audit({
+          at: new Date().toISOString(),
+          actor: null,
+          client: null,
+          action: 'authenticate',
+          target: null,
+          revision: null,
+          outcome: 'denied',
+        });
+        res.setHeader('WWW-Authenticate', 'Bearer');
+        return stop(401);
+      }
+      let body: unknown;
+      try {
+        body = JSON.parse(Buffer.concat(parts).toString('utf8'));
+      } catch {
+        return stop(400);
+      }
+      if (!body || typeof body !== 'object' || Array.isArray(body))
+        return stop(400);
+      const server = createTools(
+        { db: admin.firestore(), actor: linked.actor },
+        linked.grant,
+        audit,
+      );
+      const transport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: undefined,
+        enableJsonResponse: true,
+      });
+      res.once('close', () => {
+        void server.close();
+      });
+      await server.connect(transport);
+      await transport.handleRequest(req, res, body);
+    } catch {
+      // Never send SDK diagnostics, request data or authorization headers.
+      if (!res.headersSent) stop(500);
+      else res.end();
+    }
+  });
+  return {
+    resource: url.href,
+    authorize: links.authorize,
+    revoke: links.revoke,
+    async close() {
+      links.clear();
+      await new Promise<void>((resolve, reject) =>
+        http.close((error) => (error ? reject(error) : resolve())),
+      );
+    },
+  };
+}

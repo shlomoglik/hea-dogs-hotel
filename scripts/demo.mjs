@@ -49,7 +49,7 @@ function run(command, args) {
 }
 const which = process.argv[2];
 if (which === 'build') run('next', ['build']);
-else if (which === 'test' || which === 'dev') {
+else if (which === 'test' || which === 'dev' || which === 'mcp') {
   // Let the emulator suite provide its own host variables to the child process.
   delete env.FIREBASE_AUTH_EMULATOR_HOST;
   delete env.FIRESTORE_EMULATOR_HOST;
@@ -61,6 +61,8 @@ else if (which === 'test' || which === 'dev') {
     'auth,firestore',
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
-      : 'playwright test',
+      : which === 'mcp'
+        ? 'playwright test mcp.e2e.ts'
+        : 'playwright test',
   ]);
-} else throw new Error('Choose build, test or dev');
+} else throw new Error('Choose build, test, mcp or dev');
