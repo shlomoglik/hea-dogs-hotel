@@ -6,7 +6,7 @@ import { apiKey, appId, buildEnv, clean, sentinel } from './fixture';
 
 const build = spawnSync(
   process.execPath,
-  [require.resolve('next/dist/bin/next'), 'build'],
+  [require.resolve('next/dist/bin/next'), 'build', '--webpack'],
   {
     stdio: 'inherit',
     env: {

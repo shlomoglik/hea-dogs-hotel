@@ -49,7 +49,7 @@ function run(command, args) {
   process.exitCode = result.status ?? 1;
 }
 const which = process.argv[2];
-if (which === 'build') run('next', ['build']);
+if (which === 'build') run('next', ['build', '--webpack']);
 else if (which === 'email-retry') run('tsx', ['scripts/retry-email.ts']);
 else if (which === 'test' || which === 'dev' || which === 'mcp') {
   // Let the emulator suite provide its own host variables to the child process.
