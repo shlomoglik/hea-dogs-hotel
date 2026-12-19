@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { capture, labels, login, open, token } from './helpers';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 import type { IBooking, IStaffDog } from '../../src/lib/boarding/model';
@@ -11,6 +11,11 @@ async function authenticated(request: APIRequestContext, uid: string) {
       data,
       headers: { Authorization: 'Bearer ' + id },
     });
+}
+
+async function choose(page: Page, field: Locator, label: string) {
+  await field.click();
+  await page.getByRole('listbox').getByRole('option', { name: label, exact: true }).click();
 }
 
 const dog = {
@@ -205,34 +210,33 @@ for (const lang of ['he', 'en'] as const) {
         const entry = page.locator('.customerCard').filter({ hasText: name });
         await expect(entry).toHaveCount(1);
         await entry.click();
-        await page
-          .getByRole('combobox', { name: t('dog'), exact: true })
-          .selectOption(ids[0]);
+        await choose(page, page.getByRole('combobox', { name: t('dog'), exact: true }), name);
         await expect(row.getByText(t('done'), { exact: true })).toBeVisible();
         await capture(page, variant + '-profile');
         await nav('requests');
         await page.getByLabel(t('search')).fill(name);
         await expect(row).toHaveCount(1);
-        await page
-          .getByRole('combobox', { name: t('dogGender') })
-          .selectOption('Male');
+        await choose(page, page.getByRole('combobox', { name: t('dogGender'), exact: true }), t('Male'));
         await expect(row).toHaveCount(0);
-        await page
-          .getByRole('combobox', { name: t('dogGender') })
-          .selectOption('Female');
-        await page.getByLabel(t('from')).fill(start.endDate);
+        await choose(page, page.getByRole('combobox', { name: t('dogGender'), exact: true }), t('Female'));
+        await page.getByRole('textbox', { name: t('from'), exact: true }).fill(start.endDate);
         await expect(row).toHaveCount(1);
-        await page
-          .getByRole('combobox', { name: t('rangeMode') })
-          .selectOption('contained');
+        const from = page.getByRole('textbox', { name: t('from'), exact: true });
+        const historical = moveDay(today, -30);
+        await from.fill(historical);
+        await from.press('Alt+ArrowDown');
+        const dates = page.getByRole('dialog', { name: t('pickDate') + ' · ' + t('from') });
+        await expect(dates.getByRole('button', { name: t('applyChoice') })).toBeEnabled();
+        await dates.getByRole('button', { name: t('applyChoice') }).click();
+        await expect(from).toHaveValue(historical);
+        await from.fill('not a date');
+        await expect(page.getByText(t('invalidDate'), { exact: true })).toBeVisible();
+        await from.fill(start.endDate);
+        await choose(page, page.getByRole('combobox', { name: t('rangeMode'), exact: true }), t('contained'));
         await expect(row).toHaveCount(0);
-        await page
-          .getByRole('combobox', { name: t('rangeMode') })
-          .selectOption('upcoming');
+        await choose(page, page.getByRole('combobox', { name: t('rangeMode'), exact: true }), t('plans'));
         await expect(row).toHaveCount(1);
-        await page
-          .getByRole('combobox', { name: t('status'), exact: true })
-          .selectOption('confirmed');
+        await choose(page, page.getByRole('combobox', { name: t('status'), exact: true }), t('confirmed'));
         await expect(row).toHaveCount(0);
         await nav('dashboard');
         await page.getByRole('link', { name: t('reports') }).click();
@@ -283,8 +287,8 @@ for (const lang of ['he', 'en'] as const) {
           name: t('restriction'),
           exact: true,
         });
-        await expect(mode).toHaveValue('review');
-        await expect(page.locator('input[type=date]')).toHaveValue(day);
+        await expect(mode).toHaveText(t('review'));
+        await expect(page.getByRole('textbox', { name: t('day'), exact: true })).toHaveValue(day);
         await page.getByLabel(t('reason')).fill(reason);
         await page.getByRole('button', { name: t('updateRule') }).click();
         await expect(page.locator('.event').getByText(reason)).toBeVisible();
@@ -330,7 +334,7 @@ for (const lang of ['he', 'en'] as const) {
           await fill();
           await expect(client.getByText(t('advisory'))).toBeVisible();
           await expect(client.getByText(reason)).toHaveCount(0);
-          await mode.selectOption('closed');
+          await choose(page, mode, t('closed'));
           await page.getByRole('button', { name: t('updateRule') }).click();
           await expect(page.locator('.event')).toContainText(t('closed'));
           await client.reload();
@@ -348,7 +352,7 @@ for (const lang of ['he', 'en'] as const) {
           expect(customer.failures).toEqual([]);
           await customer.context.close();
         }
-        await mode.selectOption('clear');
+        await choose(page, mode, t('clear'));
         await page.getByRole('button', { name: t('updateRule') }).click();
         await expect(page.getByText(t('noRestrictions'))).toBeVisible();
         await expect(page.getByLabel(t('reason'))).toHaveValue('');

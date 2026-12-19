@@ -83,8 +83,8 @@ for (const lang of ['he', 'en'] as const) {
         const select = (name: string, index = 0) =>
           dialog.getByRole('radio', { name, exact: true }).nth(index);
         const start = (index = 0) =>
-          dialog.getByLabel(t('hoursStart')).nth(index);
-        const end = (index = 0) => dialog.getByLabel(t('hoursEnd')).nth(index);
+          dialog.locator('input').and(dialog.getByLabel(t('hoursStart'))).nth(index);
+        const end = (index = 0) => dialog.locator('input').and(dialog.getByLabel(t('hoursEnd'))).nth(index);
         const save = async () => {
           await activate(btn(t('save')));
           await expect(dialog).toHaveCount(0);
@@ -100,6 +100,11 @@ for (const lang of ['he', 'en'] as const) {
         await expect(end()).toHaveAccessibleDescription(t('hoursOrder'));
         await capture(page, variant + '-hours-error');
         await end().fill('11:27');
+        await end().press('Alt+ArrowDown');
+        const clock = page.getByRole('dialog', { name: t('pickTime') + ' · ' + t('hoursEnd') });
+        await expect(clock.getByRole('button', { name: t('applyChoice') })).toBeEnabled();
+        await clock.getByRole('button', { name: t('applyChoice') }).click();
+        await expect(end()).toHaveValue('11:27');
         await activate(btn(t('addWindow')));
         await expect(start(1)).toBeFocused();
         await start(1).fill('10:45');
@@ -135,7 +140,7 @@ for (const lang of ['he', 'en'] as const) {
         await page.reload();
         await expect(row('sat')).toContainText(t('hoursClosed'));
         await expect(row('sun')).toContainText('14:21–16:34');
-        const chosen = page.locator('input[type=date]');
+        const chosen = page.getByRole('textbox', { name: t('hoursDate'), exact: true });
         await chosen.fill('');
         await expect(chosen).toHaveAccessibleDescription(t('hoursInvalidDate'));
         await chosen.fill(date);
@@ -219,8 +224,8 @@ for (const lang of ['he', 'en'] as const) {
       const dialog = page.getByRole('dialog');
       const button = (name: string) =>
         page.getByRole('button', { name, exact: true });
-      const start = dialog.getByLabel(t('hoursStart'));
-      const end = dialog.getByLabel(t('hoursEnd'));
+      const start = dialog.locator('input').and(dialog.getByLabel(t('hoursStart')));
+      const end = dialog.locator('input').and(dialog.getByLabel(t('hoursEnd')));
       for (const day of ['sun', 'sat'] as const) {
         await button(t('edit') + ' ' + t(day)).tap();
         await start.fill('0832');
@@ -255,7 +260,7 @@ for (const lang of ['he', 'en'] as const) {
           .filter({ has: button(t('edit') + ' ' + t(day)) });
         await expect(row).toContainText(t('hoursClosed'));
       }
-      await page.locator('input[type=date]').fill('2026-03-27');
+      await page.getByRole('textbox', { name: t('hoursDate'), exact: true }).fill('2026-03-27');
       await button(t('addException')).tap();
       await start.fill('2560');
       await end.fill('0425');

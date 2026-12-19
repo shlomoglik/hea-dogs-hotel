@@ -1,3 +1,11 @@
+# Shared form controls · 2026-12-19
+
+[Draft PR #34](https://github.com/shlomoglik/hea-dogs-hotel/pull/34) · `feature-shared-form-controls` · [checks](https://github.com/shlomoglik/hea-dogs-hotel/pull/34/checks). Base master `8d317081e9b68e8c5f6f7f0b7ddca5635afe75b3`.
+
+Reused the shared choice and stay picker UI for customer/staff status filters, staff gender/range filters, customer dog history, restriction mode/date, report date range, exception date and opening-hour clocks. Staff dates allow historical days; original booking limits, codes, optional fields, APIs and validators stay intact. Dog names remain dynamic. Existing custom styled radio groups and native consent/dog checkboxes keep their semantics; free text is not converted into an invented choice list.
+
+Updated browser coverage for custom options, historical date application, invalid filter text and opening-hour clocks. Source review only: clone failed because GitHub was not reachable from the local execution environment, so type-check, lint, build, unit and emulator checks are unverified. Review CI at the exact PR head and test both locales/viewports before marking ready. No live writes or deployment.
+
 # Intake audit and onboarding · 2026-12-19
 
 [Draft #24](https://github.com/shlomoglik/hea-dogs-hotel/pull/24) · `dev-booking-field-audit` · [#9](https://github.com/shlomoglik/hea-dogs-hotel/issues/9) · [Head checks](https://github.com/shlomoglik/hea-dogs-hotel/pull/24/checks)

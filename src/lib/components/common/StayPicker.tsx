@@ -107,7 +107,8 @@ export default function StayPicker({
               referenceDate={localDay(
                 reference && reference >= minDay ? reference : today,
               )}
-              views={['day']}
+              views={allowPast ? ['year', 'month', 'day'] : ['day']}
+              openTo='day'
               value={selected && selected >= minDay ? localDay(selected) : null}
               onChange={(next) =>
                 setSelected(next?.format('YYYY-MM-DD') ?? null)

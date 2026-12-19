@@ -71,10 +71,14 @@ export function DateTimeField({
   const id = useId();
   const errorId = error ? id + '-error' : undefined;
   const day = kind === 'date';
-  const normalized = compactTime ? value.replace(/^(\d{2})(\d{2})$/, '$1:$2') : value;
+  const normalized = compactTime
+    ? value.replace(/^(\d{2})(\d{2})$/, '$1:$2')
+    : value;
   const canonical = day ? calendarDate(value) : clockTime(normalized);
   const [open, setOpen] = useState(false);
-  const pickerTitle = t(title ?? (day ? 'pickDate' : 'pickTime')) + (title ? '' : ' · ' + t(label));
+  const pickerTitle =
+    t(title ?? (day ? 'pickDate' : 'pickTime')) +
+    (title ? '' : ' · ' + t(label));
   return (
     <div className='field stayField'>
       <label htmlFor={id}>
@@ -94,7 +98,7 @@ export function DateTimeField({
           inputMode={compactTime ? 'numeric' : undefined}
           maxLength={compactTime ? 5 : undefined}
           aria-invalid={!!errorId || !!invalid || (!!value && !canonical)}
-          aria-describedby={[errorId, describedBy, id + '-format'].filter(Boolean).join(' ')}
+          aria-describedby={describedBy ?? [errorId, id + '-format'].filter(Boolean).join(' ')}
           aria-keyshortcuts='Alt+ArrowDown'
           placeholder={t(day ? 'dayPlaceholder' : 'timePlaceholder')}
           onKeyDown={(e) => {
@@ -104,7 +108,7 @@ export function DateTimeField({
             }
           }}
           onChange={(e) => onChange(e.target.value)}
-          onBlur={compactTime && canonical ? () => onChange(canonical) : undefined}
+          onBlur={compactTime ? () => onChange(canonical ?? normalized) : undefined}
         />
         {canonical && (
           <span className='formattedStay' aria-hidden='true'>

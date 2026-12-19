@@ -35,7 +35,8 @@ export default function StaffRequests() {
   const [mode, setMode] = useState<IRangeFilter>('overlap');
   const upcoming = mode === 'upcoming';
   const today = hotelDay();
-  const malformed = !upcoming && ((!!fromText && !from) || (!!throughText && !through));
+  const malformed =
+    !upcoming && ((!!fromText && !from) || (!!throughText && !through));
   const invalid = malformed || (!upcoming && through !== '' && from > through);
   const filtered = invalid
     ? []
@@ -79,7 +80,11 @@ export default function StaffRequests() {
           empty={null}
           value={mode}
           onChange={(value) => setMode(value as IRangeFilter)}
-          options={['overlap', 'contained', { value: 'upcoming', label: t('plans') }]}
+          options={[
+            'overlap',
+            'contained',
+            { value: 'upcoming', label: t('plans') },
+          ]}
         />
         {!upcoming && (
           <>

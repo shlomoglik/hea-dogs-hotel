@@ -110,7 +110,8 @@ for (const lang of ['he', 'en'] as const) {
           name: t('status'),
           exact: true,
         });
-        await filter.selectOption('send_for_confirmation');
+        await filter.click();
+        await desk.getByRole('listbox').getByRole('option', { name: t('send_for_confirmation'), exact: true }).click();
         const row = desk
           .locator('article.staffBooking')
           .filter({ hasText: name });
