@@ -332,4 +332,13 @@ test('fake transport outages, recovery and interrupted attempts leave committed 
   });
   expect(recover().trim()).toBe('Local preview jobs checked 0');
   expect((await receipt.get()).updateTime).toEqual(delivered.updateTime);
+
+  // Verification can be lost between attempts. Do not reuse a prior lookup.
+  const changed = await stage();
+  await attemptPreview(changed.receipt, failed);
+  await admin.auth().updateUser(uid, { emailVerified: false });
+  await attemptPreview(changed.receipt);
+  const skipped = await changed.receipt.get();
+  expect(skipped.data()).toMatchObject({ state: 'skipped', attempts: 2 });
+  expect(skipped.get('preview')).toBeUndefined();
 });
