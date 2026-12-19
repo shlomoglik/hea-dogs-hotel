@@ -310,6 +310,63 @@ test('competing edits and activations cannot replace a saved preview or an older
   expect((await audit.get()).size).toBe(6);
 });
 
+test('a reviewer cannot activate a stale preview even after a focus refresh', async ({
+  browser,
+  request,
+}) => {
+  const author = await session(request, manager);
+  const release = await session(request, publisher);
+  const initial = await author.editor();
+  const text = 'Synthetic <em>example</em> & private draft';
+  const revised = 'Synthetic revision';
+  // Independent languages can reuse a version label without sharing text.
+  for (const command of [
+    save(initial, 'en', 'v1', text),
+    save(initial, 'he', 'v1', 'בדיקה'),
+  ])
+    expect((await author.change(command)).status()).toBe(200);
+
+  const { page, context, failures } = await open(browser, 'en', false);
+  const t = labels('en');
+  await login(page, 'en', publisher);
+  await page.goto('/app/admin/settings/terms');
+  const review = page.getByRole('button', { name: t('reviewTerms') });
+  await review.click();
+  const dialog = page.getByRole('dialog');
+  const copy = dialog.locator('.agreementText');
+  await expect(copy).toHaveText(text);
+  await expect(copy.locator('em')).toHaveCount(0);
+  const edit = save(await author.editor(), 'en', 'v1', revised);
+  expect((await author.change(edit)).status()).toBe(200);
+
+  // The editor refreshes on focus, but confirmation must stay tied to what was reviewed.
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('textarea')).toHaveValue(revised);
+  await expect(copy).toHaveText(text);
+  const activateButton = dialog.getByRole('button', {
+    name: t('activateTerms'),
+  });
+  await activateButton.click();
+  await expect(dialog.getByText(t('conflict'))).toBeVisible();
+  await expect(activateButton).toBeDisabled();
+  expect((await config.get()).exists).toBe(false);
+  await page.keyboard.press('Escape');
+  await review.click();
+  await expect(copy).toHaveText(revised);
+  await activateButton.click();
+  await expect(dialog).toHaveCount(0);
+  const one = await release.editor();
+  expect(one.active.en?.text).toBe(revised);
+  expect(one.drafts.he?.text).toBe('בדיקה');
+  expect((await release.change(activate(one, 'he'))).status()).toBe(200);
+  const both = await release.editor();
+  expect(both.active.en).toEqual(one.active.en);
+  expect(both.active.he?.text).toBe('בדיקה');
+  expect(both.drafts).toEqual({ he: null, en: null });
+  expect(failures).toEqual([]);
+  await context.close();
+});
+
 async function center(item: Locator) {
   await item.evaluate((el) => el.scrollIntoView({ block: 'center' }));
 }
@@ -437,7 +494,7 @@ for (const lang of ['he', 'en'] as const) {
           direction,
         );
         await expect(dialog.locator('.agreementText')).toHaveText(text);
-        await capture(desk, variant + '-terms-activation');
+        await capture(desk, variant + '-terms-activation', false);
         await button(dialog, 'cancel').click();
         expect((await customer.offer(lang)).copy).toBeNull();
         await review.click();
@@ -447,6 +504,7 @@ for (const lang of ['he', 'en'] as const) {
         expect((await customer.offer(lang)).required).toBe(false);
         await button(desk, 'requireTerms').click();
         await expect(dialog.getByText(t('missingTerms'))).toBeVisible();
+        await capture(desk, variant + '-terms-policy', false);
         await button(dialog, 'requireTerms').click();
         await expect(button(desk, 'optionalTerms')).toBeVisible();
         expect(await customer.offer(other)).toEqual({
@@ -473,6 +531,8 @@ for (const lang of ['he', 'en'] as const) {
         await expect(page.getByText(t('agreementRequired'))).toBeVisible();
         expect(await record()).not.toHaveProperty('acknowledgement');
         await choice.check();
+        await center(choice);
+        await capture(page, variant + '-terms-checkbox', false);
         await button(page, 'submit').click();
         await expect(page.getByText(t('waiting'))).toBeVisible();
         const proof = (await record()).acknowledgement!;
@@ -499,7 +559,8 @@ for (const lang of ['he', 'en'] as const) {
         await expect(changes.getByRole('listitem').first()).toContainText(
           publisher,
         );
-        await center(changes);
+        if (mobile) await center(changes);
+        else await desk.evaluate(() => window.scrollTo(0, 0));
         await capture(desk, variant + '-terms-history');
         await link(desk, 'requests').click();
         await desk.getByLabel(t('search')).fill('Juniper');
@@ -523,7 +584,7 @@ for (const lang of ['he', 'en'] as const) {
           displayTimestamp(proof.at, lang),
         );
         await center(evidence);
-        await capture(desk, variant + '-terms-recorded');
+        await capture(desk, variant + '-terms-recorded', false);
 
         await button(page, 'viewCopy').click();
         await expect(copy).toHaveText(text);
