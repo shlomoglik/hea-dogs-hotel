@@ -1,3 +1,4 @@
+import { ChoiceField } from '@/lib/components/common/ChoiceField';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/router';
@@ -12,7 +13,6 @@ import {
   Detail,
   Panel,
   Problem,
-  SelectField,
 } from '@/lib/components/common/Boarding';
 import { DogDetails } from '@/lib/components/Dogs/Dogs';
 import { StaffBookings } from '@/lib/components/Invitations/StaffBookings';
@@ -57,18 +57,13 @@ export default function Customer() {
               </Panel>
               <div className='spread'>
                 <h2>{t('timeline')}</h2>
-                <SelectField
+                <ChoiceField
                   label='dog'
+                  empty='all'
                   value={selected}
-                  onChange={(e) => setSelected(e.target.value)}
-                >
-                  <option value=''>{t('all')}</option>
-                  {dogs.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.dogName}
-                    </option>
-                  ))}
-                </SelectField>
+                  onChange={setSelected}
+                  options={dogs.map((d) => ({ value: d.id, label: d.dogName }))}
+                />
               </div>
               <StaffBookings
                 refresh={refresh}

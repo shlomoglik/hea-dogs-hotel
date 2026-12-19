@@ -1,3 +1,4 @@
+import { ChoiceField } from '@/lib/components/common/ChoiceField';
 import { AgreementSettings } from '@/lib/components/Agreements/Agreements';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -13,7 +14,6 @@ import {
   Loaded,
   Field,
   Notes,
-  SelectField,
   FormActions,
   useAction,
   Detail,
@@ -50,18 +50,13 @@ function RuleForm({
   }
   return (
     <form className='stack' noValidate onSubmit={submit}>
-      <SelectField
+      <ChoiceField
         label='restriction'
         name='mode'
+        empty={null}
         defaultValue={active ? saved.mode : 'review'}
-      >
-        {restrictionModes.map((key) => (
-          <option key={key} value={key}>
-            {t(key)}
-          </option>
-        ))}
-        {active && <option value='clear'>{t('clear')}</option>}
-      </SelectField>
+        options={active ? [...restrictionModes, 'clear'] : restrictionModes}
+      />
       <Notes
         label='reason'
         name='reason'

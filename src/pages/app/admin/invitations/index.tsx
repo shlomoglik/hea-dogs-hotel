@@ -1,3 +1,4 @@
+import { ChoiceField } from '@/lib/components/common/ChoiceField';
 import { useState } from 'react';
 import { useLanguage } from '@/lib/context/userContext';
 import { useOperations } from '@/lib/context/operations';
@@ -14,7 +15,6 @@ import {
   Heading,
   Refresh,
   Field,
-  SelectField,
   Problem,
 } from '@/lib/components/common/Boarding';
 import { StaffBookings } from '@/lib/components/Invitations/StaffBookings';
@@ -60,29 +60,22 @@ export default function StaffRequests() {
           onChange={(e) => setSearch(e.target.value)}
         />
         <StatusFilter staff value={filter} set={setFilter} />
-        <SelectField
+        <ChoiceField
           label='dogGender'
+          empty='all'
           value={sex}
-          onChange={(e) => setSex(e.target.value)}
-        >
-          <option value=''>{t('all')}</option>
-          {genders.map((g) => (
-            <option key={g} value={g}>
-              {t(g)}
-            </option>
-          ))}
-        </SelectField>
+          onChange={setSex}
+          options={genders}
+        />
       </div>
       <div className='toolbar'>
-        <SelectField
+        <ChoiceField
           label='rangeMode'
+          empty={null}
           value={mode}
-          onChange={(e) => setMode(e.target.value as IRangeFilter)}
-        >
-          <option value='overlap'>{t('overlap')}</option>
-          <option value='contained'>{t('contained')}</option>
-          <option value='upcoming'>{t('plans')}</option>
-        </SelectField>
+          onChange={(value) => setMode(value as IRangeFilter)}
+          options={['overlap', 'contained', { value: 'upcoming', label: t('plans') }]}
+        />
         {!upcoming && (
           <>
             <Field
