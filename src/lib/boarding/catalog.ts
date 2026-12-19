@@ -151,6 +151,10 @@ export const catalog = {
   loading: words('Loading…', 'בטעינה…'),
   retry: words('Try again', 'ניסיון נוסף'),
   refresh: words('Refresh', 'רענון'),
+  liveUpdatesPaused: words(
+    'Live updates paused. Refresh to see the latest bookings.',
+    'העדכונים בזמן אמת הושהו. רעננו כדי לראות את ההזמנות העדכניות.',
+  ),
   back: words('Back', 'חזרה'),
   cancel: words('Cancel', 'ביטול'),
   signin: words('Sign in', 'כניסה'),

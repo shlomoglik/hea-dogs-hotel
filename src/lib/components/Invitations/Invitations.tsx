@@ -4,6 +4,7 @@ import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import AddRounded from '@mui/icons-material/AddRounded';
 import { useLanguage, useUserContext } from '@/lib/context/userContext';
 import { useResource } from '@/lib/boarding/client';
+import { useBookingUpdates } from '@/lib/hooks/useBookingUpdates';
 import { displayDay } from '@/lib/boarding/dates';
 import { statuses, type IBooking } from '@/lib/boarding/model';
 import {
@@ -88,6 +89,7 @@ export function StatusFilter({
 export default function Invitations() {
   const { user, t } = useUserContext();
   const resource = useResource<IBooking[]>(user, 'invitation');
+  useBookingUpdates('owner', resource.refresh);
   const [filter, setFilter] = useState('');
   return (
     <>
