@@ -23,8 +23,10 @@ test('only the owner and authorized reviewers can get their respective marker, n
 }) => {
   assertIsolated();
   const uid = 'demo-signal-owner';
-  const [owner, other, staff, manager] = await Promise.all(
-    [uid, 'demo-signal-other', 'demo-desk', 'demo-manager'].map(token),
+  const [owner, other, staff, manager, publisher] = await Promise.all(
+    [uid, 'demo-signal-other', 'demo-desk', 'demo-manager', 'demo-publisher'].map(
+      token,
+    ),
   );
   const headers = (bearer: string): Record<string, string> =>
     bearer ? { Authorization: 'Bearer ' + bearer } : {};
@@ -55,9 +57,12 @@ test('only the owner and authorized reviewers can get their respective marker, n
   expect((await api(staff, watch, { uids: [uid] })).status()).toBe(400);
   expect((await api(staff, watch, {})).status()).toBe(200);
   expect((await api(manager, watch, {})).status()).toBe(200);
+  expect((await api(publisher, watch, { uids: [uid] })).status()).toBe(400);
+  expect((await api(publisher, watch, {})).status()).toBe(200);
   expect((await access.get()).get('uids')).toEqual([
     'demo-desk',
     'demo-manager',
+    'demo-publisher',
   ]);
   expect((await direct(staff, reviewSignal)).status()).toBe(before ? 200 : 404);
   expect((await direct(owner, own.path)).status()).toBe(404);
@@ -105,12 +110,14 @@ test('only the owner and authorized reviewers can get their respective marker, n
     other,
     staff,
     manager,
+    publisher,
   })) {
     for (const path of [own.path, reviewSignal, access.path]) {
       const allowed =
         path === own.path
           ? actor === 'owner'
-          : path === reviewSignal && (actor === 'staff' || actor === 'manager');
+          : path === reviewSignal &&
+            (actor === 'staff' || actor === 'manager' || actor === 'publisher');
       const read = await direct(bearer, path);
       expect(read.status(), actor + ' get ' + path).toBe(allowed ? 200 : 403);
       if (allowed)
@@ -135,6 +142,9 @@ test('only the owner and authorized reviewers can get their respective marker, n
     ).status(),
   ).toBe(403);
   expect((await direct(staff, 'staffBookingSignals/other')).status()).toBe(403);
+  expect((await direct(publisher, 'staffBookingSignals/other')).status()).toBe(
+    403,
+  );
 
   // Deliberately corrupt only the disposable markers. Rules reject even a
   // legitimate reader if a future writer accidentally adds business data.
@@ -142,6 +152,7 @@ test('only the owner and authorized reviewers can get their respective marker, n
   await queue.update({ acknowledgement: true });
   expect((await direct(owner, own.path)).status()).toBe(403);
   expect((await direct(manager, reviewSignal)).status()).toBe(403);
+  expect((await direct(publisher, reviewSignal)).status()).toBe(403);
   const decision = { id, ownerId: uid, revision: 2, status: 'declined' };
   expect(
     (
@@ -153,12 +164,15 @@ test('only the owner and authorized reviewers can get their respective marker, n
   expect((await own.get()).updateTime).toEqual(declined);
   expect((await direct(owner, own.path)).status()).toBe(200);
   expect((await direct(staff, reviewSignal)).status()).toBe(200);
+  expect((await direct(publisher, reviewSignal)).status()).toBe(200);
   expect((await db.doc(customerSignal('demo-signal-other')).get()).exists).toBe(
     false,
   );
 });
 
-test('removing a reviewer ends an open watch before the next queue timestamp is delivered', async () => {
+test('removing a reviewer ends an open watch before the next queue timestamp is delivered', async ({
+  request,
+}) => {
   assertIsolated();
   const prior = process.env.STAFF_UIDS;
   if (prior !== 'demo-desk')
@@ -205,7 +219,20 @@ test('removing a reviewer ends an open watch before the next queue timestamp is 
     ).rejects.toMatchObject({ code: 'permission-denied' });
     expect(
       (await db.doc('bookingSignalAccess/review').get()).get('uids'),
-    ).toEqual(['demo-manager']);
+    ).toEqual(['demo-manager', 'demo-publisher']);
+    // Revoking desk must not revoke either administrator's queue access.
+    for (const uid of ['demo-manager', 'demo-publisher']) {
+      const bearer = await token(uid);
+      const read = await request.get(
+        'http://127.0.0.1:8180/v1/projects/demo-hea-boarding/databases/(default)/documents/' +
+          reviewSignal,
+        { headers: { Authorization: 'Bearer ' + bearer } },
+      );
+      expect(read.status(), uid + ' get after desk revocation').toBe(200);
+      expect((await read.json()).fields).toEqual({
+        changedAt: { timestampValue: expect.any(String) },
+      });
+    }
   } finally {
     process.env.STAFF_UIDS = prior;
     stop();
