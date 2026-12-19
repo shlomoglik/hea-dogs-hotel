@@ -400,6 +400,8 @@ export const catalog = {
     'All times are local to Israel.',
     'כל השעות לפי שעון ישראל.',
   ),
+  pickDate: words('Choose date', 'בחירת תאריך'),
+  pickTime: words('Choose time', 'בחירת שעה'),
   pickArrivalDate: words('Choose arrival day', 'בחירת יום כניסה'),
   pickDepartureDate: words('Choose departure day', 'בחירת יום יציאה'),
   pickArrivalTime: words('Choose time of arrival', 'בחירת זמן כניסה'),

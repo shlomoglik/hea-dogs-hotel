@@ -1,3 +1,5 @@
+import { DateTimeField } from '@/lib/components/common/StayField';
+import { calendarDate } from '@/lib/boarding/formDates';
 import { ChoiceField } from '@/lib/components/common/ChoiceField';
 import { useState } from 'react';
 import { useLanguage } from '@/lib/context/userContext';
@@ -26,12 +28,15 @@ export default function StaffRequests() {
   const [filter, setFilter] = useState('');
   const [search, setSearch] = useState('');
   const [sex, setSex] = useState('');
-  const [from, setFrom] = useState('');
-  const [through, setThrough] = useState('');
+  const [fromText, setFrom] = useState('');
+  const [throughText, setThrough] = useState('');
+  const from = calendarDate(fromText) ?? '';
+  const through = calendarDate(throughText) ?? '';
   const [mode, setMode] = useState<IRangeFilter>('overlap');
   const upcoming = mode === 'upcoming';
   const today = hotelDay();
-  const invalid = !upcoming && through !== '' && from > through;
+  const malformed = !upcoming && ((!!fromText && !from) || (!!throughText && !through));
+  const invalid = malformed || (!upcoming && through !== '' && from > through);
   const filtered = invalid
     ? []
     : items
@@ -78,25 +83,25 @@ export default function StaffRequests() {
         />
         {!upcoming && (
           <>
-            <Field
+            <DateTimeField
               label='from'
-              type='date'
-              dir='ltr'
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
+              kind='date'
+              allowPast
+              value={fromText}
+              onChange={setFrom}
             />
-            <Field
+            <DateTimeField
               label='through'
-              type='date'
-              dir='ltr'
-              value={through}
-              onChange={(e) => setThrough(e.target.value)}
+              kind='date'
+              allowPast
+              value={throughText}
+              onChange={setThrough}
             />
           </>
         )}
       </div>
       {invalid ? (
-        <Problem code='reversedDates' />
+        <Problem code={malformed ? 'invalidDate' : 'reversedDates'} />
       ) : (
         <div className='stack small'>
           <p>

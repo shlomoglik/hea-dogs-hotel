@@ -1,3 +1,5 @@
+import { DateTimeField } from '@/lib/components/common/StayField';
+import { calendarDate } from '@/lib/boarding/formDates';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import Button from '@mui/material/Button';
@@ -17,7 +19,6 @@ import {
   Heading,
   Panel,
   Loaded,
-  Field,
   Problem,
 } from '@/lib/components/common/Boarding';
 import { HoursEditor } from '@/lib/components/Hours/HoursEditor';
@@ -81,7 +82,8 @@ function ruleFor(rules: IHours[], day: string): IHours {
 export default function OpeningHours() {
   const { user, t, lang, today, notify } = useUserContext();
   const resource = useResource<IHours[]>(user, 'admin/hours');
-  const [date, setDate] = useState(today);
+  const [dateText, setDate] = useState(today);
+  const date = calendarDate(dateText) ?? '';
   const exceptionButton = useRef<HTMLButtonElement>(null);
   const valid = daySchema.safeParse(date).success;
   // A refresh on window focus must never advance an open editor's revision.
@@ -118,14 +120,14 @@ export default function OpeningHours() {
               <Panel title='hoursExceptions'>
                 <div className='stack small'>
                   <p>{t('exceptionHelp')}</p>
-                  <Field
+                  <DateTimeField
                     label='hoursDate'
-                    type='date'
-                    dir='ltr'
-                    value={valid ? date : ''}
-                    onChange={(e) => setDate(e.target.value)}
-                    aria-invalid={!valid}
-                    aria-describedby={valid ? undefined : 'invalid-date'}
+                    kind='date'
+                    allowPast
+                    value={dateText}
+                    onChange={setDate}
+                    invalid={!valid}
+                    describedBy={valid ? undefined : 'invalid-date'}
                   />
                   {preview ? (
                     <div className={styles.preview}>

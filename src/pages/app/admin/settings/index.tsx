@@ -1,3 +1,5 @@
+import { DateTimeField } from '@/lib/components/common/StayField';
+import { calendarDate } from '@/lib/boarding/formDates';
 import { ChoiceField } from '@/lib/components/common/ChoiceField';
 import { AgreementSettings } from '@/lib/components/Agreements/Agreements';
 import { useState, type FormEvent } from 'react';
@@ -12,7 +14,6 @@ import {
   Heading,
   Panel,
   Loaded,
-  Field,
   Notes,
   FormActions,
   useAction,
@@ -84,7 +85,8 @@ function RuleForm({
 export default function Settings() {
   const { user, t, lang } = useUserContext();
   const resource = useResource<IRestriction[]>(user, 'admin/restrictions');
-  const [day, setDay] = useState(() => hotelDay());
+  const [dayText, setDay] = useState(() => hotelDay());
+  const day = calendarDate(dayText) ?? '';
   return (
     <div className='narrow'>
       <Link href='/app/admin'>{t('returnToDesk')}</Link>
@@ -107,12 +109,12 @@ export default function Settings() {
               <Panel title='restrictions'>
                 <div className='stack small'>
                   <p>{t('restrictionHelp')}</p>
-                  <Field
-                    type='date'
+                  <DateTimeField
+                    kind='date'
                     label='day'
-                    dir='ltr'
-                    value={day}
-                    onChange={(e) => setDay(e.target.value)}
+                    allowPast
+                    value={dayText}
+                    onChange={setDay}
                   />
                   <RuleForm
                     key={day + '/' + (previous?.revision ?? 0)}

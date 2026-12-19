@@ -51,6 +51,7 @@ export default function StayPicker({
   title,
   value,
   reference,
+  allowPast = false,
   cancel,
   apply,
 }: {
@@ -58,6 +59,7 @@ export default function StayPicker({
   title: string;
   value: string | null;
   reference?: string;
+  allowPast?: boolean;
   cancel: () => void;
   apply: (next: string) => void;
 }) {
@@ -68,7 +70,8 @@ export default function StayPicker({
   const he = lang === 'he';
   const language = (he ? heIL : enUS).components.MuiLocalizationProvider
     .defaultProps.localeText;
-  const valid = selected && (!day || selected >= today);
+  const minDay = allowPast ? '0001-01-01' : today;
+  const valid = selected && (!day || selected >= minDay);
   return (
     <Dialog
       open
@@ -99,13 +102,13 @@ export default function StayPicker({
               reduceAnimations
               fixedWeekNumber={6}
               timezone={hotelZone}
-              minDate={localDay(today)}
+              minDate={localDay(minDay)}
               maxDate={localDay('9999-12-31')}
               referenceDate={localDay(
-                reference && reference > today ? reference : today,
+                reference && reference >= minDay ? reference : today,
               )}
               views={['day']}
-              value={selected && selected >= today ? localDay(selected) : null}
+              value={selected && selected >= minDay ? localDay(selected) : null}
               onChange={(next) =>
                 setSelected(next?.format('YYYY-MM-DD') ?? null)
               }
