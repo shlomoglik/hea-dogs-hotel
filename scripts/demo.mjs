@@ -25,7 +25,8 @@ const env = {
   NEXT_TELEMETRY_DISABLED: '1',
   METADATA_SERVER_DETECTION: 'none',
   STAFF_UIDS: 'demo-desk',
-  ADMIN_UIDS: 'demo-manager',
+  ADMIN_UIDS: 'demo-manager,demo-publisher',
+  HEA_DEMO_TERMS_PUBLISHER_UIDS: 'demo-publisher',
 };
 // Defined empty values prevent Next from reloading these from .env.local.
 env.GOOGLE_APPLICATION_CREDENTIALS = '';

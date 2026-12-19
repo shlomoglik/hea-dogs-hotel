@@ -106,6 +106,7 @@ export const errorCodes = [
   'agreementChanged',
   'agreementRequired',
   'agreementUnavailable',
+  'versionInUse',
   'invalidDate',
   'invalidTime',
   'reversedDates',

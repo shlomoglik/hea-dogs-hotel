@@ -30,6 +30,10 @@ export const catalog = {
     'This version has changed. Reload the agreement and review it again.',
     'הגרסה השתנתה. טענו את ההסכם מחדש וקראו אותו שוב.',
   ),
+  versionInUse: words(
+    'That version is already in use for this language. Choose a new version.',
+    'הגרסה הזו כבר בשימוש בשפה זו. בחרו גרסה חדשה.',
+  ),
   agreementUnavailable: words(
     'This recorded version is unavailable.',
     'הגרסה שתועדה אינה זמינה.',
