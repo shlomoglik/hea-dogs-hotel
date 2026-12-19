@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { agreementForSubmission } from './agreements';
 import { enforceDates } from './restrictions';
 import { queueBookingEmail } from './bookingEmail';
+import { afterCommit } from './previewMailbox';
 import type { ICustomerContext } from './endpoint';
 import {
   bookingsFor,
@@ -82,7 +83,7 @@ export async function saveNewBooking(
           }
         : null;
 
-  return db.runTransaction(async (tx) => {
+  const { mail, ...result } = await db.runTransaction(async (tx) => {
     if (retry) {
       const existing = await tx.get(retry.receipt);
       if (existing.exists) {
@@ -98,6 +99,7 @@ export async function saveNewBooking(
           status: booking.status,
           revision: booking.revision,
           replay: true,
+          mail: undefined,
         };
       }
     }
@@ -143,14 +145,16 @@ export async function saveNewBooking(
       createdAt: at,
       history: [{ at, status: fields.status }],
     };
-    if (command.kind === 'form')
-      await queueBookingEmail(
-        tx,
-        ref,
-        booking.status,
-        booking.revision,
-        command.locale,
-      );
+    const mail =
+      command.kind === 'form'
+        ? await queueBookingEmail(
+            tx,
+            ref,
+            booking.status,
+            booking.revision,
+            command.locale,
+          )
+        : undefined;
     // Populate a new profile once. Later requests leave saved contact details alone.
     if (!saved.exists)
       tx.create(profile, {
@@ -171,6 +175,9 @@ export async function saveNewBooking(
       status: booking.status,
       revision: booking.revision,
       replay: false,
+      mail,
     };
   });
+  await afterCommit(mail);
+  return result;
 }
