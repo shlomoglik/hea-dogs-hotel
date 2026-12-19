@@ -1,10 +1,23 @@
 import { createHash } from 'node:crypto';
-import { expect, test, type APIRequestContext } from '@playwright/test';
-import { token } from './helpers';
+import {
+  expect,
+  test,
+  type APIRequestContext,
+  type Locator,
+  type Page,
+} from '@playwright/test';
+import { capture, labels, login, open, token } from './helpers';
 import { assertIsolated } from '../isolated';
 import admin from '../../src/lib/firebase/admin';
 import type { ITermsEditor } from '../../src/lib/boarding/terms';
-import type { ILocale } from '../../src/lib/boarding/dates';
+import {
+  displayTimestamp,
+  hotelDay,
+  moveDay,
+  type ILocale,
+} from '../../src/lib/boarding/dates';
+import type { IKey } from '../../src/lib/boarding/catalog';
+import type { IBooking } from '../../src/lib/boarding/model';
 
 assertIsolated();
 const db = admin.firestore();
@@ -296,3 +309,229 @@ test('competing edits and activations cannot replace a saved preview or an older
   expect((await old.get()).updateTime).toEqual(before.updateTime);
   expect((await audit.get()).size).toBe(6);
 });
+
+async function center(item: Locator) {
+  await item.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+}
+
+for (const lang of ['he', 'en'] as const) {
+  for (const mobile of [false, true]) {
+    const variant = lang + (mobile ? '-mobile' : '-desktop');
+    test(
+      'manager drafts, publisher activates and staff reopen the original checkbox evidence · ' +
+        variant,
+      async ({ browser, request }) => {
+        const t = labels(lang);
+        const other = lang === 'en' ? 'he' : 'en';
+        const text =
+          lang === 'he'
+            ? 'טקסט בדיקה בלבד\nשורה שנייה · 1'
+            : 'Synthetic test text only\nSecond line · 1';
+        const next = text.slice(0, -1) + '2';
+        const direction = lang === 'he' ? 'rtl' : 'ltr';
+        const button = (root: Page | Locator, key: IKey) =>
+          root.getByRole('button', { name: t(key), exact: true });
+        const link = (page: Page, key: IKey) =>
+          page.getByRole('link', { name: t(key), exact: true });
+        const customer = await session(request, guest);
+        const { ids } = await (
+          await customer.call('dogs/create', [
+            {
+              dogName: 'Juniper',
+              dogAge: '5',
+              dogGender: 'Female',
+              dogBread: 'Mixed',
+            },
+          ])
+        ).json();
+        const stay = await customer.call('invitation/create', {
+          dogIds: ids,
+          ownerName: 'Demo guest',
+          phone: '0500000000',
+          startDate: moveDay(hotelDay(), 9),
+          endDate: moveDay(hotelDay(), 11),
+          status: 'draft',
+        });
+        expect(stay.status()).toBe(200);
+        const record = async (): Promise<IBooking> =>
+          (await (await customer.call('invitation')).json())[0];
+        const calendar = db.doc('settings/calendar');
+        const untouched = (await calendar.get()).updateTime;
+
+        async function settings(uid: string) {
+          const session = await open(browser, lang, mobile);
+          const { page } = session;
+          await login(page, lang, uid);
+          await link(page, 'operations').click();
+          await link(page, 'settings').click();
+          await expect(
+            page.getByRole('heading', { name: t('restrictions'), exact: true }),
+          ).toBeVisible();
+          await link(page, 'bookingTerms').click();
+          await expect(page).toHaveURL('/app/admin/settings/terms');
+          await expect(page.getByLabel(t('termsText'))).toBeVisible();
+          return session;
+        }
+
+        const author = await settings(manager);
+        const editor = author.page;
+        await expect(button(editor, 'requireTerms')).toHaveCount(0);
+        await button(editor, 'previewTerms').click();
+        await expect(editor.getByText(t('invalidTermsVersion'))).toBeVisible();
+        await editor.getByLabel(t('version')).fill('v1');
+        await button(editor, 'saveDraft').click();
+        await expect(editor.getByText(t('invalidTermsText'))).toBeVisible();
+        await editor.getByLabel(t('termsText')).fill(text);
+        await button(editor, 'language').click();
+        await expect(editor.getByLabel(labels(other)('termsText'))).toHaveValue(
+          text,
+        );
+        await expect(editor.locator('textarea')).toHaveAttribute(
+          'dir',
+          direction,
+        );
+        await editor
+          .getByRole('button', { name: labels(other)('language'), exact: true })
+          .click();
+        await expect(editor.locator('html')).toHaveAttribute('lang', lang);
+        const tabs = editor.getByRole('group', { name: t('termsLocale') });
+        await button(tabs, other === 'he' ? 'hebrew' : 'english').click();
+        await expect(editor.locator('textarea')).toHaveValue('');
+        await button(tabs, lang === 'he' ? 'hebrew' : 'english').click();
+        await expect(editor.locator('textarea')).toHaveValue(text);
+        await button(editor, 'previewTerms').click();
+        const preview = editor.getByRole('dialog');
+        await expect(preview.locator('.agreementText')).toHaveText(text);
+        await expect(button(preview, 'activateTerms')).toHaveCount(0);
+        await button(preview, 'closeTerms').click();
+        const saveButton = button(editor, 'saveDraft');
+        if (mobile) await saveButton.tap();
+        else await saveButton.click();
+        await expect(saveButton).toBeDisabled();
+        await expect(
+          editor.getByRole('listitem').filter({ hasText: manager }),
+        ).toBeVisible();
+        await expect(button(editor, 'reviewTerms')).toHaveCount(0);
+        // Reopen the saved manager draft independently of any in-memory edits.
+        await editor.reload();
+        await expect(editor.locator('textarea')).toHaveValue(text);
+        await expect(saveButton).toBeDisabled();
+        await editor.evaluate(() => window.scrollTo(0, 0));
+        await capture(editor, variant + '-terms-draft');
+        expect(await customer.offer(lang)).toEqual({
+          required: false,
+          copy: null,
+        });
+        expect(author.failures).toEqual([]);
+        await author.context.close();
+
+        const reviewer = await settings(publisher);
+        const desk = reviewer.page;
+        const dialog = desk.getByRole('dialog');
+        const review = button(desk, 'reviewTerms');
+        const activateButton = button(dialog, 'activateTerms');
+        await expect(desk.locator('textarea')).toHaveValue(text);
+        await review.click();
+        await expect(dialog.locator('.agreementText')).toHaveAttribute(
+          'dir',
+          direction,
+        );
+        await expect(dialog.locator('.agreementText')).toHaveText(text);
+        await capture(desk, variant + '-terms-activation');
+        await button(dialog, 'cancel').click();
+        expect((await customer.offer(lang)).copy).toBeNull();
+        await review.click();
+        if (mobile) await activateButton.tap();
+        else await activateButton.click();
+        await expect(dialog).toHaveCount(0);
+        expect((await customer.offer(lang)).required).toBe(false);
+        await button(desk, 'requireTerms').click();
+        await expect(dialog.getByText(t('missingTerms'))).toBeVisible();
+        await button(dialog, 'requireTerms').click();
+        await expect(button(desk, 'optionalTerms')).toBeVisible();
+        expect(await customer.offer(other)).toEqual({
+          required: true,
+          copy: null,
+        });
+
+        const owner = await open(browser, lang, mobile);
+        const page = owner.page;
+        await login(page, lang, guest);
+        await link(page, 'bookings').click();
+        await page
+          .locator('.bookingRow')
+          .filter({ hasText: 'Juniper' })
+          .click();
+        await button(page, 'edit').click();
+        const copy = page.locator('.agreementText');
+        await expect(copy).toHaveText(text);
+        const choice = page.getByRole('checkbox', {
+          name: new RegExp(t('acknowledge')),
+        });
+        await expect(choice).not.toBeChecked();
+        await button(page, 'submit').click();
+        await expect(page.getByText(t('agreementRequired'))).toBeVisible();
+        expect(await record()).not.toHaveProperty('acknowledgement');
+        await choice.check();
+        await button(page, 'submit').click();
+        await expect(page.getByText(t('waiting'))).toBeVisible();
+        const proof = (await record()).acknowledgement!;
+        expect(proof).toEqual({
+          locale: lang,
+          version: 'v1',
+          digest: digest(text),
+          at: expect.stringMatching(/^\d{4}-/),
+        });
+
+        await desk.locator('form').getByLabel(t('version')).fill('v2');
+        await desk.getByLabel(t('termsText')).fill(next);
+        await button(desk, 'saveDraft').click();
+        await review.click();
+        await expect(dialog.locator('.agreementText')).toHaveText(next);
+        if (mobile) await activateButton.tap();
+        else await activateButton.click();
+        await expect(dialog).toHaveCount(0);
+        expect((await customer.offer(lang)).copy.text).toBe(next);
+        expect((await record()).acknowledgement).toEqual(proof);
+        expect((await calendar.get()).updateTime).toEqual(untouched);
+        const changes = desk.getByRole('list', { name: t('termsHistory') });
+        await expect(changes.getByRole('listitem')).toHaveCount(5);
+        await expect(changes.getByRole('listitem').first()).toContainText(
+          publisher,
+        );
+        await center(changes);
+        await capture(desk, variant + '-terms-history');
+        await link(desk, 'requests').click();
+        await desk.getByLabel(t('search')).fill('Juniper');
+        const row = desk
+          .locator('article.staffBooking')
+          .filter({ hasText: 'Juniper' });
+        await row.getByRole('button', { name: /Juniper/ }).click();
+        await button(row, 'viewCopy').click();
+        const original = row.locator('.agreementText');
+        await expect(original).toHaveText(text);
+        await expect(original).toHaveAttribute('lang', lang);
+        await expect(row.getByText(next)).toHaveCount(0);
+        const evidence = row
+          .locator('section')
+          .filter({ has: desk.locator('.agreementText') });
+        await expect(evidence.locator('time')).toHaveAttribute(
+          'datetime',
+          proof.at,
+        );
+        await expect(evidence.locator('time')).toHaveText(
+          displayTimestamp(proof.at, lang),
+        );
+        await center(evidence);
+        await capture(desk, variant + '-terms-recorded');
+
+        await button(page, 'viewCopy').click();
+        await expect(copy).toHaveText(text);
+        for (const session of [owner, reviewer]) {
+          expect(session.failures).toEqual([]);
+          await session.context.close();
+        }
+      },
+    );
+  }
+}
