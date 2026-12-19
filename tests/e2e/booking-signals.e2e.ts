@@ -3,7 +3,20 @@ import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 import { customerSignal, reviewSignal } from '../../src/lib/boarding/signals';
 import admin from '../../src/lib/firebase/admin';
 import { assertIsolated } from '../isolated';
-import { token } from './helpers';
+import { seed, token } from './helpers';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import {
+  doc,
+  getDocFromServer,
+  getFirestore,
+  terminate,
+} from 'firebase/firestore';
+import { clientAuth } from '../../src/lib/firebase';
+import { watchBookingSignal } from '../../src/lib/firebase/bookingWatch';
+import {
+  prepareReviewWatch,
+  signalBookingChange,
+} from '../../src/lib/api/bookingSignals';
 
 test('only the owner and authorized reviewers can get their respective marker, never list or write', async ({
   request,
@@ -143,4 +156,61 @@ test('only the owner and authorized reviewers can get their respective marker, n
   expect((await db.doc(customerSignal('demo-signal-other')).get()).exists).toBe(
     false,
   );
+});
+
+test('removing a reviewer ends an open watch before the next queue timestamp is delivered', async () => {
+  assertIsolated();
+  const prior = process.env.STAFF_UIDS;
+  if (prior !== 'demo-desk')
+    throw new Error('Expected the synthetic desk role');
+  const auth = clientAuth();
+  const { email, password } = await seed(prior);
+  await signInWithEmailAndPassword(auth, email, password);
+  const db = admin.firestore();
+  await prepareReviewWatch(db);
+  let received = 0,
+    denied = false;
+  const stop = watchBookingSignal(
+    reviewSignal,
+    () => {
+      received++;
+    },
+    () => {
+      denied = true;
+    },
+  );
+  const client = getFirestore(auth.app);
+  try {
+    await expect.poll(() => received).toBe(1);
+    await db.runTransaction(async (tx) =>
+      signalBookingChange(tx, db, 'demo-change', 'send_for_confirmation'),
+    );
+    await expect.poll(() => received).toBe(2);
+    // Rotate the allowlist only in this disposable test worker. Use the
+    // production transaction helper to publish the next change and audience.
+    process.env.STAFF_UIDS = '';
+    await db.runTransaction(async (tx) =>
+      signalBookingChange(
+        tx,
+        db,
+        'demo-change',
+        'confirmed',
+        'send_for_confirmation',
+      ),
+    );
+    await expect.poll(() => denied).toBe(true);
+    expect(received).toBe(2);
+    await expect(
+      getDocFromServer(doc(client, reviewSignal)),
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    expect(
+      (await db.doc('bookingSignalAccess/review').get()).get('uids'),
+    ).toEqual(['demo-manager']);
+  } finally {
+    process.env.STAFF_UIDS = prior;
+    stop();
+    await prepareReviewWatch(db);
+    await signOut(auth);
+    await terminate(client);
+  }
 });
