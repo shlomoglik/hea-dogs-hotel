@@ -17,6 +17,10 @@ Rules in `firestore.rules` explicitly deny all browser database access. The emul
 
 ## Reproduce without customer data
 
+The [booking terms tests](../tests/e2e/terms.e2e.ts) add two admin API routes to the record checks below. They deny anonymous, customer and staff access, check manager and publisher permissions separately, and verify 30 direct Firestore read/write denials on draft, audit and version documents. The server requires a separate local publisher grant on top of the admin role for both activation and policy changes. See the [agreement contract](agreements.md#authority-and-storage).
+
+### Original record checks
+
 Run `npm run build:demo` followed by `npm run test:emulator` with Chromium installed. See [local setup](../README.md). The suite asserts both loopback hosts and the demo project before generating any accounts. In `tests/e2e/firestore.e2e.ts` unprivileged REST reads, lists and writes go to the emulator with ordinary test ID tokens or no token. The same test then verifies authenticated customer and staff operations through Next. `tests/e2e/access.e2e.ts` covers cross-account writes, ID validation and racing approvals.
 
 The final suite checks unauthenticated requests for all 23 Next API routes and 21 direct Firestore operations across each of five identities (105 denials). This includes private notes, date restrictions, legal text and import receipts. Separate tests exercise read-only administrator agreement status, customer-safe date projections and blocked access to private provenance. The migration rehearsal creates two additional direct read denials against an existing source record. No application endpoint exposes the source records.
