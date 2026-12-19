@@ -99,10 +99,11 @@ for (const lang of ['he', 'en'] as const) {
         await expect(end()).toBeFocused();
         await expect(end()).toHaveAccessibleDescription(t('hoursOrder'));
         await capture(page, variant + '-hours-error');
-        await end().fill('11:27');
+        await end().fill('11:26');
         await end().press('Alt+ArrowDown');
         const clock = page.getByRole('dialog', { name: t('pickTime') + ' · ' + t('hoursEnd') });
         await expect(clock.getByRole('button', { name: t('applyChoice') })).toBeEnabled();
+        await clock.getByRole('listbox').nth(1).getByRole('option').nth(27).click();
         await clock.getByRole('button', { name: t('applyChoice') }).click();
         await expect(end()).toHaveValue('11:27');
         await activate(btn(t('addWindow')));

@@ -74,7 +74,11 @@ export function DateTimeField({
   const normalized = compactTime
     ? value.replace(/^(\d{2})(\d{2})$/, '$1:$2')
     : value;
-  const canonical = day ? calendarDate(value) : clockTime(normalized);
+  const canonical = day
+    ? calendarDate(value)
+    : compactTime && !/^\d{2}:\d{2}$/.test(normalized)
+      ? null
+      : clockTime(normalized);
   const [open, setOpen] = useState(false);
   const pickerTitle =
     t(title ?? (day ? 'pickDate' : 'pickTime')) +
@@ -108,11 +112,11 @@ export function DateTimeField({
             }
           }}
           onChange={(e) => onChange(e.target.value)}
-          onBlur={compactTime ? () => onChange(canonical ?? normalized) : undefined}
+          onBlur={compactTime ? () => onChange(normalized) : undefined}
         />
         {canonical && (
           <span className='formattedStay' aria-hidden='true'>
-            <bdi>{day ? displayDay(canonical, lang, true) : canonical}</bdi>
+            <bdi>{day ? displayDay(canonical, lang, !allowPast) : canonical}</bdi>
           </span>
         )}
         <IconButton
