@@ -22,7 +22,7 @@ export const catalog = {
     'Your stay is confirmed for the dates below. We look forward to seeing you!',
     'אישרנו את האירוח בתאריכים הבאים. נשמח לראותכם!',
   ),
-  mailReference: words('Booking reference', 'מספר הזמנה'),
+  mailReference: words('Reference', 'מספר הזמנה'),
   mailOpen: words('View booking', 'לצפייה בהזמנה'),
   mailAccount: words(
     'Sign in with the account you used to book.',

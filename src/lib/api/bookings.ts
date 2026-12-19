@@ -5,8 +5,7 @@ import { enforceDates } from './restrictions';
 import { z } from 'zod';
 import { endpoint } from './endpoint';
 import { saveNewBooking } from './customerBookings';
-import { queueBookingEmail } from './bookingEmail';
-import { afterCommit } from './previewMailbox';
+import { bookingEmail } from './bookingEmail';
 import { bookingsFor, ownedDogs, readBooking } from './records';
 import {
   BoardingError,
@@ -46,7 +45,8 @@ export const editBooking = endpoint(
     const { id, revision, dogIds, acknowledgement, locale, ...fields } = input;
     validateStay(fields, hotelDay());
     const ref = bookingsFor(db, actor.uid).doc(id);
-    const mail = await db.runTransaction(async (tx) => {
+    const email = bookingEmail(ref, fields.status, revision + 1, locale);
+    await db.runTransaction(async (tx) => {
       const old = readBooking(await tx.get(ref));
       checkRevision(revision, old.revision);
       if (old.archived || old.status !== 'draft')
@@ -66,13 +66,7 @@ export const editBooking = endpoint(
               ...old.history,
               { status: fields.status, at: new Date().toISOString() },
             ];
-      const job = await queueBookingEmail(
-        tx,
-        ref,
-        fields.status,
-        revision + 1,
-        locale,
-      );
+      await email?.queue(tx);
       tx.update(ref, {
         ...fields,
         // Never carry a stray field from a draft into a submitted booking.
@@ -83,9 +77,8 @@ export const editBooking = endpoint(
         dogs,
         history,
       });
-      return job;
     });
-    await afterCommit(mail);
+    await email?.afterCommit();
     return { id };
   },
 );
@@ -110,7 +103,8 @@ export function changeStatus(asStaff: boolean) {
       if (asStaff ? !ownerId : ownerId !== undefined)
         throw new BoardingError('invalid');
       const ref = bookingsFor(db, ownerId ?? actor.uid).doc(id);
-      const mail = await db.runTransaction(async (tx) => {
+      const email = bookingEmail(ref, status, revision + 1, locale);
+      await db.runTransaction(async (tx) => {
         const old = readBooking(await tx.get(ref));
         checkRevision(revision, old.revision);
         if (
@@ -136,13 +130,7 @@ export function changeStatus(asStaff: boolean) {
         const proof = asStaff
           ? undefined
           : await agreementForSubmission(tx, db, false, acknowledgement);
-        const job = await queueBookingEmail(
-          tx,
-          ref,
-          status,
-          revision + 1,
-          locale,
-        );
+        await email?.queue(tx);
         const at = new Date().toISOString();
         tx.update(ref, {
           ...(!asStaff && { acknowledgement: proof ?? FieldValue.delete() }),
@@ -156,9 +144,8 @@ export function changeStatus(asStaff: boolean) {
           actorId: actor.uid,
           revision: revision + 1,
         });
-        return job;
       });
-      await afterCommit(mail);
+      await email?.afterCommit();
       return { id, status };
     },
   );

@@ -12,7 +12,7 @@ async function recover() {
     .limit(50)
     .get();
   for (const job of jobs.docs) await attemptPreview(job.ref);
-  console.log('Local preview jobs checked', jobs.size);
+  console.log(`Local preview jobs checked ${jobs.size}`);
 }
 
 recover().catch(() => {

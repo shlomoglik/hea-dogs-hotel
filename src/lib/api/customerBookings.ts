@@ -2,8 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { agreementForSubmission } from './agreements';
 import { enforceDates } from './restrictions';
-import { queueBookingEmail } from './bookingEmail';
-import { afterCommit } from './previewMailbox';
+import { bookingEmail } from './bookingEmail';
 import type { ICustomerContext } from './endpoint';
 import {
   bookingsFor,
@@ -83,7 +82,11 @@ export async function saveNewBooking(
           }
         : null;
 
-  const { mail, ...result } = await db.runTransaction(async (tx) => {
+  const email =
+    command.kind === 'form'
+      ? bookingEmail(ref, command.input.status, 1, command.locale)
+      : undefined;
+  const result = await db.runTransaction(async (tx) => {
     if (retry) {
       const existing = await tx.get(retry.receipt);
       if (existing.exists) {
@@ -99,7 +102,6 @@ export async function saveNewBooking(
           status: booking.status,
           revision: booking.revision,
           replay: true,
-          mail: undefined,
         };
       }
     }
@@ -145,16 +147,7 @@ export async function saveNewBooking(
       createdAt: at,
       history: [{ at, status: fields.status }],
     };
-    const mail =
-      command.kind === 'form'
-        ? await queueBookingEmail(
-            tx,
-            ref,
-            booking.status,
-            booking.revision,
-            command.locale,
-          )
-        : undefined;
+    await email?.queue(tx);
     // Populate a new profile once. Later requests leave saved contact details alone.
     if (!saved.exists)
       tx.create(profile, {
@@ -175,9 +168,8 @@ export async function saveNewBooking(
       status: booking.status,
       revision: booking.revision,
       replay: false,
-      mail,
     };
   });
-  await afterCommit(mail);
+  if (!result.replay) await email?.afterCommit();
   return result;
 }
