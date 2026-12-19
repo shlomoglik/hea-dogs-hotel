@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Button from '@mui/material/Button';
 import { useResource } from '@/lib/boarding/client';
+import { useBookingUpdates } from '@/lib/hooks/useBookingUpdates';
 import type { IBooking } from '@/lib/boarding/model';
 import { displayTimestamp } from '@/lib/boarding/dates';
 import { useLanguage, useUserContext } from '@/lib/context/userContext';
@@ -60,6 +61,11 @@ export default function InvitationPage() {
   const { query } = useRouter();
   const resource = useResource<IBooking[]>(user, 'invitation');
   const [editing, setEditing] = useState<string>();
+  // Preserve unsaved fields. Resume with an authoritative read after editing.
+  useBookingUpdates(
+    editing === query.invitationId ? undefined : 'owner',
+    resource.refresh,
+  );
   return (
     <div className='narrow'>
       <Link href='/app/invitations'>{t('bookings')}</Link>

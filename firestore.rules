@@ -1,8 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Sign in with Firebase Auth, then use the account-scoped Next API.
-    // Direct client reads and writes must never bypass the server checks.
+    // An empty queue can be watched before the first commit. A populated
+    // document must contain exactly one timestamp, even for staff.
+    function markerOnly() {
+      return resource == null || (
+        resource.data.keys().hasOnly(['changedAt']) &&
+        resource.data.changedAt is timestamp
+      );
+    }
+
+    match /customerBookingSignals/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid && markerOnly();
+    }
+    match /staffBookingSignals/review {
+      allow get: if request.auth != null &&
+        request.auth.uid in get(/databases/$(database)/documents/bookingSignalAccess/review).data.uids &&
+        markerOnly();
+    }
+
+    // No lists, no client writes, no access to the private reviewer list or records.
     match /{document=**} {
       allow read, write: if false;
     }

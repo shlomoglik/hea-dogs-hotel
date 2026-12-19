@@ -1,10 +1,12 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { agreementForSubmission } from './agreements';
-import { acceptance } from '../boarding/agreement';
+import { acceptance, language } from '../boarding/agreement';
 import { enforceDates } from './restrictions';
 import { z } from 'zod';
 import { endpoint } from './endpoint';
+import { signalBookingChange } from './bookingSignals';
 import { saveNewBooking } from './customerBookings';
+import { bookingEmail } from './bookingEmail';
 import { bookingsFor, ownedDogs, readBooking } from './records';
 import {
   BoardingError,
@@ -18,14 +20,20 @@ import {
 } from '../boarding/model';
 import { hotelDay } from '../boarding/dates';
 
+const locale = language.optional();
 const existing = z.strictObject({ id: keySchema, revision: revisionSchema });
 
 export const createBooking = endpoint(
   'POST',
   'signedIn',
-  requestSchema,
-  async (context, input) => {
-    const { id } = await saveNewBooking(context, { kind: 'form', input });
+  requestSchema.extend({ locale, idempotencyKey: z.uuid().optional() }),
+  async (context, { locale, idempotencyKey, ...input }) => {
+    const { id } = await saveNewBooking(context, {
+      kind: 'form',
+      input,
+      locale,
+      idempotencyKey,
+    });
     return { id };
   },
 );
@@ -33,11 +41,12 @@ export const createBooking = endpoint(
 export const editBooking = endpoint(
   'PATCH',
   'signedIn',
-  requestSchema.extend(existing.shape),
+  requestSchema.extend({ ...existing.shape, locale }),
   async ({ db, actor }, input) => {
-    const { id, revision, dogIds, acknowledgement, ...fields } = input;
+    const { id, revision, dogIds, acknowledgement, locale, ...fields } = input;
     validateStay(fields, hotelDay());
     const ref = bookingsFor(db, actor.uid).doc(id);
+    const email = bookingEmail(ref, fields.status, revision + 1, locale);
     await db.runTransaction(async (tx) => {
       const old = readBooking(await tx.get(ref));
       checkRevision(revision, old.revision);
@@ -58,6 +67,7 @@ export const editBooking = endpoint(
               ...old.history,
               { status: fields.status, at: new Date().toISOString() },
             ];
+      await email?.queue(tx);
       tx.update(ref, {
         ...fields,
         // Never carry a stray field from a draft into a submitted booking.
@@ -68,7 +78,9 @@ export const editBooking = endpoint(
         dogs,
         history,
       });
+      signalBookingChange(tx, db, actor.uid, fields.status, old.status);
     });
+    await email?.afterCommit();
     return { id };
   },
 );
@@ -77,6 +89,7 @@ const actionSchema = existing.extend({
   status: z.enum(statuses),
   ownerId: keySchema.optional(),
   acknowledgement: acceptance.optional(),
+  locale,
 });
 export function changeStatus(asStaff: boolean) {
   return endpoint(
@@ -85,12 +98,14 @@ export function changeStatus(asStaff: boolean) {
     actionSchema,
     async (
       { db, actor },
-      { id, revision, status, ownerId, acknowledgement },
+      { id, revision, status, ownerId, acknowledgement, locale },
     ) => {
-      if (asStaff && acknowledgement) throw new BoardingError('invalid');
+      if (asStaff && (acknowledgement || locale))
+        throw new BoardingError('invalid');
       if (asStaff ? !ownerId : ownerId !== undefined)
         throw new BoardingError('invalid');
       const ref = bookingsFor(db, ownerId ?? actor.uid).doc(id);
+      const email = bookingEmail(ref, status, revision + 1, locale);
       await db.runTransaction(async (tx) => {
         const old = readBooking(await tx.get(ref));
         checkRevision(revision, old.revision);
@@ -117,6 +132,7 @@ export function changeStatus(asStaff: boolean) {
         const proof = asStaff
           ? undefined
           : await agreementForSubmission(tx, db, false, acknowledgement);
+        await email?.queue(tx);
         const at = new Date().toISOString();
         tx.update(ref, {
           ...(!asStaff && { acknowledgement: proof ?? FieldValue.delete() }),
@@ -124,6 +140,7 @@ export function changeStatus(asStaff: boolean) {
           revision: revision + 1,
           history: [...old.history, { at, status }],
         });
+        signalBookingChange(tx, db, old.ownerId, status, old.status);
         tx.create(ref.collection('audit').doc(), {
           at,
           status,
@@ -131,6 +148,7 @@ export function changeStatus(asStaff: boolean) {
           revision: revision + 1,
         });
       });
+      await email?.afterCommit();
       return { id, status };
     },
   );

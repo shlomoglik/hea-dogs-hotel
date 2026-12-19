@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { signalBookingChange } from './bookingSignals';
 import { agreementForSubmission } from './agreements';
 import { enforceDates } from './restrictions';
+import { bookingEmail } from './bookingEmail';
 import type { ICustomerContext } from './endpoint';
 import {
   bookingsFor,
@@ -20,7 +22,7 @@ import {
   type IBooking,
   type IRequest,
 } from '../boarding/model';
-import { hotelDay } from '../boarding/dates';
+import { hotelDay, type ILocale } from '../boarding/dates';
 
 export async function listOwnDogs({ db, actor }: ICustomerContext) {
   return (await dogsFor(db, actor.uid).get()).docs.map(readDog);
@@ -49,7 +51,7 @@ export const draftInput = requestSchema
   })
   .extend({ idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,128}$/) });
 type ICommand =
-  | { kind: 'form'; input: IRequest }
+  | { kind: 'form'; input: IRequest; locale?: ILocale; idempotencyKey?: string }
   | { kind: 'draft'; clientId: string; input: z.output<typeof draftInput> };
 
 const digest = (value: unknown) =>
@@ -72,9 +74,20 @@ export async function saveNewBooking(
             .doc(digest([command.clientId, command.input.idempotencyKey])),
           fingerprint: digest(command.input),
         }
-      : null;
+      : command.idempotencyKey
+        ? {
+            receipt: profile
+              .collection('bookingRequests')
+              .doc(digest(command.idempotencyKey)),
+            fingerprint: digest([command.input, command.locale ?? 'he']),
+          }
+        : null;
 
-  return db.runTransaction(async (tx) => {
+  const email =
+    command.kind === 'form'
+      ? bookingEmail(ref, command.input.status, 1, command.locale)
+      : undefined;
+  const result = await db.runTransaction(async (tx) => {
     if (retry) {
       const existing = await tx.get(retry.receipt);
       if (existing.exists) {
@@ -135,6 +148,7 @@ export async function saveNewBooking(
       createdAt: at,
       history: [{ at, status: fields.status }],
     };
+    await email?.queue(tx);
     // Populate a new profile once. Later requests leave saved contact details alone.
     if (!saved.exists)
       tx.create(profile, {
@@ -145,6 +159,7 @@ export async function saveNewBooking(
         revision: 1,
       });
     tx.create(ref, booking);
+    signalBookingChange(tx, db, actor.uid, booking.status);
     if (retry)
       tx.create(retry.receipt, {
         bookingId: ref.id,
@@ -157,4 +172,6 @@ export async function saveNewBooking(
       replay: false,
     };
   });
+  if (!result.replay) await email?.afterCommit();
+  return result;
 }

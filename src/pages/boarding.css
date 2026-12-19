@@ -1091,3 +1091,186 @@ h3 + p,
     margin-block-end: 16px;
   }
 }
+
+/* Booking dates and times */
+.stayHint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.stayEditor {
+  display: flex;
+  align-items: center;
+  color: var(--ink);
+  border: 1px solid var(--mutedBorder);
+  border-radius: 11px;
+  background: white;
+  position: relative;
+}
+.stayEditor:focus-within {
+  outline: 3px solid #27735c24;
+  border-color: var(--green);
+}
+.stayEditor:has(input[aria-invalid='true']) {
+  border-color: #aa2c22;
+}
+.stayEditor input {
+  scroll-margin-block: 140px;
+}
+.field .stayEditor input,
+.field .stayEditor input:focus {
+  border: none;
+  background: transparent;
+  outline: none;
+  min-width: 0;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+[dir='rtl'] .field .stayEditor input {
+  text-align: right;
+}
+.stayEditor .MuiIconButton-root {
+  width: 44px;
+  height: 44px;
+  border-radius: 9px;
+  color: var(--green);
+  margin-inline-end: 2px;
+}
+.stayEditor .MuiIconButton-root:hover,
+.stayEditor .MuiIconButton-root:focus-visible {
+  background: var(--pale);
+}
+.formattedStay {
+  position: absolute;
+  inset-block: 2px;
+  inset-inline: 3px 47px;
+  background: white;
+  border-radius: 8px;
+  padding-inline: 10px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+.stayEditor input:focus + .formattedStay {
+  display: none;
+}
+/* Keep the form in place when the dialog reaches a scroll boundary. */
+.stayPicker .MuiDialog-container {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.stayPicker .MuiDialog-paper {
+  width: min(370px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  border-radius: 20px;
+}
+.stayPicker .MuiDialogTitle-root {
+  padding: 18px 22px 10px;
+}
+.stayPicker .MuiDialogContent-root {
+  padding: 0 12px 10px;
+}
+.pickerSelection {
+  margin-inline: 8px;
+  background: var(--pale);
+  color: var(--green);
+  border-radius: 11px;
+  text-align: center;
+  padding: 11px;
+  font-weight: 800;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.stayPicker .MuiDateCalendar-root {
+  max-width: 100%;
+}
+.stayPicker .MuiPickersCalendarHeader-root {
+  padding-inline: 18px 12px;
+}
+.stayPicker .MuiPickersCalendarHeader-labelContainer {
+  margin: 0;
+  margin-inline-end: auto;
+  font-weight: 700;
+  cursor: default;
+}
+.stayPicker [role='columnheader'] {
+  font-size: 0.92rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+.stayPicker [role='gridcell'] {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.clockChoices [role='option']:focus-visible,
+.stayPicker [role='gridcell']:focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+.stayPicker .MuiDialogActions-root {
+  padding: 10px 16px 16px;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+}
+.stayPicker .MuiDialogActions-root > .MuiButton-root {
+  margin: 0;
+  padding-inline: 12px;
+}
+.stayPicker .MuiDialogActions-root > .clearChoice {
+  margin-inline-end: auto;
+}
+.clockChoices {
+  width: min(100%, 246px);
+  margin: 14px auto 0;
+}
+.clockLabels {
+  display: flex;
+  margin-block: 8px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.clockLabels > span,
+.clockChoices [role='listbox'] {
+  flex: 1;
+  text-align: center;
+}
+.clockChoices [role='listbox'] {
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.clockChoices [role='option'] {
+  width: calc(100% - 12px);
+  min-height: 44px;
+  margin: 2px 6px;
+  border-radius: 9px;
+  font-size: 1.08rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep the active clock rows visible above the actions on short phones. */
+@media (max-height: 500px) {
+  .stayPicker .MuiDialog-paper {
+    margin-block: 6px;
+    max-height: calc(100% - 12px);
+  }
+  .stayPicker .MuiDialogTitle-root,
+  .stayPicker .MuiDialogActions-root {
+    padding-block: 5px;
+  }
+  .pickerSelection {
+    padding: 3px;
+  }
+  .clockChoices,
+  .clockLabels {
+    margin-block: 3px;
+  }
+  .clockChoices [role='listbox'] {
+    max-height: clamp(92px, 100dvh - 196px, 230px);
+  }
+}

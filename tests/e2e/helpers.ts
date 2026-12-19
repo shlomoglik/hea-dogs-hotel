@@ -76,7 +76,7 @@ export async function login(page: Page, lang: ILocale, uid: string) {
   ).toBeVisible();
   await expect(page.getByRole('status')).toHaveCount(0);
 }
-export async function capture(page: Page, name: string) {
+export async function capture(page: Page, name: string, viewportOnly = false) {
   await expect(page.getByRole('status')).toHaveCount(0);
   await expect(page.locator('.MuiSnackbar-root')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
@@ -87,7 +87,7 @@ export async function capture(page: Page, name: string) {
   await mkdir('.local/screenshots', { recursive: true });
   await page.screenshot({
     path: '.local/screenshots/' + name + '.png',
-    fullPage: (page.viewportSize()?.width ?? 0) > 900,
+    fullPage: !viewportOnly && (page.viewportSize()?.width ?? 0) > 900,
     animations: 'disabled',
   });
 }

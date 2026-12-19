@@ -3,7 +3,7 @@ import { token } from './helpers';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 import { assertIsolated } from '../isolated';
 
-test('direct Firestore access stays closed even for owners and staff, while authorized API paths work', async ({
+test('direct Firestore record access stays closed even for owners and staff, while authorized API paths work', async ({
   request,
 }) => {
   assertIsolated();
@@ -35,9 +35,12 @@ test('direct Firestore access stays closed even for owners and staff, while auth
     ['invitation', 'GET'],
     ['admin/dogs', 'GET'],
     ['admin/invitations', 'GET'],
+    ['admin/invitations/watch', 'POST'],
     ['admin/check', 'GET'],
     ['admin/notes', 'GET'],
     ['admin/notes/create', 'POST'],
+    ['admin/hours', 'GET'],
+    ['admin/hours/update', 'PATCH'],
     ['admin/restrictions', 'GET'],
     ['admin/restrictions/update', 'PATCH'],
     ['admin/users', 'GET'],
@@ -94,6 +97,10 @@ test('direct Firestore access stays closed even for owners and staff, while auth
     ['GET', stay + '/audit'],
     ['GET', stay + '/staffNotes'],
     ['PATCH', stay + '/staffNotes/invalid'],
+    ['GET', 'settings/openingHours/days'],
+    ['GET', 'settings/openingHours/days/sun'],
+    ['PATCH', 'settings/openingHours/days/sun'],
+    ['GET', 'settings/openingHours/days/sun/audit'],
     ['GET', 'settings/calendar/restrictions'],
     ['PATCH', 'settings/calendar/restrictions/' + today],
     ['GET', 'settings/agreements/en/demo'],

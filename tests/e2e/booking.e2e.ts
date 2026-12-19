@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { capture, labels, login, open } from './helpers';
+import { inspectEmail, verifiedGuest } from './emailPreview';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 
 for (const lang of ['he', 'en'] as const)
@@ -18,6 +19,7 @@ for (const lang of ['he', 'en'] as const)
           page.getByRole('heading', { name: t('welcome') }),
         ).toBeVisible();
         await capture(page, variant + '-signin');
+        await verifiedGuest(uid);
         await login(page, lang, uid);
         await capture(page, variant + '-home');
         await page
@@ -26,7 +28,10 @@ for (const lang of ['he', 'en'] as const)
         await page.getByLabel(t('dogName')).fill(name);
         await page.getByLabel(t('dogBread')).fill('Mixed');
         await page.getByLabel(t('dogAge')).fill('4');
-        await page.getByLabel(t('dogGender')).selectOption('SpayedFemale');
+        await page.getByRole('combobox', { name: t('dogGender') }).click();
+        await page
+          .getByRole('option', { name: t('SpayedFemale'), exact: true })
+          .click();
         await page.getByLabel(t('feeding')).fill('1 cup · 08:00 / 17:00');
         await page.getByLabel(t('feedingFrequency')).fill('Twice daily');
         await page.getByLabel(t('feedingAmount')).fill('One cup');
@@ -72,12 +77,33 @@ for (const lang of ['he', 'en'] as const)
         await page.getByRole('button', { name: other('language') }).click();
         await page.getByLabel(t('startDate')).fill(today);
         await page.getByLabel(t('endDate')).fill(moveDay(today, 3));
+        // Drop only the first response after Next has committed the request.
+        // The second click must return the same booking even after the error.
+        let committed: string | undefined;
+        if (mobile) {
+          await page.route(
+            '**/api/invitation/create',
+            async (route) => {
+              const saved = await route.fetch();
+              expect(saved.status()).toBe(200);
+              committed = (await saved.json()).id;
+              await route.abort('connectionreset');
+            },
+            { times: 1 },
+          );
+          await page.getByRole('button', { name: t('submit') }).click();
+          await expect(page.getByText(t('unavailable'))).toBeVisible();
+          expect(committed).toBeTruthy();
+        }
         await page.getByRole('button', { name: t('submit') }).click();
         await expect(page.getByText(t('waiting'))).toBeVisible();
+        if (mobile)
+          await expect(page).toHaveURL('/app/invitations/' + committed);
         const url = page.url();
         await page.reload();
         await expect(page.getByText(t('waiting'))).toBeVisible();
         await capture(page, variant + '-pending');
+        await inspectEmail(page, uid, lang, 'receipt', today);
         const staff = await open(browser, lang, mobile);
         await login(staff.page, lang, 'demo-desk');
         await staff.page.getByRole('link', { name: t('operations') }).click();
@@ -126,6 +152,7 @@ for (const lang of ['he', 'en'] as const)
         await expect(page.getByText(t('approvedMessage'))).toBeVisible();
         await expect(page.getByText('Bring harness · רתמה')).toBeVisible();
         await capture(page, variant + '-approved');
+        await inspectEmail(page, uid, lang, 'approval', today);
         await page
           .getByRole('navigation')
           .getByRole('link', { name: t('dogs') })
@@ -144,6 +171,11 @@ for (const lang of ['he', 'en'] as const)
         await expect(
           page.getByRole('heading', { name: other('welcome') }),
         ).toBeVisible();
+        await page.goto(url);
+        await expect(
+          page.getByRole('heading', { name: other('welcome') }),
+        ).toBeVisible();
+        await page.goto('/');
         await login(page, lang === 'he' ? 'en' : 'he', 'other-' + variant);
         await page.goto(url);
         await expect(page.getByText(other('notFound'))).toBeVisible();
