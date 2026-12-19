@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -73,6 +74,12 @@ export function TermsReview({
 }) {
   const { t, lang } = useLanguage();
   const { change, active, copy } = review;
+  const cancel = useRef<HTMLButtonElement>(null);
+  // A failed confirmation disables the focused button. Keep keyboard focus
+  // inside the dialog so Escape and the remaining action are available.
+  useEffect(() => {
+    if (error && !busy) cancel.current?.focus();
+  }, [error, busy]);
   return (
     <Dialog
       open
@@ -102,7 +109,7 @@ export function TermsReview({
         </div>
       </DialogContent>
       <DialogActions disableSpacing sx={{ flexWrap: 'wrap', gap: 1, p: 2 }}>
-        <Button onClick={onClose} disabled={busy}>
+        <Button ref={cancel} onClick={onClose} disabled={busy}>
           {t(change ? 'cancel' : 'closeTerms')}
         </Button>
         {change && (

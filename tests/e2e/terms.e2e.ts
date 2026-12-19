@@ -350,7 +350,9 @@ test('a reviewer cannot activate a stale preview even after a focus refresh', as
   await expect(dialog.getByText(t('conflict'))).toBeVisible();
   await expect(activateButton).toBeDisabled();
   expect((await config.get()).exists).toBe(false);
+  await expect(dialog.getByRole('button', { name: t('cancel') })).toBeFocused();
   await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
   await review.click();
   await expect(copy).toHaveText(revised);
   await activateButton.click();
