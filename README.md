@@ -35,6 +35,10 @@ npm run test:emulator
 
 With an installed Chromium, skip the browser download and run `HEA_CHROMIUM=/usr/bin/chromium npm run test:emulator` instead. The tests start from `/`, use separate customer and staff browser contexts and collect synthetic screenshots in `.local/screenshots/`. They also check server authorization, Firestore rules and competing decisions. The demo build is for local verification only.
 
+## Booking email previews
+
+The local demo records a pending-review receipt on submission and a separate confirmation on approval for verified synthetic contacts. It sends no mail. See [preview examples, access checks and recovery](docs/booking-email.md) for the English and Hebrew review files and the bounded `npm run email:retry` command.
+
 ## Request lifecycle
 
 1. Register or sign in. Add dogs from My dogs or inside the request form. Saved contact details prefill the form.
@@ -64,8 +68,10 @@ Run `npm run migration:dry-run` to reconcile the built-in current and historical
 
 ```text
 workspace/{uid}                    profile, contact and revision
+  bookingRequests/{keyDigest}      private form retry fingerprint and booking reference
   dogs/{dogId}                     pet details, care and revision
   invitations/{bookingId}          stay, dog snapshots, revision and timeline
+    bookingEmails/{kind}           local receipt or approval job and synthetic preview
     audit/{eventId}                server-recorded staff or customer action
     staffNotes/{noteId}            private append-only staff notes
 settings/agreements                acknowledgement policy and active version pins

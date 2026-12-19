@@ -28,6 +28,10 @@ Every workflow applies in Hebrew (RTL) and English (LTR) using synthetic identit
 | H | [Head checks](.github/workflows/boarding.yml), [commands](README.md) and [checkpoint](TASKS.md) | Local and CI builds only |
 | I | [Release and rollback runbook](docs/cutover.md) and isolated rehearsal | No actual backup, staging deployment, restore or cutover |
 
+### Booking email evidence for A, B and C
+
+The [root flow](tests/e2e/booking.e2e.ts) checks separate pending and approved emails, authenticated links and retry after losing a successful response on mobile. [Emulator tests](tests/e2e/email.e2e.ts) check recipient eligibility, denied access, draft exclusion, concurrent retries and failure recovery. Review the [Hebrew and English previews](docs/booking-email.md) in both viewports. Evidence covers only the fake transport.
+
 ### Review history
 
 [Booking and access](https://github.com/shlomoglik/hea-dogs-hotel/pull/1), [staff operations](https://github.com/shlomoglik/hea-dogs-hotel/pull/5), [Staging isolation](https://github.com/shlomoglik/hea-dogs-hotel/pull/6) and [agreement evidence](https://github.com/shlomoglik/hea-dogs-hotel/pull/7) are on master. This branch reconciles the synthetic rehearsal from [#4](https://github.com/shlomoglik/hea-dogs-hotel/pull/4) on that base. See [the checkpoint](TASKS.md) for the reviewed revision. No review status authorizes a release.
