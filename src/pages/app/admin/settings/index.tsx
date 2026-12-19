@@ -2,6 +2,7 @@ import { AgreementSettings } from '@/lib/components/Agreements/Agreements';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Button from '@mui/material/Button';
+import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
 import { useUserContext } from '@/lib/context/userContext';
 import { useResource, api } from '@/lib/boarding/client';
 import { restrictionModes, type IRestriction } from '@/lib/boarding/calendar';
@@ -92,7 +93,16 @@ export default function Settings() {
   return (
     <div className='narrow'>
       <Link href='/app/admin'>{t('returnToDesk')}</Link>
-      <Heading title='settings' subtitle={t('israel')} />
+      <Heading title='settings' subtitle={t('israel')}>
+        <Button
+          component={Link}
+          href='/app/admin/settings/hours'
+          variant='outlined'
+        >
+          <AccessTimeRounded fontSize='small' />
+          {t('openingHours')}
+        </Button>
+      </Heading>
       <Loaded resource={resource}>
         {(rules) => {
           const active = rules.filter((r) => r.mode !== 'clear');

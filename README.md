@@ -59,6 +59,7 @@ Use **Staff desk** from a staff account. The overview opens the pending queue. E
 - In **Calendar**, the grid counts distinct scheduled overnight dogs. A stay is searchable on both boundary dates. Its last day counts as a departure and does not use a bed that night. The reporting view totals booked dog nights within the selected range. It does not infer occupancy limits, actual billing or payments.
 - The booking list supports overlapping dates, a fully contained range, future arrivals, status and sex. Customer profiles link dogs to booking history. The staff API pages lists by document path and excludes private drafts. Large workbooks still require a separate performance rehearsal before cutover.
 - An administrator can add an advisory flag, block arrivals, block departures, block overnight stays or block all stays touching a specific date. A new flag defaults to review only. Blocking rules are checked during submission and approval. They leave existing approvals unchanged and surface affected stays to staff. Clear a rule to remove its effect. Revisions and an audit event prevent silent overwrites.
+- In **Settings → Opening hours**, a manager can set weekly arrival and pickup windows, mark appointment-only times and closed days, and override a single date. [Opening hours](docs/opening-hours.md) are separate from booking restrictions and do not change submissions, approvals or overnight stays.
 
 ## Offline planning and isolated rehearsal
 
@@ -79,6 +80,8 @@ settings/agreements                acknowledgement policy and active version pin
 settings/calendar                  change counter for date rule conflicts
   restrictions/{localDate}         active or cleared date rule and revision
     audit/{eventId}                server-recorded administrator change
+settings/openingHours/days/{day}   weekday or ISO date, windows and revision
+  audit/{eventId}                  private manager change with actor and time
 importReceipts/{runId}             private ownership and reconciliation receipt
   sources/{bookingId}              private provenance and opaque references
 ```
