@@ -3,7 +3,7 @@ import { token } from './helpers';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 import { assertIsolated } from '../isolated';
 
-test('direct Firestore access stays closed even for owners and staff, while authorized API paths work', async ({
+test('direct Firestore record access stays closed even for owners and staff, while authorized API paths work', async ({
   request,
 }) => {
   assertIsolated();
@@ -35,6 +35,7 @@ test('direct Firestore access stays closed even for owners and staff, while auth
     ['invitation', 'GET'],
     ['admin/dogs', 'GET'],
     ['admin/invitations', 'GET'],
+    ['admin/invitations/watch', 'POST'],
     ['admin/check', 'GET'],
     ['admin/notes', 'GET'],
     ['admin/notes/create', 'POST'],

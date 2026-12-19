@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { signalBookingChange } from './bookingSignals';
 import { agreementForSubmission } from './agreements';
 import { enforceDates } from './restrictions';
 import type { ICustomerContext } from './endpoint';
@@ -145,6 +146,7 @@ export async function saveNewBooking(
         revision: 1,
       });
     tx.create(ref, booking);
+    signalBookingChange(tx, db, actor.uid, booking.status);
     if (retry)
       tx.create(retry.receipt, {
         bookingId: ref.id,
