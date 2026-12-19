@@ -49,6 +49,7 @@ function run(command, args) {
 }
 const which = process.argv[2];
 if (which === 'build') run('next', ['build']);
+else if (which === 'email-retry') run('tsx', ['scripts/retry-email.ts']);
 else if (which === 'test' || which === 'dev' || which === 'mcp') {
   // Let the emulator suite provide its own host variables to the child process.
   delete env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -65,4 +66,4 @@ else if (which === 'test' || which === 'dev' || which === 'mcp') {
         ? 'playwright test mcp.e2e.ts'
         : 'playwright test',
   ]);
-} else throw new Error('Choose build, test, mcp or dev');
+} else throw new Error('Choose build, test, mcp, dev or email-retry');

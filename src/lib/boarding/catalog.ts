@@ -8,6 +8,26 @@ function words(en: string, he: string): IText {
 }
 
 export const catalog = {
+  mailReceived: words('Request received', 'בקשת האירוח התקבלה'),
+  mailPending: words(
+    'Booking request pending review',
+    'בקשת האירוח ממתינה לאישור',
+  ),
+  mailReview: words(
+    'Your request is pending review. You can check its status in your account.',
+    'הבקשה ממתינה לאישור הצוות. אפשר לעקוב אחריה בחשבון שלכם.',
+  ),
+  mailApproved: words('Booking approved', 'ההזמנה אושרה'),
+  mailWelcome: words(
+    'Your stay is confirmed for the dates below. We look forward to seeing you!',
+    'אישרנו את האירוח בתאריכים הבאים. נשמח לראותכם!',
+  ),
+  mailReference: words('Booking reference', 'מספר הזמנה'),
+  mailOpen: words('View booking', 'לצפייה בהזמנה'),
+  mailAccount: words(
+    'Sign in with the account you used to book.',
+    'לצפייה בפרטים יש להיכנס לחשבון שממנו נשלחה הבקשה.',
+  ),
   agreement: words('Boarding agreement', 'הסכם אירוח'),
   version: words('Version', 'גרסה'),
   hebrew: words('Hebrew', 'עברית'),
