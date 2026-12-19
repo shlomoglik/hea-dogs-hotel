@@ -18,8 +18,8 @@ Every workflow applies in Hebrew (RTL) and English (LTR) using synthetic identit
 
 | ID | Evidence | Remaining boundary |
 | --- | --- | --- |
-| A | [Root booking](tests/e2e/booking.e2e.ts) and [registration and draft](tests/e2e/drafts.e2e.ts) in separate sessions, including a return through dog history | No hosted accounts or messages |
-| B | [Rules](tests/e2e/firestore.e2e.ts), [ownership and races](tests/e2e/access.e2e.ts) and [access audit](docs/firestore-access.md) | Hosted rules and IAM unverified |
+| A | [Root booking](tests/e2e/booking.e2e.ts), [registration and draft](tests/e2e/drafts.e2e.ts) and [live review](tests/e2e/realtime.e2e.ts) with two open sessions, focus refresh blocked and missed changes reconciled on reconnect | No hosted accounts or messages |
+| B | [Record rules](tests/e2e/firestore.e2e.ts), [marker permissions](tests/e2e/booking-signals.e2e.ts), [ownership and races](tests/e2e/access.e2e.ts) and [access audit](docs/firestore-access.md) | Hosted rules and IAM unverified |
 | C | [Catalog tests](src/lib/boarding/catalog.test.ts), saved language after reload, preserved drafts and localized errors, Chromium at 390 × 844 and 1360 × 920 | Physical phones and other browser engines unverified |
 | D | [Dates](src/lib/boarding/dates.test.ts), [occupancy and ranges](src/lib/boarding/calendar.test.ts), [restrictions](tests/e2e/restrictions.e2e.ts) and competing approvals | No assumed capacity or mandatory restriction policy |
 | E | [Staff desk](tests/e2e/operations.e2e.ts) covers check-in/out, alerts, directory and history, care revisions, private notes, admin controls, reports and 101-dog pagination | Real volume and operational review pending |
