@@ -12,6 +12,8 @@ Baseline is master at ae20d406909260484c88ae7bc92f44c448864203. The existing Nex
 | Agreements | No version record. | Preserve reference metadata and acknowledgement evidence separately. Pin immutable, approved content by language and version. No assumed approval, translation or retroactive consent. |
 | Migration | No importer. | Current and historic layouts share identity/contact, arrival/departure with time, pet detail and status. They differ in care, notes, agreement and document columns. Preserve historical feeding, frequency, amount, treats and grooming. Resolve open, approved, hotel-declined and owner-cancelled outcomes explicitly. Quarantine ambiguity. |
 
+The [booking field audit](docs/booking-fields.md) compares the verified blank form with app requirements and both migration layouts. It records where collection policy needs owner review.
+
 ## Boundaries
 
 Structural observations were made with read-only, bounded metadata, header, formula and validation checks. Do not persist extracts, links, credentials or personal data in this repository or test artifacts. Grid size is not a count of reservations. A timestamp alone is not proof of identity. No verified mapping from source people to Auth UIDs, approved legal copy, external form automation or document access entitlement is available.
