@@ -7,7 +7,7 @@ async function seedReviewers() {
   if (!password) return;
   if (password.length < 6)
     throw new Error('Use at least six disposable characters for local review');
-  for (const role of ['desk', 'manager']) {
+  for (const role of ['desk', 'manager', 'publisher']) {
     await admin
       .auth()
       .createUser({

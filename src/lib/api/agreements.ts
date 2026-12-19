@@ -1,10 +1,15 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import type {
+  DocumentSnapshot,
+  Firestore,
+  Transaction,
+} from 'firebase-admin/firestore';
 import { BoardingError } from '../boarding/model';
 import type { ILocale } from '../boarding/dates';
 import {
   agreementRef,
+  agreementText,
   type IAcceptance,
   type IAgreementSummary,
   type IOffer,
@@ -13,8 +18,6 @@ import {
   matchesCopy,
 } from '../boarding/agreement';
 
-// Only an independently reviewed release process may supply texts and pins.
-// The app has no API that publishes, approves or rewrites agreement documents.
 const selection = z.strictObject({
   required: z.boolean(),
   active: z.strictObject({
@@ -25,14 +28,11 @@ const selection = z.strictObject({
 const approved = z.strictObject({
   approved: z.literal(true),
   approvedAt: z.iso.datetime(),
-  text: z
-    .string()
-    .max(100000)
-    .refine((value) => !!value.trim()),
+  text: agreementText,
 });
-const config = (db: Firestore) => db.doc('settings/agreements');
-async function policy(tx: Transaction, db: Firestore) {
-  const doc = await tx.get(config(db));
+export const agreementConfig = (db: Firestore) => db.doc('settings/agreements');
+
+export function readPolicy(doc: DocumentSnapshot) {
   const parsed = selection.safeParse(
     doc.exists ? doc.data() : { required: false, active: {} },
   );
@@ -40,19 +40,22 @@ async function policy(tx: Transaction, db: Firestore) {
   return parsed.data;
 }
 
+async function policy(tx: Transaction, db: Firestore) {
+  return readPolicy(await tx.get(agreementConfig(db)));
+}
+
+export function textDigest(text: string) {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
 export async function approvedCopy(
   tx: Transaction,
   db: Firestore,
   { locale, version, digest }: IAcceptance,
 ): Promise<ICopy | null> {
-  const doc = await tx.get(config(db).collection(locale).doc(version));
+  const doc = await tx.get(agreementConfig(db).collection(locale).doc(version));
   const parsed = approved.safeParse(doc.data());
-  if (
-    !parsed.success ||
-    createHash('sha256').update(parsed.data.text, 'utf8').digest('hex') !==
-      digest
-  )
-    return null;
+  if (!parsed.success || textDigest(parsed.data.text) !== digest) return null;
   return { locale, version, digest, text: parsed.data.text };
 }
 

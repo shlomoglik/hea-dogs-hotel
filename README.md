@@ -21,7 +21,7 @@ npm run build
 
 Use `npm run dev:demo` for local development on `http://127.0.0.1:3300/`. Only disposable synthetic accounts belong in this environment. The demo config selects the demo project explicitly. It requires Auth on 127.0.0.1:9099 and Firestore on 127.0.0.1:8180. It never needs the default Firebase project.
 
-For a manual staff review, set the environment variable `HEA_DEMO_PASSWORD` to a disposable local value of at least six characters before starting `npm run dev:demo`. Only that command seeds `desk@example.test` and `manager@example.test` when the variable is set. Register a synthetic customer in a separate browser context. Stop the process to discard emulator state. Never use a real password.
+For a manual staff review, set the environment variable `HEA_DEMO_PASSWORD` to a disposable local value of at least six characters before starting `npm run dev:demo`. That command seeds `desk@example.test` (staff), `manager@example.test` (administrator) and `publisher@example.test` (administrator with additional terms publishing permission) when the variable is set. Register a synthetic customer in a separate browser context. Stop the process to discard emulator state. Never use a real password.
 
 ## Reproduce the browser and access checks
 
@@ -49,7 +49,9 @@ The server verifies an ID token and obtains the UID from it. It checks server-on
 
 ## Agreement review
 
-Only independently approved Hebrew and English versions can be shown. No legal copy is installed by default. The server pins each acknowledgement to the language, version, exact text digest and acceptance time. Customers and authorized staff can reopen that specific version. With a required agreement and no available copy for the selected language, a customer can still save a draft. See [agreement evidence](docs/agreements.md) for approval boundaries and test coverage.
+Customers see only independently approved Hebrew and English versions. No legal copy is installed by default. The server pins each acknowledgement to the language, version, exact text digest and acceptance time. Customers and authorized staff can reopen that specific version. With a required agreement and no available copy for the selected language, a customer can still save a draft. See [agreement evidence](docs/agreements.md) for approval boundaries and test coverage.
+
+In the local demo, open **Staff desk → Settings → Booking terms** to prepare and preview synthetic drafts. Only the designated demo publisher can activate a saved version or change the acknowledgement requirement, using separate confirmations. See the [review walkthrough](docs/agreements.md#review-in-the-local-emulators). Hosted management stays disabled.
 
 ## Staff operations
 
@@ -80,6 +82,8 @@ workspace/{uid}                    profile, contact and revision
     staffNotes/{noteId}            private append-only staff notes
 settings/agreements                acknowledgement policy and active version pins
   {locale}/{version}               immutable approved plain text and approval time
+  drafts/{locale}                  private working text and version in the demo
+  audit/{eventId}                  server-recorded draft, activation or policy change
 settings/calendar                  change counter for date rule conflicts
   restrictions/{localDate}         active or cleared date rule and revision
     audit/{eventId}                server-recorded administrator change

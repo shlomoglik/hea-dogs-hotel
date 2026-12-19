@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import Link from 'next/link';
+import { demoProject } from '@/lib/firebase/target';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import { useUserContext, useLanguage } from '@/lib/context/userContext';
@@ -12,7 +14,11 @@ import {
 } from '@/lib/boarding/agreement';
 import { Detail, Panel, Loaded } from '../common/Boarding';
 
-function Text({ copy }: { copy: ICopy }) {
+export function AgreementText({
+  copy,
+}: {
+  copy: Pick<ICopy, 'text' | 'locale' | 'version'>;
+}) {
   const { t } = useLanguage();
   return (
     <div className='stack small'>
@@ -48,7 +54,7 @@ export function AgreementChoice({
   return (
     <Panel title='agreement'>
       <div className='stack small'>
-        <Text copy={offer.copy} />
+        <AgreementText copy={offer.copy} />
         <label className='dogOption'>
           <input
             type='checkbox'
@@ -72,13 +78,20 @@ function OriginalCopy({ booking }: { booking: IBooking }) {
   const args = new URLSearchParams({ id: booking.id });
   if (booking.ownerId !== user.uid) args.set('ownerId', booking.ownerId);
   const copy = useResource<ICopy>(user, 'agreements/recorded?' + args);
-  return <Loaded resource={copy}>{(data) => <Text copy={data} />}</Loaded>;
+  return (
+    <Loaded resource={copy}>{(data) => <AgreementText copy={data} />}</Loaded>
+  );
 }
 export function RecordedAgreement({ booking }: { booking: IBooking }) {
   const { t, lang } = useLanguage();
   const [open, setOpen] = useState(false);
   const ack = booking.acknowledgement;
-  if (!ack) return null;
+  if (!ack)
+    return booking.status === 'draft' ? null : (
+      <p>
+        <small>{t('noAcknowledgement')}</small>
+      </p>
+    );
   return (
     <Panel title='acknowledged'>
       <div className='stack small'>
@@ -102,7 +115,20 @@ export function AgreementSettings() {
   const { user, t } = useUserContext();
   const summary = useResource<IAgreementSummary>(user, 'admin/agreements');
   return (
-    <Panel title='agreement'>
+    <Panel
+      title='agreement'
+      action={
+        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject && (
+          <Button
+            component={Link}
+            variant='outlined'
+            href='/app/admin/settings/terms'
+          >
+            {t('bookingTerms')}
+          </Button>
+        )
+      }
+    >
       <Loaded resource={summary}>
         {({ required, active }) => (
           <div className='stack small'>

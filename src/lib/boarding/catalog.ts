@@ -50,6 +50,10 @@ export const catalog = {
     'This version has changed. Reload the agreement and review it again.',
     'הגרסה השתנתה. טענו את ההסכם מחדש וקראו אותו שוב.',
   ),
+  versionInUse: words(
+    'That version is already in use for this language. Choose a new version.',
+    'הגרסה הזו כבר בשימוש בשפה זו. בחרו גרסה חדשה.',
+  ),
   agreementUnavailable: words(
     'This recorded version is unavailable.',
     'הגרסה שתועדה אינה זמינה.',
@@ -62,9 +66,79 @@ export const catalog = {
   viewCopy: words('Read acknowledged version', 'קריאת הגרסה שאושרה'),
   hideCopy: words('Hide agreement', 'הסתרת ההסכם'),
   unpublished: words('No approved version', 'אין גרסה מאושרת'),
+  bookingTerms: words('Booking terms', 'תנאי ההזמנה'),
+  demoTerms: words(
+    'Local demo · Use synthetic text only',
+    'הדגמה מקומית · לשימוש בטקסט בדיקה בלבד',
+  ),
+  termsDraft: words('Edit draft', 'עריכת טיוטה'),
+  termsLocale: words('Draft language', 'שפת הטיוטה'),
+  termsText: words('Terms in plain text', 'תוכן התנאים בטקסט פשוט'),
+  draftPrivacy: words(
+    'Customers only see active versions. Saving a draft keeps it private.',
+    'לקוחות רואים רק גרסאות פעילות. שמירת טיוטה אינה חושפת אותה ללקוחות.',
+  ),
+  termsVersionHelp: words(
+    'Use a new version for this language, for example v2.1.',
+    'בחרו גרסה חדשה בשפה זו, למשל v2.1.',
+  ),
+  invalidTermsVersion: words(
+    'Start with a letter or digit. Use up to 80 English letters, digits, dots, hyphens or underscores.',
+    'התחילו באות באנגלית או בספרה. ניתן להזין עד 80 תווים באותיות אנגליות, ספרות, נקודות, מקפים וקווים תחתונים.',
+  ),
+  invalidTermsText: words(
+    'Enter plain text, up to 100,000 characters.',
+    'הזינו טקסט פשוט באורך של עד 100,000 תווים.',
+  ),
+  closeTerms: words('Close', 'סגירה'),
+  previewTerms: words('Preview draft', 'תצוגה מקדימה של הטיוטה'),
+  savedPreview: words('Saved draft', 'טיוטה שמורה'),
+  localPreview: words('Unsaved preview', 'תצוגה לפני שמירה'),
+  currentTerms: words('Active versions', 'גרסאות פעילות'),
+  readTerms: words('Read version', 'קריאת הגרסה'),
+  activateTerms: words('Activate version', 'הפעלת הגרסה'),
+  reviewTerms: words('Review for activation', 'בדיקה לפני הפעלה'),
+  activationHelp: words(
+    'Customers will see this exact text in the selected language. It cannot be edited after activation. The acknowledgement requirement stays the same.',
+    'הלקוחות יראו את הנוסח הזה בשפה שנבחרה. לאחר ההפעלה לא ניתן לערוך אותו. דרישת האישור לא תשתנה.',
+  ),
+  publisherOnly: words(
+    'You can save and preview drafts. Activation and policy changes require publishing permission.',
+    'אפשר לשמור טיוטות ולעיין בהן. הפעלת גרסה ושינוי חובת האישור דורשים הרשאת פרסום.',
+  ),
+  termsPolicy: words('Customer acknowledgement', 'אישור הלקוח'),
+  requireTerms: words('Require acknowledgement', 'הגדרת האישור כחובה'),
+  optionalTerms: words('Make acknowledgement optional', 'ביטול חובת האישור'),
+  policyHelp: words(
+    'This applies to new submissions in both languages. Existing booking records stay unchanged.',
+    'השינוי חל על הגשות חדשות בשתי השפות. התיעוד בהזמנות קיימות יישאר ללא שינוי.',
+  ),
+  missingTerms: words(
+    'When acknowledgement is required, customers without an active version in their language can only save a draft.',
+    'כשיש חובת אישור, לקוחות שאין גרסה פעילה בשפתם יוכלו לשמור טיוטה בלבד.',
+  ),
+  termsHistory: words('Recent changes', 'שינויים אחרונים'),
+  termsHistoryHelp: words(
+    'Last 20 changes · Israel time',
+    'עד 20 שינויים אחרונים · שעון ישראל',
+  ),
+  noTermsHistory: words('No changes recorded yet.', 'עדיין לא תועדו שינויים.'),
+  bothLanguages: words('Both languages', 'שתי השפות'),
+  termsActivated: words('Version activated', 'הגרסה הופעלה'),
+  policyChanged: words('Requirement changed', 'חובת האישור השתנתה'),
+  termsRequired: words('Required', 'חובה'),
+  termsOptional: words('Optional', 'רשות'),
+  discardTerms: words(
+    'Discard local edits and reload',
+    'ביטול העריכות המקומיות וטעינה מחדש',
+  ),
+  noAcknowledgement: words(
+    'No versioned acknowledgement is recorded for this booking.',
+    'לא תועד אישור של גרסה מסוימת בהזמנה זו.',
+  ),
   agreementHelp: words(
-    'Each language requires independent approval. This screen is read-only.',
-    'כל שפה דורשת אישור נפרד. התצוגה כאן לקריאה בלבד.',
+    'Each language requires independent approval.',
+    'כל שפה דורשת אישור נפרד.',
   ),
   dogNights: words('Booked dog nights', 'לילות אירוח לכלבים'),
   snapshot: words(

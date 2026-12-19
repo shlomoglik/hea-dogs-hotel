@@ -31,6 +31,10 @@ Calendar, daily care, home summaries, staff notes and other screens retain their
 
 ## Reproduce without customer data
 
+The [booking terms tests](../tests/e2e/terms.e2e.ts) add two admin API routes to the record checks below. They deny anonymous, customer and staff access, check manager and publisher permissions separately, and verify 30 direct Firestore read/write denials on draft, audit and version documents. The server requires a separate local publisher grant on top of the admin role for both activation and policy changes. See the [agreement contract](agreements.md#authority-and-storage).
+
+### Original record checks
+
 Run `npm run build:demo` followed by `npm run test:emulator` with Chromium installed. See [local setup](../README.md). The suite asserts both loopback hosts and the demo project before generating any accounts. In `tests/e2e/firestore.e2e.ts` unprivileged REST reads, lists and writes go to the emulator with ordinary test ID tokens or no token. The same test then verifies authenticated customer and staff operations through Next. `tests/e2e/access.e2e.ts` covers cross-account writes, ID validation and racing approvals.
 
 ### Record access baseline before adding the watch endpoint

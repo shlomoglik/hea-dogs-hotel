@@ -378,7 +378,7 @@ for (const lang of ['he', 'en'] as const) {
   );
 
   test(
-    'the administrator can only inspect the two independent agreement pins · ' +
+    'the admin summary links to separate booking terms without editing the pins · ' +
       lang,
     async ({ browser }) => {
       await config.update({ active: { he: active.he } });
@@ -400,6 +400,9 @@ for (const lang of ['he', 'en'] as const) {
       await expect(
         panel.locator('input, button, textarea, select'),
       ).toHaveCount(0);
+      await expect(
+        panel.getByRole('link', { name: t('bookingTerms') }),
+      ).toHaveAttribute('href', '/app/admin/settings/terms');
       await center(panel);
       await capture(page, lang + '-mobile-agreement-settings');
       expect(failures).toEqual([]);
