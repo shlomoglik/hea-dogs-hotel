@@ -1,8 +1,10 @@
 # What the booking form collects
 
-[Issue #9](https://github.com/shlomoglik/hea-dogs-hotel/issues/9) · [Synthetic migration #22](https://github.com/shlomoglik/hea-dogs-hotel/pull/22)
+[Field audit #9](https://github.com/shlomoglik/hea-dogs-hotel/issues/9) · [Owner decisions](#decisions-before-changing-behavior) · [Synthetic evidence](#evidence)
 
-The app baseline is [814ce0f](https://github.com/shlomoglik/hea-dogs-hotel/commit/814ce0fbdfb167e2e9615c95b86a40d0b8375468). Migration references and the three added dog fields below refer to the [#22 candidate](https://github.com/shlomoglik/hea-dogs-hotel/commit/10e1221b04e6c9e4a273c7280e9223f37c20e5d7). This audit compares the owner's verified blank current form with the app and the reviewed two-layout mapping. It uses public-safe field categories only. We did not open responses or inspect any workbook rows. A historical column establishes a place to store a value. It does not establish whether the old form required it. Historical form requirements are unverified throughout. Neither the table nor the tests authorize a change in collection policy.
+This sanitized crosswalk compares the verified blank customer form with [master at 2aedd68](https://github.com/shlomoglik/hea-dogs-hotel/commit/2aedd68702604d63805a1ef66086c81dc8cca0fa). It includes the [migration mapping](migration.md) from [#22](https://github.com/shlomoglik/hea-dogs-hotel/pull/22) and the [emulator-only draft flow](mcp-emulator.md) from [#23](https://github.com/shlomoglik/hea-dogs-hotel/pull/23). The form, app and migration columns describe different evidence. A column in the historical layout cannot tell us whether an answer was required.
+
+Only field categories and synthetic checks are used here. Historical form requirements, actual response coverage and import parity remain unverified. No responses, workbook rows or private links are needed for this review. The differences below do not change collection policy.
 
 ## Contact and stay
 
@@ -21,7 +23,7 @@ In the tables, C and H refer to the current and historical layouts. “Absent”
 | Behavior with people and other dogs | Required | P / T notes | **Gap.** The booking has one optional general notes box. No separate behavior prompt or required marker. Both UI and server allow empty notes. Original `notes` text up to 2,000 characters is stored and shown | Retain original text including newlines and spaces. A blank cannot establish that a question was answered, and general notes cannot prove behavior was assessed |
 | Agreement choice | Required checkbox | Q / U indication | The configured locale-specific offer controls the checkbox. Required only when policy says so. If policy is absent, HEA permits submission without acknowledgement. Drafts cannot establish consent. Acknowledgement stores language, version, digest and server time and opens the corresponding text | Private legacy indication only, including blanks. No imported acknowledgement, signature or substitute timestamp |
 
-The request must identify one or more distinct owned dogs. HEA permits multiple selections per stay. Each source row represents a single pet, with no automatic grouping. [Date flags](../src/lib/api/restrictions.ts) are checked on submission and staff approval. Weekly reception hours and appointment-only windows are tracked separately in #8.
+The request must identify one or more distinct owned dogs. HEA permits multiple selections per stay. Each source row represents a single pet, with no automatic grouping. [Date flags](../src/lib/api/restrictions.ts) are checked on submission and staff approval. [Opening hours #8](https://github.com/shlomoglik/hea-dogs-hotel/issues/8) is separate. [PR #27](https://github.com/shlomoglik/hea-dogs-hotel/pull/27) covers manager settings for regular and appointment-only windows, closures and exceptions. It leaves the booking picker, submission and approval behavior unchanged.
 
 ## Dog and care
 
@@ -33,15 +35,15 @@ The request must identify one or more distinct owned dogs. HEA permits multiple 
 | Age | Optional | N / N | **Required** text `dogAge`, trimmed 1–160 | Missing value requires review. No calculated age or birthday |
 | Appearance | Optional | O / O | Optional `dogPhysicalDescription` | Blank stays empty |
 | Food instructions | Absent | — / P | Dog form, optional `feeding` | Original historical text only |
-| Frequency | Absent | — / Q | Separate optional `feedingFrequency` in #22 | Historical text, never derived from food instructions |
-| Amount | Absent | — / R | Separate optional `feedingAmount` in #22 | Historical text, no guessed units |
-| Treats | Absent | — / S | Separate optional `treats` in #22 | Blank is unknown, never a denial or permission |
+| Frequency | Absent | — / Q | Separate optional `feedingFrequency` | Historical text, never derived from food instructions |
+| Amount | Absent | — / R | Separate optional `feedingAmount` | Historical text, no guessed units |
+| Treats | Absent | — / S | Separate optional `treats` | Blank is unknown, never a denial or permission |
 | Grooming instructions | Absent | — / V | Optional `grooming` | Historical text, separate from consent |
 | Grooming indication | Absent | — / W | No customer assent field in HEA | Private legacy indication only. Never authorizes service |
 | Other care | No dedicated field | — / — | Optional `care` on the dog. Separate from booking notes | Defaults to empty. No inferred medication or behavioral history |
 | Medication packing | Instruction | — / — | No equivalent instruction verified. No response to store | No migration field |
 
-Optional dog descriptions and care values accept text up to 2,000 characters each. Missing values read as empty strings. The base before #22 grouped feeding instructions. The #22 candidate adds separate fields to the dog editor, snapshot and detail view. This is a change in representation, without evidence that any real records were lost.
+Optional dog descriptions and care values accept text up to 2,000 characters each. Missing values read as empty strings. [PR #22](https://github.com/shlomoglik/hea-dogs-hotel/pull/22) added separate frequency, amount and treats fields to the dog editor, booking snapshot and detail view. The planner keeps historical values separate and leaves those fields empty for the current layout. No conclusion about real records follows from that mapping.
 
 ## Generated, private and unclassified fields
 
@@ -58,12 +60,18 @@ Optional dog descriptions and care values accept text up to 2,000 characters eac
 
 ## Decisions before changing behavior
 
-1. Confirm the minimum necessary identity information, who may see it, how long it may be retained and whether the booking must require it. Keep the current optional field until decided.
-2. Confirm the required behavior prompt, whether one answer is needed per dog or per stay, and how to distinguish a blank from an explicit answer. Keep free-form notes intact.
-3. Decide whether to permit incomplete dog profiles to match the optional fields, and how managers should resolve blanks. The current planner flags them for review.
-4. Approve the exact medication-packing instruction and localized wording. Confirm same-day handling when approximate times are unknown.
-5. Approve exact agreement versions separately by language, the required-policy setting and treatment of legacy evidence. The observed form uses a checkbox. No drawn signature or legal determination follows from this observation.
+1. **Decide whether HEA needs an ID.** The form requires one and the app accepts a blank. Confirm the minimum information needed, who may see it and how long to retain it.
+2. **Choose whether to ask about behavior per dog or per stay.** The form requires information about interactions with people and other dogs. Confirm the prompt and how to handle blanks. Existing general notes cannot establish an answer.
+3. **Decide how to handle incomplete dog profiles.** The form allows blanks for breed, age and the sex and sterilization selection. The editor and server require them. Confirm whether to accept missing details and how managers should resolve them.
+4. **Clarify same-day stays with unknown times.** Approximate times are optional on the form. HEA needs both times for a same-day stay. Confirm how appointment-only windows should be handled in [#8](https://github.com/shlomoglik/hea-dogs-hotel/issues/8).
+5. **Approve medication instructions in both languages.** The form gives packing guidance. Equivalent wording for HEA is still undecided.
+6. **Confirm the consent policy.** The form requires a checkbox and has no drawn signature field. [#15](https://github.com/shlomoglik/hea-dogs-hotel/issues/15) covers management of terms. Confirm the approved version in each language, when acknowledgement is mandatory and who may activate a version or change that policy. Keep [recorded agreement evidence](agreements.md) distinct from legacy indications. No legal determination or publication is implied.
+
+[WhatsApp research #20](https://github.com/shlomoglik/hea-dogs-hotel/issues/20) describes editable Hebrew and English drafts in both directions. Opening a draft cannot establish that it was sent, change a booking or record consent. Messaging is outside this audit.
 
 ## Evidence
 
-Review the [form](../src/lib/components/InvitationForm/InvitationForm.tsx), [contact fields](../src/lib/components/UserProfileForm/UserProfileForm.tsx), [dog editor](../src/lib/components/Dogs/DogForm/DogForm.tsx), [schemas](../src/lib/boarding/model.ts), [server writes](../src/lib/api/bookings.ts), [reads](../src/lib/api/records.ts) and [mapping](https://github.com/shlomoglik/hea-dogs-hotel/blob/10e1221b04e6c9e4a273c7280e9223f37c20e5d7/scripts/migration/decode.ts). [Synthetic input tests](https://github.com/shlomoglik/hea-dogs-hotel/blob/10e1221b04e6c9e4a273c7280e9223f37c20e5d7/scripts/migration/plan.test.ts) and the [emulator rehearsal](https://github.com/shlomoglik/hea-dogs-hotel/blob/10e1221b04e6c9e4a273c7280e9223f37c20e5d7/tests/e2e/migration.e2e.ts) cover both layouts. The [#22 root workflow](https://github.com/shlomoglik/hea-dogs-hotel/blob/10e1221b04e6c9e4a273c7280e9223f37c20e5d7/tests/e2e/booking.e2e.ts) also carries frequency, amount and treats from the editor into staff review. [Booking round trip](../tests/e2e/intake.e2e.ts) uses disposable local accounts. [Agreement tests](../tests/e2e/agreements.e2e.ts) check missing policy, fresh choice and historical evidence. No hosted behavior or source parity is claimed.
+- Compare the [booking form](../src/lib/components/InvitationForm/InvitationForm.tsx), [contact fields](../src/lib/components/UserProfileForm/UserProfileForm.tsx) and [dog editor](../src/lib/components/Dogs/DogForm/DogForm.tsx) with the [schemas](../src/lib/boarding/model.ts) and [date checks](../src/lib/boarding/dates.ts). Follow [creation](../src/lib/api/customerBookings.ts), [edits and decisions](../src/lib/api/bookings.ts), [snapshot reads](../src/lib/api/records.ts) and the [staff list](../src/pages/api/admin/invitations/index.ts).
+- The [intake tests](../tests/e2e/intake.e2e.ts) seed a synthetic draft through the API. From `/`, a customer signs in, opens the draft, submits and reloads it in Hebrew on mobile and English on desktop. The tests check rejected inputs, optional blanks, leading zeros, mixed-language text, request-specific contact and unchanged dog snapshots after a profile edit.
+- The [root booking tests](../tests/e2e/booking.e2e.ts) carry frequency, amount and treats into staff review. [Agreement tests](../tests/e2e/agreements.e2e.ts) cover absent policy, fresh acknowledgement and historical evidence. The [local assistant tests](../tests/e2e/mcp.e2e.ts) leave submission and consent to the signed-in customer.
+- Compare the [two-layout decoder](../scripts/migration/decode.ts) with [planner tests](../scripts/migration/plan.test.ts) and the [disposable emulator rehearsal](../tests/e2e/migration.e2e.ts). Use the [local checks](../AGENTS.md) with synthetic fixtures only.
