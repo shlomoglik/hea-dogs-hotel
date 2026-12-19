@@ -45,6 +45,8 @@ export default function InvitationForm({
   const acknowledged = matchesCopy(offer.data?.copy, answers[lang]);
   const dogs = useResource<IDog[]>(user, 'dogs');
   const [initial] = useState(booking);
+  // Retries of this form share a key. A new stay gets a fresh one.
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [selected, setSelected] = useState(
     () => initial?.dogs.map((d) => d.id) ?? [],
   );
@@ -83,15 +85,15 @@ export default function InvitationForm({
       const result = initial
         ? await api<{ id: string }>(user, 'invitation/update', 'PATCH', {
             ...parsed.data,
+            locale: lang,
             id: initial.id,
             revision: initial.revision,
           })
-        : await api<{ id: string }>(
-            user,
-            'invitation/create',
-            'POST',
-            parsed.data,
-          );
+        : await api<{ id: string }>(user, 'invitation/create', 'POST', {
+            ...parsed.data,
+            locale: lang,
+            idempotencyKey,
+          });
       await refreshSession();
       if (onSaved) await onSaved();
       else await router.push('/app/invitations/' + result.id);

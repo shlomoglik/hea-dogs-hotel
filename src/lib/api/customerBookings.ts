@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { agreementForSubmission } from './agreements';
 import { enforceDates } from './restrictions';
+import { queueBookingEmail } from './bookingEmail';
 import type { ICustomerContext } from './endpoint';
 import {
   bookingsFor,
@@ -20,7 +21,7 @@ import {
   type IBooking,
   type IRequest,
 } from '../boarding/model';
-import { hotelDay } from '../boarding/dates';
+import { hotelDay, type ILocale } from '../boarding/dates';
 
 export async function listOwnDogs({ db, actor }: ICustomerContext) {
   return (await dogsFor(db, actor.uid).get()).docs.map(readDog);
@@ -49,7 +50,7 @@ export const draftInput = requestSchema
   })
   .extend({ idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,128}$/) });
 type ICommand =
-  | { kind: 'form'; input: IRequest }
+  | { kind: 'form'; input: IRequest; locale?: ILocale; idempotencyKey?: string }
   | { kind: 'draft'; clientId: string; input: z.output<typeof draftInput> };
 
 const digest = (value: unknown) =>
@@ -72,7 +73,14 @@ export async function saveNewBooking(
             .doc(digest([command.clientId, command.input.idempotencyKey])),
           fingerprint: digest(command.input),
         }
-      : null;
+      : command.idempotencyKey
+        ? {
+            receipt: profile
+              .collection('bookingRequests')
+              .doc(digest(command.idempotencyKey)),
+            fingerprint: digest([command.input, command.locale ?? 'he']),
+          }
+        : null;
 
   return db.runTransaction(async (tx) => {
     if (retry) {
@@ -135,6 +143,14 @@ export async function saveNewBooking(
       createdAt: at,
       history: [{ at, status: fields.status }],
     };
+    if (command.kind === 'form')
+      await queueBookingEmail(
+        tx,
+        ref,
+        booking.status,
+        booking.revision,
+        command.locale,
+      );
     // Populate a new profile once. Later requests leave saved contact details alone.
     if (!saved.exists)
       tx.create(profile, {
