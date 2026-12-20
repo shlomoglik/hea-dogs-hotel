@@ -1,3 +1,5 @@
+import { DateTimeField } from '@/lib/components/common/StayField';
+import { calendarDate } from '@/lib/boarding/formDates';
 import { useState } from 'react';
 import Link from 'next/link';
 import { Temporal } from '@js-temporal/polyfill';
@@ -9,7 +11,6 @@ import { statuses } from '@/lib/boarding/model';
 import {
   Heading,
   Panel,
-  Field,
   Status,
   Problem,
   Refresh,
@@ -20,10 +21,12 @@ export default function Reports() {
   const { items, refresh } = useOperations();
   const { t } = useLanguage();
   const today = Temporal.PlainDate.from(hotelDay());
-  const [from, setFrom] = useState(today.with({ day: 1 }).toString());
-  const [through, setThrough] = useState(
+  const [fromText, setFrom] = useState(today.with({ day: 1 }).toString());
+  const [throughText, setThrough] = useState(
     today.with({ day: today.daysInMonth }).toString(),
   );
+  const from = calendarDate(fromText) ?? '';
+  const through = calendarDate(throughText) ?? '';
   const [selected, setSelected] = useState('');
   const valid = from && through && through >= from;
   const range = valid ? items.filter((b) => overlaps(b, from, through)) : [];
@@ -41,19 +44,19 @@ export default function Reports() {
         <Refresh onClick={refresh} />
       </Heading>
       <div className='toolbar'>
-        <Field
+        <DateTimeField
           label='from'
-          type='date'
-          value={from}
-          dir='ltr'
-          onChange={(e) => setFrom(e.target.value)}
+          kind='date'
+          allowPast
+          value={fromText}
+          onChange={setFrom}
         />
-        <Field
+        <DateTimeField
           label='through'
-          type='date'
-          value={through}
-          dir='ltr'
-          onChange={(e) => setThrough(e.target.value)}
+          kind='date'
+          allowPast
+          value={throughText}
+          onChange={setThrough}
         />
       </div>
       {!valid ? (

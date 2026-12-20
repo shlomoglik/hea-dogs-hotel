@@ -18,7 +18,8 @@ import {
   type IHours,
   type IWindow,
 } from '@/lib/boarding/hours';
-import { Field, LanguageButton, Problem, useAction } from '../common/Boarding';
+import { LanguageButton, Problem, useAction } from '../common/Boarding';
+import { DateTimeField } from '../common/StayField';
 import styles from './Hours.module.css';
 
 function Options<K extends IKey>({
@@ -189,32 +190,18 @@ export function HoursEditor({
                           issue?.index === index &&
                           issue.field === field;
                         return (
-                          <Field
+                          <DateTimeField
                             key={field}
-                            label={
-                              field === 'start' ? 'hoursStart' : 'hoursEnd'
-                            }
+                            label={field === 'start' ? 'hoursStart' : 'hoursEnd'}
                             name={field + index}
+                            kind='time'
                             required
-                            dir='ltr'
-                            type='text'
-                            inputMode='numeric'
-                            autoComplete='off'
-                            placeholder='HH:mm'
-                            maxLength={5}
+                            compactTime
+                            disabled={action.busy}
                             value={slot[field]}
-                            aria-invalid={invalid}
-                            aria-describedby={
-                              invalid ? id + '-error' : undefined
-                            }
-                            onChange={(event) =>
-                              update(index, { [field]: event.target.value })
-                            }
-                            onBlur={(event) =>
-                              update(index, {
-                                [field]: time(event.target.value),
-                              })
-                            }
+                            invalid={invalid}
+                            describedBy={invalid ? id + '-error' : undefined}
+                            onChange={(value) => update(index, { [field]: value })}
                           />
                         );
                       })}

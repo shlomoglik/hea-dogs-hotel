@@ -11,7 +11,6 @@ import CircularProgress from '@mui/material/CircularProgress';
 import LanguageIcon from '@mui/icons-material/Language';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import { useLanguage } from '@/lib/context/userContext';
-import { displayDay, languageTag } from '@/lib/boarding/dates';
 import { failure } from '@/lib/boarding/client';
 import type { IKey } from '@/lib/boarding/catalog';
 import type { IErrorCode, IStatus } from '@/lib/boarding/model';
@@ -155,27 +154,14 @@ export function Field({
   wide,
   ...props
 }: ComponentProps<'input'> & { label: IKey; wide?: boolean }) {
-  const { t, lang } = useLanguage();
-  const dateLike = props.type === 'date' || props.type === 'time';
-  const selected = typeof props.value === 'string' ? props.value : '';
+  const { t } = useLanguage();
   return (
     <label className={wide ? 'field wide' : 'field'}>
       <span>
         {t(label)}
         {props.required ? ' *' : ''}
       </span>
-      {dateLike ? (
-        <span className='calendarInput'>
-          <input lang={languageTag(lang)} {...props} />
-          {selected && (
-            <span aria-hidden='true' className='chosenDate'>
-              {props.type === 'date' ? displayDay(selected, lang) : selected}
-            </span>
-          )}
-        </span>
-      ) : (
-        <input {...props} />
-      )}
+      <input {...props} />
     </label>
   );
 }
@@ -188,22 +174,6 @@ export function Notes({
     <label className='field wide'>
       <span>{t(label)}</span>
       <textarea dir='auto' rows={3} maxLength={2000} {...props} />
-    </label>
-  );
-}
-export function SelectField({
-  label,
-  children,
-  ...props
-}: ComponentProps<'select'> & { label: IKey }) {
-  const { t } = useLanguage();
-  return (
-    <label className='field'>
-      <span>
-        {t(label)}
-        {props.required ? ' *' : ''}
-      </span>
-      <select {...props}>{children}</select>
     </label>
   );
 }

@@ -16,44 +16,82 @@ const actions = {
   eHour: 'pickDepartureTime',
 } as const;
 
-export function StayField({
-  label,
-  value,
-  onChange,
-  reference,
-  error,
-}: {
+type IStayField = {
   label: keyof IStay;
   value: string;
   onChange: (value: string) => void;
   reference?: string;
   error?: IKey;
+};
+
+export function DateTimeField({
+  label,
+  kind,
+  title,
+  name = label,
+  value,
+  onChange,
+  reference,
+  error,
+  required,
+  allowPast = false,
+  disabled,
+  compactTime = false,
+  invalid,
+  describedBy,
+}: {
+  label: IKey;
+  kind: 'date' | 'time';
+  title?: IKey;
+  name?: string;
+  value: string;
+  onChange: (value: string) => void;
+  reference?: string;
+  error?: IKey;
+  required?: boolean;
+  allowPast?: boolean;
+  disabled?: boolean;
+  compactTime?: boolean;
+  invalid?: boolean;
+  describedBy?: string;
 }) {
   const { lang, t } = useLanguage();
   const id = useId();
   const errorId = error ? id + '-error' : undefined;
-  const day = label === 'startDate' || label === 'endDate';
-  const canonical = day ? calendarDate(value) : clockTime(value);
+  const day = kind === 'date';
+  const normalized = compactTime
+    ? value.replace(/^(\d{2})(\d{2})$/, '$1:$2')
+    : value;
+  const canonical = day
+    ? calendarDate(value)
+    : compactTime && !/^\d{2}:\d{2}$/.test(normalized)
+      ? null
+      : clockTime(normalized);
   const [open, setOpen] = useState(false);
-  const title = t(actions[label]);
+  const pickerTitle =
+    t(title ?? (day ? 'pickDate' : 'pickTime')) +
+    (title ? '' : ' · ' + t(label));
   return (
     <div className='field stayField'>
       <label htmlFor={id}>
         {t(label)}
-        {day ? ' *' : ''}
+        {required ? ' *' : ''}
       </label>
       <div className='stayEditor'>
         <input
           id={id}
-          name={label}
+          name={name}
           dir='ltr'
           autoComplete='off'
           type='text'
           value={value}
-          required={day}
-          aria-invalid={!!errorId || (!!value && !canonical)}
+          required={required}
+          disabled={disabled}
+          inputMode={compactTime ? 'numeric' : undefined}
+          maxLength={compactTime ? 5 : undefined}
+          aria-invalid={!!errorId || !!invalid || (!!value && !canonical)}
           aria-describedby={
-            errorId ? errorId + ' ' + id + '-format' : id + '-format'
+            describedBy ?? [errorId, id + '-format'].filter(Boolean).join(' ')
           }
           aria-keyshortcuts='Alt+ArrowDown'
           placeholder={t(day ? 'dayPlaceholder' : 'timePlaceholder')}
@@ -64,17 +102,21 @@ export function StayField({
             }
           }}
           onChange={(e) => onChange(e.target.value)}
+          onBlur={compactTime ? () => onChange(normalized) : undefined}
         />
         {canonical && (
           <span className='formattedStay' aria-hidden='true'>
-            <bdi>{day ? displayDay(canonical, lang, true) : canonical}</bdi>
+            <bdi>
+              {day ? displayDay(canonical, lang, !allowPast) : canonical}
+            </bdi>
           </span>
         )}
         <IconButton
           type='button'
           aria-haspopup='dialog'
           aria-expanded={open}
-          aria-label={title}
+          aria-label={pickerTitle}
+          disabled={disabled}
           onClick={() => setOpen(true)}
         >
           {day ? <CalendarMonthRounded /> : <ScheduleRounded />}
@@ -91,7 +133,8 @@ export function StayField({
       {open && (
         <StayPicker
           day={day}
-          title={title}
+          title={pickerTitle}
+          allowPast={allowPast}
           value={canonical}
           reference={reference}
           cancel={() => setOpen(false)}
@@ -102,5 +145,17 @@ export function StayField({
         />
       )}
     </div>
+  );
+}
+
+export function StayField(props: IStayField) {
+  const day = props.label === 'startDate' || props.label === 'endDate';
+  return (
+    <DateTimeField
+      {...props}
+      kind={day ? 'date' : 'time'}
+      title={actions[props.label]}
+      required={day}
+    />
   );
 }

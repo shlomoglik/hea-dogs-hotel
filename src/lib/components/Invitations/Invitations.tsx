@@ -1,3 +1,4 @@
+import { ChoiceField } from '../common/ChoiceField';
 import { useState } from 'react';
 import Link from 'next/link';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
@@ -12,7 +13,6 @@ import {
   Loaded,
   PrimaryLink,
   Refresh,
-  SelectField,
   Status,
 } from '../common/Boarding';
 
@@ -68,22 +68,14 @@ export function StatusFilter({
   value: string;
   set: (value: string) => void;
 }) {
-  const { t } = useLanguage();
   return (
-    <SelectField
+    <ChoiceField
       label='status'
+      empty='all'
       value={value}
-      onChange={(e) => set(e.target.value)}
-    >
-      <option value=''>{t('all')}</option>
-      {statuses
-        .filter((s) => !staff || s !== 'draft')
-        .map((s) => (
-          <option value={s} key={s}>
-            {t(s)}
-          </option>
-        ))}
-    </SelectField>
+      onChange={set}
+      options={statuses.filter((s) => !staff || s !== 'draft')}
+    />
   );
 }
 export default function Invitations() {
