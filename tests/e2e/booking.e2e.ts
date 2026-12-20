@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { capture, labels, login, open } from './helpers';
+import { capture, labels, login, open, selectMixedBreed } from './helpers';
 import { inspectEmail, verifiedGuest } from './emailPreview';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 
@@ -26,7 +26,7 @@ for (const lang of ['he', 'en'] as const)
           .getByRole('link', { name: t('addDog'), exact: true })
           .click();
         await page.getByLabel(t('dogName')).fill(name);
-        await page.getByLabel(t('dogBread')).fill('Mixed');
+        await selectMixedBreed(page, lang);
         await page.getByLabel(t('dogAge')).fill('4');
         await page.getByRole('combobox', { name: t('dogGender') }).click();
         await page

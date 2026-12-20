@@ -1,67 +1,126 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
+import PetsOutlined from '@mui/icons-material/PetsOutlined';
 import { searchBreedCatalog } from '@/lib/boarding/breedCatalog';
-import {
-  breedCatalogPlaceholderPath,
-  breedCatalogSeed,
-} from '@/lib/boarding/breedCatalogSeed';
+import { offlineBreedCatalog } from '@/lib/boarding/breedCatalogOffline';
+import { manifest, thumbnailAssets } from '@/lib/boarding/breedThumbnailAssets';
+import { breedCatalogPlaceholderPath } from '@/lib/boarding/breedCatalogSeed';
+import { dogSchema } from '@/lib/boarding/model';
 import { useLanguage } from '@/lib/context/userContext';
-import { Field } from '../../common/Boarding';
+import styles from './BreedField.module.css';
 
-const labels = {
-  en: {
-    browse: 'Choose a breed from the catalog',
-    search: 'Search breeds',
-    empty: 'No matching breeds.',
-    manual: 'Enter breed manually',
-  },
-  he: {
-    browse: 'בחירת גזע מהקטלוג',
-    search: 'חיפוש גזע',
-    empty: 'לא נמצאו גזעים תואמים.',
-    manual: 'הזנת גזע ידנית',
-  },
-};
+const photoRows = manifest.rows.filter(({ kind }) => kind === 'local-image');
+const photos = new Map(photoRows.map((row) => [row.id, row]));
+
+function BreedPhoto({ id }: { id: string }) {
+  const { t } = useLanguage();
+  const [failed, setFailed] = useState(false);
+  const photo = photos.get(id);
+  const source = photo?.source;
+  const path = thumbnailAssets[id];
+  if (failed || !source || !path)
+    return (
+      <img src={breedCatalogPlaceholderPath} alt='' width={44} height={44} />
+    );
+
+  const license = source.licenseUrl
+    .replace('https://creativecommons.org/licenses/', 'CC ')
+    .replace('https://creativecommons.org/publicdomain/zero/', 'CC0 /')
+    .replace(/\/$/, '')
+    .replace('/', ' ')
+    .toUpperCase();
+  return (
+    <figure className={styles.photo}>
+      <img
+        src={path}
+        alt=''
+        loading='lazy'
+        width={44}
+        height={44}
+        onError={() => setFailed(true)}
+      />
+      <figcaption>
+        <bdi>{source.author}</bdi>
+        {' · '}
+        <a href={source.sourceUrl} target='_blank' rel='noreferrer'>
+          {t('breedPhotoSource')}
+        </a>
+        {' · '}
+        <a href={source.licenseUrl} target='_blank' rel='noreferrer'>
+          {license}
+        </a>
+        <br />
+        {t('breedPhotoChanges')}
+      </figcaption>
+    </figure>
+  );
+}
 
 export default function BreedField({ initial = '' }: { initial?: string }) {
   const { t, lang } = useLanguage();
-  const copy = labels[lang];
+  const labelId = useId();
+  const valueId = useId();
   const titleId = useId();
-  const manualInput = useRef<HTMLInputElement>(null);
-  const returnToInput = useRef(false);
+  const errorId = useId();
   const [value, setValue] = useState(initial);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const matches = open ? searchBreedCatalog(breedCatalogSeed, query, lang) : [];
+  const [manual, setManual] = useState(false);
+  const [manualValue, setManualValue] = useState('');
+  const [invalid, setInvalid] = useState(false);
 
+  function show() {
+    setQuery('');
+    setManual(false);
+    setManualValue('');
+    setInvalid(false);
+    setOpen(true);
+  }
+
+  function select(breed: string) {
+    setValue(breed);
+    setOpen(false);
+  }
+
+  function selectManual() {
+    const parsed = dogSchema.shape.dogBread.safeParse(manualValue);
+    if (!parsed.success || !/\p{Letter}/u.test(parsed.data)) {
+      setInvalid(true);
+      return;
+    }
+    select(parsed.data);
+  }
+
+  const matches =
+    open && !manual ? searchBreedCatalog(offlineBreedCatalog, query, lang) : [];
   return (
-    <div className='stack small'>
-      <Field
-        ref={manualInput}
-        required
-        name='dogBread'
-        label='dogBread'
-        dir='auto'
-        maxLength={160}
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
-      />
-      <Button
+    <div className='field'>
+      <span id={labelId}>{t('dogBread')}</span>
+      <input type='hidden' name='dogBread' value={value} />
+      <button
+        className={styles.trigger}
         type='button'
-        variant='outlined'
+        aria-labelledby={labelId + ' ' + valueId}
         aria-haspopup='dialog'
-        onClick={() => {
-          setQuery('');
-          setOpen(true);
+        aria-expanded={open}
+        onClick={show}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            show();
+          }
         }}
       >
-        {copy.browse}
-      </Button>
+        <PetsOutlined fontSize='small' />
+        <bdi id={valueId}>{value || t('select')}</bdi>
+        <ExpandMoreRounded fontSize='small' />
+      </button>
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
@@ -69,68 +128,81 @@ export default function BreedField({ initial = '' }: { initial?: string }) {
         maxWidth='xs'
         dir={lang === 'he' ? 'rtl' : 'ltr'}
         aria-labelledby={titleId}
-        slotProps={{
-          transition: {
-            onExited: () => {
-              if (returnToInput.current) {
-                returnToInput.current = false;
-                manualInput.current?.focus();
-              }
-            },
-          },
-        }}
       >
-        <DialogTitle id={titleId}>{copy.browse}</DialogTitle>
-        <DialogContent dividers>
-          <label className='field'>
-            <span>{copy.search}</span>
-            <input
-              autoFocus
-              dir='auto'
-              maxLength={160}
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
-          {matches.length === 0 ? (
-            <p role='status'>{copy.empty}</p>
+        <DialogTitle id={titleId}>{t('chooseBreed')}</DialogTitle>
+        <DialogContent dividers className={styles.content}>
+          {manual ? (
+            <label className='field'>
+              <span>{t('manualBreedName')}</span>
+              <input
+                autoFocus
+                dir='auto'
+                maxLength={160}
+                value={manualValue}
+                aria-invalid={invalid || undefined}
+                aria-describedby={invalid ? errorId : undefined}
+                onChange={(event) => {
+                  setManualValue(event.target.value);
+                  setInvalid(false);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    selectManual();
+                  }
+                }}
+              />
+              {invalid && (
+                <span role='alert' id={errorId}>
+                  {t('invalidBreedName')}
+                </span>
+              )}
+            </label>
           ) : (
-            <Box component='ul' sx={{ listStyle: 'none', p: 0, m: 0, mt: 1 }}>
-              {matches.map(({ id, names }) => (
-                <li key={id}>
-                  <Button
-                    type='button'
-                    fullWidth
-                    sx={{ justifyContent: 'start', textAlign: 'start' }}
-                    onClick={() => {
-                      setValue(names[lang].label);
-                      setOpen(false);
-                    }}
-                  >
-                    <Box
-                      component='img'
-                      src={breedCatalogPlaceholderPath}
-                      alt=''
-                      width={28}
-                      height={28}
-                    />
-                    <span>{names[lang].label}</span>
-                  </Button>
-                </li>
-              ))}
-            </Box>
+            <>
+              <label className='field'>
+                <span>{t('searchBreeds')}</span>
+                <input
+                  autoFocus
+                  dir='auto'
+                  maxLength={160}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.preventDefault();
+                  }}
+                />
+              </label>
+              {matches.length === 0 ? (
+                <p role='status'>{t('noResults')}</p>
+              ) : (
+                <Box component='ul' className={styles.results}>
+                  {matches.map(({ id, names }) => (
+                    <li key={id}>
+                      <Button
+                        type='button'
+                        onClick={() => select(names[lang].label)}
+                      >
+                        {names[lang].label}
+                      </Button>
+                      <BreedPhoto id={id} />
+                    </li>
+                  ))}
+                </Box>
+              )}
+            </>
           )}
         </DialogContent>
         <DialogActions sx={{ flexWrap: 'wrap' }}>
-          <Button
-            type='button'
-            onClick={() => {
-              returnToInput.current = true;
-              setOpen(false);
-            }}
-          >
-            {copy.manual}
-          </Button>
+          {manual ? (
+            <Button type='button' onClick={selectManual}>
+              {t('useBreedName')}
+            </Button>
+          ) : (
+            <Button type='button' onClick={() => setManual(true)}>
+              {t('manualBreed')}
+            </Button>
+          )}
           <Button type='button' onClick={() => setOpen(false)}>
             {t('cancel')}
           </Button>

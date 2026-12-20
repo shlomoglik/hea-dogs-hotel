@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
-import { capture, labels, open } from './helpers';
+import { capture, labels, open, selectMixedBreed } from './helpers';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 
 for (const lang of ['he', 'en'] as const) {
@@ -41,7 +41,7 @@ for (const lang of ['he', 'en'] as const) {
           .click();
         const dialog = page.getByRole('dialog');
         await dialog.getByLabel(t('dogName')).fill(name);
-        await dialog.getByLabel(t('dogBread')).fill('Mixed');
+        await selectMixedBreed(page, lang);
         await dialog.getByLabel(t('dogAge')).fill('5');
         const choice = dialog.getByRole('combobox', { name: t('dogGender') });
         await choice.press('Enter');

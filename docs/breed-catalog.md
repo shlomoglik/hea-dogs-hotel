@@ -49,3 +49,7 @@ On **Add dog** or **Edit dog**, use **Choose a breed from the catalog**. Search 
 The existing `dogBread` string remains the value sent to the server. Updates preserve the stored spelling and spacing when the validated breed is unchanged. Existing required-field and length validation still applies. The booking-embedded editor keeps its prior text field. A persistent breed ID requires a separate schema decision. The refresh procedure is a plan for a future loader.
 
 The [browser tests](../tests/e2e/breed-picker.e2e.ts) use synthetic accounts from the root sign-in screen in Hebrew mobile and English desktop. They check catalog selection, the local icon, language changes, manual entry and saved text after reload, including a legacy value.
+
+## Customer breed field
+
+The shared dog form uses the full offline catalog in profile creation, editing and the add-dog booking dialog. Search is local and transient. A catalog choice or explicit manual confirmation sets the field. Closing the dialog keeps the previous value. Manual entry validates the trimmed name before applying it. The dog API still stores a breed string, preserving existing legacy values on unrelated edits. Stable ID persistence, manual-origin recording and a private review queue remain separate #10 work.
