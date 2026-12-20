@@ -103,6 +103,8 @@ export function transitions(status: IStatus, role: IRole): IStatus[] {
 export const errorCodes = [
   'invalid',
   'restricted',
+  'arrivalOutsideHours',
+  'pickupOutsideHours',
   'agreementChanged',
   'agreementRequired',
   'agreementUnavailable',

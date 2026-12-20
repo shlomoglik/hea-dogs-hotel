@@ -205,6 +205,14 @@ export const catalog = {
     'Review flags leave requests open. Blocks apply to new submissions and approvals. Existing bookings stay unchanged.',
     'סימון לבדיקה מאפשר להגיש בקשה. חסימה חלה על בקשות ואישורים חדשים. הזמנות קיימות אינן משתנות.',
   ),
+  arrivalOutsideHours: words(
+    'Arrival is outside reception hours. Review the arrival date or time before trying again.',
+    'מועד ההגעה מחוץ לשעות הקבלה. יש לבדוק את תאריך ההגעה או את השעה ולנסות שוב.',
+  ),
+  pickupOutsideHours: words(
+    'Pickup is outside reception hours. Review the pickup date or time before trying again.',
+    'מועד האיסוף מחוץ לשעות הקבלה. יש לבדוק את תאריך האיסוף או את השעה ולנסות שוב.',
+  ),
   restricted: words(
     'These dates are restricted. Review the dates or save a draft.',
     'התאריכים מוגבלים. בדקו את התאריכים או שמרו טיוטה.',

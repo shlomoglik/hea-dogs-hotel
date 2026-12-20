@@ -2,6 +2,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { agreementForSubmission } from './agreements';
 import { acceptance, language } from '../boarding/agreement';
 import { enforceDates } from './restrictions';
+import { enforceHandoffHours } from './hours';
 import { z } from 'zod';
 import { endpoint } from './endpoint';
 import { signalBookingChange } from './bookingSignals';
@@ -60,6 +61,7 @@ export const editBooking = endpoint(
         acknowledgement,
       );
       const dogs = await ownedDogs(tx, db, actor.uid, dogIds);
+      if (fields.status !== 'draft') await enforceHandoffHours(tx, db, fields);
       const history =
         old.status === fields.status
           ? old.history
@@ -116,7 +118,9 @@ export function changeStatus(asStaff: boolean) {
           )
         )
           throw new BoardingError('invalidState', 409);
-        if (status === 'confirmed' || status === 'send_for_confirmation') {
+        const checkHandoff =
+          status === 'confirmed' || status === 'send_for_confirmation';
+        if (checkHandoff) {
           validateStay(old, status === 'confirmed' ? undefined : hotelDay());
           const ids = old.dogs.map((d) => d.dogId || d.id);
           if (
@@ -132,6 +136,7 @@ export function changeStatus(asStaff: boolean) {
         const proof = asStaff
           ? undefined
           : await agreementForSubmission(tx, db, false, acknowledgement);
+        if (checkHandoff) await enforceHandoffHours(tx, db, old);
         await email?.queue(tx);
         const at = new Date().toISOString();
         tx.update(ref, {
