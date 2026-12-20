@@ -91,3 +91,12 @@ export async function capture(page: Page, name: string, viewportOnly = false) {
     animations: 'disabled',
   });
 }
+
+export async function selectMixedBreed(page: Page, lang: ILocale) {
+  const t = labels(lang);
+  await page.getByRole('button', { name: t('dogBread') + ' ' + t('select'), exact: true }).click();
+  await page
+    .getByRole('dialog', { name: t('chooseBreed') })
+    .getByRole('button', { name: lang === 'he' ? 'מעורב' : 'Mixed breed', exact: true })
+    .click();
+}

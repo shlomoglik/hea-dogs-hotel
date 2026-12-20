@@ -5,27 +5,6 @@ import { capture, labels, login, open } from './helpers';
 
 assertIsolated();
 
-const words = {
-  en: {
-    browse: 'Choose a breed from the catalog',
-    search: 'Search breeds',
-    manual: 'Enter breed manually',
-    empty: 'No matching breeds.',
-    picked: 'French Bulldog',
-    mixed: 'Mixed breed',
-    unknown: 'Unknown breed',
-  },
-  he: {
-    browse: 'בחירת גזע מהקטלוג',
-    search: 'חיפוש גזע',
-    manual: 'הזנת גזע ידנית',
-    empty: 'לא נמצאו גזעים תואמים.',
-    picked: 'בולדוג צרפתי',
-    mixed: 'מעורב',
-    unknown: 'גזע לא ידוע',
-  },
-};
-
 for (const lang of ['he', 'en'] as const) {
   const mobile = lang === 'he';
   const variant = mobile ? 'he-mobile' : 'en-desktop';
@@ -34,7 +13,9 @@ for (const lang of ['he', 'en'] as const) {
     async ({ browser }) => {
       const uid = 'demo-breed-picker-' + variant;
       const t = labels(lang);
-      const copy = words[lang];
+      const mixed = lang === 'he' ? 'מעורב' : 'Mixed breed';
+      const unknown = lang === 'he' ? 'גזע לא ידוע' : 'Unknown breed';
+      const breedName = lang === 'he' ? 'ספניאל שדה' : 'Field Spaniel';
       const other = lang === 'he' ? 'en' : 'he';
       const translated = labels(other);
       const { page, context, failures } = await open(browser, lang, mobile);
@@ -60,27 +41,51 @@ for (const lang of ['he', 'en'] as const) {
       await page
         .getByRole('option', { name: t('Female'), exact: true })
         .click();
-      const browse = page.getByRole('button', { name: copy.browse });
-      const dialog = page.getByRole('dialog', { name: copy.browse });
-      const search = dialog.getByRole('textbox', { name: copy.search });
+      const browse = page.getByRole('button', {
+        name: new RegExp('^' + t('dogBread') + ' '),
+      });
+      const before = await browse.boundingBox();
+      const dialog = page.getByRole('dialog', { name: t('chooseBreed') });
+      const search = dialog.getByRole('textbox', { name: t('searchBreeds') });
       const breed = page.locator('input[name=dogBread]');
       if (mobile) await browse.tap();
       else await browse.press('Enter');
       await expect(dialog).toHaveCSS('direction', mobile ? 'rtl' : 'ltr');
       await expect(search).toBeFocused();
       await expect(
-        dialog.getByRole('button', { name: copy.mixed, exact: true }),
+        dialog.getByRole('button', { name: mixed, exact: true }),
       ).toBeVisible();
       await expect(
-        dialog.getByRole('button', { name: copy.unknown, exact: true }),
+        dialog.getByRole('button', { name: unknown, exact: true }),
       ).toBeVisible();
-      await search.fill(mobile ? 'Frenchie' : 'פרנצ׳י');
+      const external: string[] = [];
+      page.on('request', (request) => {
+        if (
+          /commons\.wikimedia|upload\.wikimedia|creativecommons/.test(
+            request.url(),
+          )
+        )
+          external.push(request.url());
+      });
+      await search.fill(mobile ? 'Field Spaniel' : 'ספניאל שדה');
       const picked = dialog.getByRole('button', {
-        name: copy.picked,
+        name: breedName,
         exact: true,
       });
-      const icon = picked.locator('img');
-      await expect(icon).toHaveAttribute('src', '/hea.svg');
+      const match = dialog.locator('li').filter({
+        has: page.getByRole('button', { name: breedName, exact: true }),
+      });
+      const icon = match.locator('img');
+      const imageUrl = new URL((await icon.getAttribute('src'))!, page.url());
+      expect(imageUrl.origin).toBe(new URL(page.url()).origin);
+      expect(imageUrl.pathname).toMatch(
+        /^\/_next\/static\/media\/breed-wd-q29177\./,
+      );
+      await expect(
+        match.getByRole('link', { name: t('breedPhotoSource') }),
+      ).toHaveAttribute('href', /^https:\/\/commons\.wikimedia\.org\//);
+      await expect(match.getByRole('link', { name: /^CC BY/ })).toBeVisible();
+      await expect(dialog.getByRole('textbox')).toHaveCount(1);
       await expect
         .poll(() =>
           icon.evaluate((image: HTMLImageElement) => image.naturalWidth),
@@ -94,12 +99,21 @@ for (const lang of ['he', 'en'] as const) {
         await picked.press('Enter');
       }
       await expect(dialog).toBeHidden();
-      await expect(breed).toHaveValue(copy.picked);
+      await expect(breed).toHaveValue(breedName);
+      await expect(browse).toBeFocused();
+      expect(await browse.boundingBox()).toEqual(before);
+      expect(external).toEqual([]);
+      await expect(
+        page.getByRole('textbox', { name: t('dogBread') }),
+      ).toHaveCount(0);
 
       await page.getByRole('button', { name: t('language') }).click();
-      await expect(page.getByLabel(translated('dogBread'))).toHaveValue(
-        copy.picked,
-      );
+      await expect(
+        page.getByRole('button', {
+          name: translated('dogBread') + ' ' + breedName,
+        }),
+      ).toBeVisible();
+      await expect(breed).toHaveValue(breedName);
       await expect(page.getByLabel(translated('dogName'))).toHaveValue(
         'Demo Fern',
       );
@@ -117,27 +131,41 @@ for (const lang of ['he', 'en'] as const) {
       await expect(fern).toBeVisible();
       await page.reload();
       await fern.click();
-      await expect(breed).toHaveValue(copy.picked);
+      await expect(breed).toHaveValue(breedName);
       await browse.click();
-      await dialog
-        .getByRole('button', { name: copy.unknown, exact: true })
-        .click();
+      await dialog.getByRole('button', { name: unknown, exact: true }).click();
       await expect(dialog).toBeHidden();
-      await expect(breed).toHaveValue(copy.unknown);
+      await expect(breed).toHaveValue(unknown);
       await browse.click();
-      await dialog
-        .getByRole('button', { name: copy.mixed, exact: true })
-        .click();
+      await dialog.getByRole('button', { name: mixed, exact: true }).click();
       await expect(dialog).toBeHidden();
-      await expect(breed).toHaveValue(copy.mixed);
+      await expect(breed).toHaveValue(mixed);
       await browse.click();
       await search.fill('Demo unlisted type 0042');
-      await expect(dialog.getByRole('status')).toHaveText(copy.empty);
-      await dialog.getByRole('button', { name: copy.manual }).click();
-      await expect(breed).toBeFocused();
-      await expect(breed).toHaveValue(copy.mixed);
+      await expect(dialog.getByRole('status')).toHaveText(t('noResults'));
+      await search.press('Enter');
+      await expect(breed).toHaveValue(mixed);
+      await dialog.getByRole('button', { name: t('manualBreed') }).click();
+      const entry = dialog.getByRole('textbox', { name: t('manualBreedName') });
+      await expect(entry).toBeFocused();
+      await expect(entry).toHaveValue('');
+      const useName = dialog.getByRole('button', { name: t('useBreedName') });
+      await useName.click();
+      await expect(entry).toHaveAttribute('aria-invalid', 'true');
+      await entry.fill('   0042   ');
+      await useName.click();
+      await expect(entry).toHaveAttribute('aria-invalid', 'true');
       const custom = 'Demo custom type · דגם';
-      await breed.fill(custom);
+      await entry.fill(custom);
+      await dialog.getByRole('button', { name: t('cancel') }).click();
+      await expect(breed).toHaveValue(mixed);
+      await browse.click();
+      await dialog.getByRole('button', { name: t('manualBreed') }).click();
+      await expect(entry).toHaveValue('');
+      await entry.fill(custom);
+      await useName.click();
+      await expect(dialog).toBeHidden();
+      await expect(breed).toHaveValue(custom);
       const save = page.getByRole('button', { name: t('save'), exact: true });
       await save.click();
       await expect(fern).toBeVisible();

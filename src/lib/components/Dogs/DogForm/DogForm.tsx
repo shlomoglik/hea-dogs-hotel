@@ -17,12 +17,10 @@ export default function DogForm({
   dog,
   onSaved,
   onCancel,
-  browseBreeds = false,
 }: {
   dog?: IDog;
   onSaved: (id: string) => Promise<void>;
   onCancel?: () => void;
-  browseBreeds?: boolean;
 }) {
   const { t, user, notify } = useUserContext();
   const action = useAction();
@@ -76,18 +74,7 @@ export default function DogForm({
             maxLength={160}
             defaultValue={initial?.dogName}
           />
-          {browseBreeds ? (
-            <BreedField initial={initial?.dogBread} />
-          ) : (
-            <Field
-              required
-              name='dogBread'
-              label='dogBread'
-              dir='auto'
-              maxLength={160}
-              defaultValue={initial?.dogBread}
-            />
-          )}
+          <BreedField initial={initial?.dogBread} />
           <Field
             required
             name='dogAge'
