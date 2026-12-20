@@ -5,7 +5,6 @@ import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
-import TextField from '@mui/material/TextField';
 import { searchBreedCatalog } from '@/lib/boarding/breedCatalog';
 import {
   breedCatalogPlaceholderPath,
@@ -83,14 +82,16 @@ export default function BreedField({ initial = '' }: { initial?: string }) {
       >
         <DialogTitle id={titleId}>{copy.browse}</DialogTitle>
         <DialogContent dividers>
-          <TextField
-            autoFocus
-            fullWidth
-            label={copy.search}
-            value={query}
-            slotProps={{ htmlInput: { dir: 'auto', maxLength: 160 } }}
-            onChange={(event) => setQuery(event.target.value)}
-          />
+          <label className='field'>
+            <span>{copy.search}</span>
+            <input
+              autoFocus
+              dir='auto'
+              maxLength={160}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
           {matches.length === 0 ? (
             <p role='status'>{copy.empty}</p>
           ) : (
