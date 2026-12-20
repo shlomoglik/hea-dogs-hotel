@@ -72,7 +72,9 @@ for (const lang of ['he', 'en'] as const) {
         name: breedName,
         exact: true,
       });
-      const match = dialog.locator('li').filter({ has: picked });
+      const match = dialog.locator('li').filter({
+        has: page.getByRole('button', { name: breedName, exact: true }),
+      });
       const icon = match.locator('img');
       await expect(icon).toHaveAttribute(
         'src',

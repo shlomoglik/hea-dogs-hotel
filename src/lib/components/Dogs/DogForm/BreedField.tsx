@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import Image from 'next/image';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -26,7 +27,13 @@ function BreedPhoto({ id }: { id: string }) {
   const path = thumbnailAssets[id];
   if (failed || !source || !path)
     return (
-      <img src={breedCatalogPlaceholderPath} alt='' width={44} height={44} />
+      <Image
+        unoptimized
+        src={breedCatalogPlaceholderPath}
+        alt=''
+        width={44}
+        height={44}
+      />
     );
 
   const license = source.licenseUrl
@@ -37,7 +44,8 @@ function BreedPhoto({ id }: { id: string }) {
     .toUpperCase();
   return (
     <figure className={styles.photo}>
-      <img
+      <Image
+        unoptimized
         src={path}
         alt=''
         loading='lazy'

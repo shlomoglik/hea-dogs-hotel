@@ -44,12 +44,10 @@ Metadata licensing does not authorize reuse of a linked photograph. The [foundat
 
 ## Customer breed selection
 
-On **Add dog** or **Edit dog**, use **Choose a breed from the catalog**. Search in Hebrew or English in either interface. Use Tab and Enter or tap a result to place its localized name in the breed field. The list includes mixed and unknown. Escape cancels, and **Enter breed manually** returns focus to the original field without discarding its text. Switching interface languages keeps the current unsaved breed text.
+The shared Breed field opens the same dialog from **Add dog**, **Edit dog** and the add-dog dialog inside a booking. Search the 306-entry offline catalog in either language. Use Tab and Enter or tap to select a result. Mixed and Unknown remain available. The [verified local thumbnails](breed-thumbnails.md) display their credits alongside the images. The HEA mark fills the remaining cases.
 
-The existing `dogBread` string remains the value sent to the server. Updates preserve the stored spelling and spacing when the validated breed is unchanged. Existing required-field and length validation still applies. The booking-embedded editor keeps its prior text field. A persistent breed ID requires a separate schema decision. The refresh procedure is a plan for a future loader.
+Search text is transient. **Not found? Enter manually** opens a separate input inside the dialog. Confirm a valid trimmed name to change the value. Escape or Cancel keeps the previous value, and switching interface language preserves the current selection and other form details.
 
-The [browser tests](../tests/e2e/breed-picker.e2e.ts) use synthetic accounts from the root sign-in screen in Hebrew mobile and English desktop. They check catalog selection, the local icon, language changes, manual entry and saved text after reload, including a legacy value.
+The API still stores the `dogBread` string, including legacy spelling and spacing on unrelated edits. Stable ID persistence, manual-origin recording and a private review queue remain separate #10 work.
 
-## Customer breed field
-
-The shared dog form uses the full offline catalog in profile creation, editing and the add-dog booking dialog. Search is local and transient. A catalog choice or explicit manual confirmation sets the field. Closing the dialog keeps the previous value. Manual entry validates the trimmed name before applying it. The dog API still stores a breed string, preserving existing legacy values on unrelated edits. Stable ID persistence, manual-origin recording and a private review queue remain separate #10 work.
+The [browser tests](../tests/e2e/breed-picker.e2e.ts) cover the flow from synthetic sign-in. The [booking draft tests](../tests/e2e/drafts.e2e.ts) cover the form inside booking.
