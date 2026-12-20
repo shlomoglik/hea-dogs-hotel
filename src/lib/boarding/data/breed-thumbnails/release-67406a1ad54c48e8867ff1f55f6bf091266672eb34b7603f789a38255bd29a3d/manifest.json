@@ -1,0 +1,3322 @@
+{
+  "format": 1,
+  "catalogVersion": 2,
+  "rows": [
+    {
+      "id": "breed-beagle",
+      "qid": "Q21102",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-dachshund",
+      "qid": "Q29099",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-french-bulldog",
+      "qid": "Q29149",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Французские бульдоги 2013-09-02 11-36.JPG",
+        "qid": "Q29149",
+        "mediaId": "M27999048",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:%D0%A4%D1%80%D0%B0%D0%BD%D1%86%D1%83%D0%B7%D1%81%D0%BA%D0%B8%D0%B5_%D0%B1%D1%83%D0%BB%D1%8C%D0%B4%D0%BE%D0%B3%D0%B8_2013-09-02_11-36.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/4/44/%D0%A4%D1%80%D0%B0%D0%BD%D1%86%D1%83%D0%B7%D1%81%D0%BA%D0%B8%D0%B5_%D0%B1%D1%83%D0%BB%D1%8C%D0%B4%D0%BE%D0%B3%D0%B8_2013-09-02_11-36.JPG",
+        "originalSha1": "820f3e10a39709009a2ec55c1759791c7a3b21ce",
+        "uploadedAt": "2013-09-02T07:35:32Z",
+        "originalBytes": 6320568,
+        "mime": "image/jpeg",
+        "author": "User:Frosya a",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-french-bulldog.webp",
+        "sha256": "57652483917c533ec5f52f0e1ecb8f3a19c7934eb85af4e7ad8ad47677195837",
+        "bytes": 11392,
+        "width": 240,
+        "height": 160
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-german-shepherd",
+      "qid": "Q38280",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-golden-retriever",
+      "qid": "Q38686",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-labrador-retriever",
+      "qid": "Q38726",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Yellow Labrador Retriever 2.jpg",
+        "qid": "Q38726",
+        "mediaId": "M16590016",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yellow_Labrador_Retriever_2.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Yellow_Labrador_Retriever_2.jpg",
+        "originalSha1": "fa8a62c53eae9893695f53a9915cbc14da83a82f",
+        "uploadedAt": "2011-09-20T07:32:10Z",
+        "originalBytes": 304891,
+        "mime": "image/jpeg",
+        "author": "SixtyWeb",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-labrador-retriever.webp",
+        "sha256": "672427c474b4568c86bb634fa8d291c55242c18f82c62f901849218d648d1cab",
+        "bytes": 9072,
+        "width": 240,
+        "height": 160
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-shih-tzu",
+      "qid": "Q39357",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q10345998",
+      "qid": "Q10345998",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q1092646",
+      "qid": "Q1092646",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q112086063",
+      "qid": "Q112086063",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Wyżeł Gaskoński.jpg",
+        "qid": "Q112086063",
+        "mediaId": "M25444312",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wy%C5%BCe%C5%82_Gasko%C5%84ski.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Wy%C5%BCe%C5%82_Gasko%C5%84ski.jpg",
+        "originalSha1": "7e92cf59f4a24bbb153f6913b5601f5d1ce28586",
+        "uploadedAt": "2013-04-04T13:01:30Z",
+        "originalBytes": 44153,
+        "mime": "image/jpeg",
+        "author": "Kasiablanka",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q112086063.webp",
+        "sha256": "5ba51e352fb53855cbd4088bfae7afe9e82e193a9729b78349dbb202715a8c4b",
+        "bytes": 5264,
+        "width": 240,
+        "height": 205
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q11385",
+      "qid": "Q11385",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q14309341",
+      "qid": "Q14309341",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q15284257",
+      "qid": "Q15284257",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q16039619",
+      "qid": "Q16039619",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q17504",
+      "qid": "Q17504",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q17510",
+      "qid": "Q17510",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q17521154",
+      "qid": "Q17521154",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q20860",
+      "qid": "Q20860",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Fryzyjski pies wodny u68.jpg",
+        "qid": "Q20860",
+        "mediaId": "M1391876",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fryzyjski_pies_wodny_u68.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Fryzyjski_pies_wodny_u68.jpg",
+        "originalSha1": "5597fbac879e38dac6fabda397591c95ae128ed6",
+        "uploadedAt": "2009-09-15T05:15:14Z",
+        "originalBytes": 379889,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q20860.webp",
+        "sha256": "7ec3575108a5504274f2241e4ff1e43c8ae1e0eb33f343d6e59ff3e23b9debf4",
+        "bytes": 8500,
+        "width": 240,
+        "height": 209
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q21074",
+      "qid": "Q21074",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q21082",
+      "qid": "Q21082",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q21098",
+      "qid": "Q21098",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q23853",
+      "qid": "Q23853",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q29013",
+      "qid": "Q29013",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q29022",
+      "qid": "Q29022",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Englishspringerspaniel Winston.jpg",
+        "qid": "Q29022",
+        "mediaId": "M20451557",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Englishspringerspaniel_Winston.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Englishspringerspaniel_Winston.jpg",
+        "originalSha1": "9666250fdd77d5b98a4f2e92decdb392ac51b3a1",
+        "uploadedAt": "2012-07-29T09:04:08Z",
+        "originalBytes": 15040,
+        "mime": "image/jpeg",
+        "author": "SuviLindholm",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q29022.webp",
+        "sha256": "2fd3b32a98b478a7419d32e280dcd009ccdc8a6428221ab5632c88e14bf79c89",
+        "bytes": 6224,
+        "width": 165,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q29058",
+      "qid": "Q29058",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q29072",
+      "qid": "Q29072",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q29084",
+      "qid": "Q29084",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q29114",
+      "qid": "Q29114",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q29127",
+      "qid": "Q29127",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q29160",
+      "qid": "Q29160",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q29170",
+      "qid": "Q29170",
+      "kind": "placeholder",
+      "reason": "no-p18"
+    },
+    {
+      "id": "breed-wd-q29177",
+      "qid": "Q29177",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Field spaniel 581.jpg",
+        "qid": "Q29177",
+        "mediaId": "M1391872",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Field_spaniel_581.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/78/Field_spaniel_581.jpg",
+        "originalSha1": "39d5214791827c3a6fdea2e0cb76e517445d0126",
+        "uploadedAt": "2007-02-07T10:02:29Z",
+        "originalBytes": 850210,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q29177.webp",
+        "sha256": "e68fb787ddc3bfac6306dbe90a0d3afe485da2da522793298028c0b4b3ee06ff",
+        "bytes": 10952,
+        "width": 231,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q29200",
+      "qid": "Q29200",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37478",
+      "qid": "Q37478",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Beagle harrier.JPG",
+        "qid": "Q37478",
+        "mediaId": "M15754259",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beagle_harrier.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Beagle_harrier.JPG",
+        "originalSha1": "52a78b7b8b1f06d10a760f365e23bad944c720bb",
+        "uploadedAt": "2011-07-10T11:12:29Z",
+        "originalBytes": 3247914,
+        "mime": "image/jpeg",
+        "author": "Grzes1966",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37478.webp",
+        "sha256": "08a1fc7e3b1a9f4f33744fb32a51e076ec77093cf56ba7b10c6edda429186288",
+        "bytes": 11128,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37482",
+      "qid": "Q37482",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37487",
+      "qid": "Q37487",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Ariegeois.jpg",
+        "qid": "Q37487",
+        "mediaId": "M30186596",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ariegeois.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b0/Ariegeois.jpg",
+        "originalSha1": "8ce62552b6c03b630d70ece9ec2aa62512005949",
+        "uploadedAt": "2025-08-09T08:21:49Z",
+        "originalBytes": 398023,
+        "mime": "image/jpeg",
+        "author": "Bautt",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37487.webp",
+        "sha256": "dc9af9657323087d03d9cfc2672a0b90b077d7760a3ccac755587737b5151c9d",
+        "bytes": 9652,
+        "width": 240,
+        "height": 148
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37494",
+      "qid": "Q37494",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Wyżeł duński 123.jpg",
+        "qid": "Q37494",
+        "mediaId": "M1392157",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wy%C5%BCe%C5%82_du%C5%84ski_123.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/15/Wy%C5%BCe%C5%82_du%C5%84ski_123.jpg",
+        "originalSha1": "806157ea93f8f394c2be19990cd53a85a1059133",
+        "uploadedAt": "2006-11-22T10:08:14Z",
+        "originalBytes": 534107,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37494.webp",
+        "sha256": "f765358caf93976bc5312a622b686ab221bdb5f47174e9c3c44b3aa3fef30551",
+        "bytes": 9670,
+        "width": 240,
+        "height": 236
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37503",
+      "qid": "Q37503",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37514",
+      "qid": "Q37514",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37520",
+      "qid": "Q37520",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37524",
+      "qid": "Q37524",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37530",
+      "qid": "Q37530",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37537",
+      "qid": "Q37537",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37541",
+      "qid": "Q37541",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37550",
+      "qid": "Q37550",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37552",
+      "qid": "Q37552",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37558",
+      "qid": "Q37558",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37561",
+      "qid": "Q37561",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37566",
+      "qid": "Q37566",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Male adult bolognese dog (cropped).jpg",
+        "qid": "Q37566",
+        "mediaId": "M147144639",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Male_adult_bolognese_dog_(cropped).jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/26/Male_adult_bolognese_dog_%28cropped%29.jpg",
+        "originalSha1": "5ff5c464eaacda019a5e210b36df984e03f8e389",
+        "uploadedAt": "2024-04-06T20:10:03Z",
+        "originalBytes": 1780677,
+        "mime": "image/jpeg",
+        "author": "Mrtibbs1999",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37566.webp",
+        "sha256": "35fc69718685fa00b94e0ca26fc6175179a3c90489db2706ee8ec774feae4593",
+        "bytes": 16416,
+        "width": 240,
+        "height": 209
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37570",
+      "qid": "Q37570",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37576",
+      "qid": "Q37576",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37582",
+      "qid": "Q37582",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37585",
+      "qid": "Q37585",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37595",
+      "qid": "Q37595",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37600",
+      "qid": "Q37600",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37608",
+      "qid": "Q37608",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37619",
+      "qid": "Q37619",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37624",
+      "qid": "Q37624",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37629",
+      "qid": "Q37629",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37632",
+      "qid": "Q37632",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37635",
+      "qid": "Q37635",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37637",
+      "qid": "Q37637",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37644",
+      "qid": "Q37644",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37645",
+      "qid": "Q37645",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Briquet Griffon Vendeen.jpg",
+        "qid": "Q37645",
+        "mediaId": "M5033004",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Briquet_Griffon_Vendeen.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/77/Briquet_Griffon_Vendeen.jpg",
+        "originalSha1": "7083726748f6d2ed243acb5d2986eecb7ee0c747",
+        "uploadedAt": "2008-10-20T18:24:36Z",
+        "originalBytes": 261858,
+        "mime": "image/jpeg",
+        "author": "Alephalpha",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37645.webp",
+        "sha256": "0feb3980ccb6a72fbf1bfe0607169243cb49ca1f11d0f4927083e7826b70ed80",
+        "bytes": 5960,
+        "width": 240,
+        "height": 160
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37649",
+      "qid": "Q37649",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37650",
+      "qid": "Q37650",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37657",
+      "qid": "Q37657",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37666",
+      "qid": "Q37666",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Czeski fousek 777.jpg",
+        "qid": "Q37666",
+        "mediaId": "M1391832",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Czeski_fousek_777.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Czeski_fousek_777.jpg",
+        "originalSha1": "d7c4f23a48851e32758ad44899974d91e00d546b",
+        "uploadedAt": "2006-11-22T05:10:44Z",
+        "originalBytes": 565166,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37666.webp",
+        "sha256": "25abc89e5ba8b06adf961b8f664841b7527f8a7bf1d58c0e36263904d92a42bc",
+        "bytes": 9444,
+        "width": 231,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37676",
+      "qid": "Q37676",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37688",
+      "qid": "Q37688",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37692",
+      "qid": "Q37692",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37697",
+      "qid": "Q37697",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Abora z Velkého Újezda5.jpg",
+        "qid": "Q37697",
+        "mediaId": "M61602852",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Abora_z_Velk%C3%A9ho_%C3%9Ajezda5.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Abora_z_Velk%C3%A9ho_%C3%9Ajezda5.jpg",
+        "originalSha1": "76de502a24d0d198beb3bd5a4013ea3833c7296b",
+        "uploadedAt": "2017-08-10T21:00:18Z",
+        "originalBytes": 175510,
+        "mime": "image/jpeg",
+        "author": "SportKBK",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37697.webp",
+        "sha256": "ffc5487c061a1c0b851633008043943d3aa9f77a85c7d34f4a675a5d51766e5d",
+        "bytes": 10904,
+        "width": 240,
+        "height": 210
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37704",
+      "qid": "Q37704",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37710",
+      "qid": "Q37710",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Argentine border collie.jpg",
+        "qid": "Q37710",
+        "mediaId": "M185442505",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Argentine_border_collie.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9c/Argentine_border_collie.jpg",
+        "originalSha1": "18f22e95b1ccc8d658c2042ca88a3d08bf7bde1b",
+        "uploadedAt": "2026-03-03T20:50:19Z",
+        "originalBytes": 2971694,
+        "mime": "image/jpeg",
+        "author": "Horacio Cambeiro",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37710.webp",
+        "sha256": "e3a718718e25d832cdad6b29fb192b210a608f2065b5eb4dcd051afb9dabd22e",
+        "bytes": 11986,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37716",
+      "qid": "Q37716",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37720",
+      "qid": "Q37720",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37727",
+      "qid": "Q37727",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Braque d Auvergne.jpg",
+        "qid": "Q37727",
+        "mediaId": "M2927260",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Braque_d_Auvergne.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Braque_d_Auvergne.jpg",
+        "originalSha1": "4fc68cb5fc12c088ab494adb33c7a67282131d36",
+        "uploadedAt": "2007-10-24T23:04:20Z",
+        "originalBytes": 429334,
+        "mime": "image/jpeg",
+        "author": "Mrsthurlow",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37727.webp",
+        "sha256": "4fdadb63ea872846c589b8d03d721a7559ca681fb10f34e5526e5350af0c0667",
+        "bytes": 12070,
+        "width": 240,
+        "height": 210
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37728",
+      "qid": "Q37728",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37730",
+      "qid": "Q37730",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Caofila.jpg",
+        "qid": "Q37730",
+        "mediaId": "M1491131",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Caofila.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Caofila.jpg",
+        "originalSha1": "04418727cf0b6e1bd0f60dc2d2c3cca9cd58c2d4",
+        "uploadedAt": "2006-12-25T10:04:04Z",
+        "originalBytes": 43089,
+        "mime": "image/jpeg",
+        "author": "Summer05",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37730.webp",
+        "sha256": "cf999814e5735ff20c386a57220a74c463c6f02b805d8f87225ea82c7dd98201",
+        "bytes": 7840,
+        "width": 240,
+        "height": 195
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37734",
+      "qid": "Q37734",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37737",
+      "qid": "Q37737",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Broholmer 634.jpg",
+        "qid": "Q37737",
+        "mediaId": "M1391779",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Broholmer_634.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/da/Broholmer_634.jpg",
+        "originalSha1": "0d4d3114596c25386777d67e144696cb2f56660a",
+        "uploadedAt": "2006-11-22T04:42:13Z",
+        "originalBytes": 655176,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37737.webp",
+        "sha256": "77ebb62f701e3259c5c16265d9bdc8163f27fa7ccbfc6c0d67400e9dfb77fd46",
+        "bytes": 6674,
+        "width": 240,
+        "height": 174
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37741",
+      "qid": "Q37741",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Boyero-de-las-ardenas7.jpg",
+        "qid": "Q37741",
+        "mediaId": "M25375255",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Boyero-de-las-ardenas7.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Boyero-de-las-ardenas7.jpg",
+        "originalSha1": "2eb074bc3db19428728565a53c725532ff53c259",
+        "uploadedAt": "2013-03-31T15:13:10Z",
+        "originalBytes": 118091,
+        "mime": "image/jpeg",
+        "author": "Andreagenial",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37741.webp",
+        "sha256": "976913fd3f48014e91d9cd3076c6efbc4e0c4a94f295d3c9e6bbfbcc45d92961",
+        "bytes": 9716,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37750",
+      "qid": "Q37750",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Canary Mastiff red-brindle2.JPG",
+        "qid": "Q37750",
+        "mediaId": "M29141776",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Canary_Mastiff_red-brindle2.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/70/Canary_Mastiff_red-brindle2.JPG",
+        "originalSha1": "5b448e138d6b460c877874f2c1be49920e9e0de5",
+        "uploadedAt": "2013-10-22T19:32:42Z",
+        "originalBytes": 248688,
+        "mime": "image/jpeg",
+        "author": "Canarian",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37750.webp",
+        "sha256": "b67d2ba0860ae4e75df429d4b8abea25ba0a9b3e998725fa85973995b7e8b2e1",
+        "bytes": 17478,
+        "width": 240,
+        "height": 216
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37755",
+      "qid": "Q37755",
+      "kind": "local-image",
+      "source": {
+        "title": "File:AdemasAout2021.ret.jpg",
+        "qid": "Q37755",
+        "mediaId": "M110625329",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:AdemasAout2021.ret.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/AdemasAout2021.ret.jpg",
+        "originalSha1": "c99192c7be622c7ade4d6a921784f53a2060e4e1",
+        "uploadedAt": "2021-10-01T13:37:54Z",
+        "originalBytes": 2758507,
+        "mime": "image/jpeg",
+        "author": "Chloroplastik",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37755.webp",
+        "sha256": "466e215b0b738640c77f93351b001caff1d2e85c87f6415ba9688cf83305bd60",
+        "bytes": 16008,
+        "width": 240,
+        "height": 224
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37758",
+      "qid": "Q37758",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37764",
+      "qid": "Q37764",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37769",
+      "qid": "Q37769",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37773",
+      "qid": "Q37773",
+      "kind": "local-image",
+      "source": {
+        "title": "File:03030288 Deutsch Stichelhaa.jpg",
+        "qid": "Q37773",
+        "mediaId": "M5046860",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:03030288_Deutsch_Stichelhaa.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/08/03030288_Deutsch_Stichelhaa.jpg",
+        "originalSha1": "79e2e8f8c02550a91660f45b94a2a34c81faf6ff",
+        "uploadedAt": "2008-10-22T19:34:42Z",
+        "originalBytes": 383220,
+        "mime": "image/jpeg",
+        "author": "Alephalpha",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37773.webp",
+        "sha256": "eb266ce08dc904ad56486249f7b3c1d71818af93e6a00c3cf77f3442194cf028",
+        "bytes": 9232,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37775",
+      "qid": "Q37775",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37782",
+      "qid": "Q37782",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37786",
+      "qid": "Q37786",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37789",
+      "qid": "Q37789",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37793",
+      "qid": "Q37793",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37798",
+      "qid": "Q37798",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Epagneul bleu de picardie 868.jpg",
+        "qid": "Q37798",
+        "mediaId": "M1391852",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Epagneul_bleu_de_picardie_868.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/06/Epagneul_bleu_de_picardie_868.jpg",
+        "originalSha1": "76e5505082283a82159ef3d97a2045acc6d5de3a",
+        "uploadedAt": "2006-11-22T05:28:13Z",
+        "originalBytes": 588250,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37798.webp",
+        "sha256": "bcd8d0e5d17ef5c13af9bcce0851cdb7e0be2517e66ee81093a9fb581d4afa31",
+        "bytes": 9516,
+        "width": 240,
+        "height": 236
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37803",
+      "qid": "Q37803",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37808",
+      "qid": "Q37808",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Yacare De El Siledin.JPG",
+        "qid": "Q37808",
+        "mediaId": "M11163090",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yacare_De_El_Siledin.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Yacare_De_El_Siledin.JPG",
+        "originalSha1": "915ff99c46493fe535f6d47ffe0a5b952158fbeb",
+        "uploadedAt": "2010-08-12T19:23:23Z",
+        "originalBytes": 169839,
+        "mime": "image/jpeg",
+        "author": "Doglover",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37808.webp",
+        "sha256": "18aff3a5f7207d6a6744963f69ec2ebefa57f1556b9b87774d0e9042b9904719",
+        "bytes": 4688,
+        "width": 240,
+        "height": 159
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37811",
+      "qid": "Q37811",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37821",
+      "qid": "Q37821",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37824",
+      "qid": "Q37824",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37827",
+      "qid": "Q37827",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37832",
+      "qid": "Q37832",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Mioritic.jpg",
+        "qid": "Q37832",
+        "mediaId": "M1491151",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mioritic.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Mioritic.jpg",
+        "originalSha1": "14e321a438a4cdf09ed09929ea66abe3446a13b8",
+        "uploadedAt": "2006-12-26T10:13:54Z",
+        "originalBytes": 109254,
+        "mime": "image/jpeg",
+        "author": "Summer06",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37832.webp",
+        "sha256": "d5e98b3e6b2b01156b47eeeed2ffcaf87beaa131edd035a692158b69d98a4140",
+        "bytes": 6386,
+        "width": 240,
+        "height": 234
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37834",
+      "qid": "Q37834",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37838",
+      "qid": "Q37838",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37840",
+      "qid": "Q37840",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37844",
+      "qid": "Q37844",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37851",
+      "qid": "Q37851",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Clumber spaniel 767.jpg",
+        "qid": "Q37851",
+        "mediaId": "M1391822",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Clumber_spaniel_767.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bb/Clumber_spaniel_767.jpg",
+        "originalSha1": "93e6c743d9ad8f7020fe161ca6fc1e75c0713c91",
+        "uploadedAt": "2006-11-22T05:01:58Z",
+        "originalBytes": 440730,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37851.webp",
+        "sha256": "2a2804aa3351a14118ed2bb02367fdf0d57bfc117d09c46331bf2aff5db4d7b4",
+        "bytes": 4582,
+        "width": 240,
+        "height": 147
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37856",
+      "qid": "Q37856",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37859",
+      "qid": "Q37859",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37866",
+      "qid": "Q37866",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37871",
+      "qid": "Q37871",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37878",
+      "qid": "Q37878",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37880",
+      "qid": "Q37880",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Thai Bangkaew Dog 2.jpg",
+        "qid": "Q37880",
+        "mediaId": "M53803043",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thai_Bangkaew_Dog_2.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/be/Thai_Bangkaew_Dog_2.jpg",
+        "originalSha1": "9c63ca46ac31322a9f9626416dbe38f9e7378d00",
+        "uploadedAt": "2016-12-05T16:52:04Z",
+        "originalBytes": 88824,
+        "mime": "image/jpeg",
+        "author": "Canarian",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37880.webp",
+        "sha256": "b308991cb57c8dab6ad5fce0a97e61d03524ebc607a0970e04db0c33609dac71",
+        "bytes": 6462,
+        "width": 227,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37888",
+      "qid": "Q37888",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37892",
+      "qid": "Q37892",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37896",
+      "qid": "Q37896",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37899",
+      "qid": "Q37899",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Terier niemiecki myśliwski 721.jpg",
+        "qid": "Q37899",
+        "mediaId": "M894293",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Terier_niemiecki_my%C5%9Bliwski_721.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Terier_niemiecki_my%C5%9Bliwski_721.jpg",
+        "originalSha1": "d310339b66c656674b4f7f08345c6567a00d473c",
+        "uploadedAt": "2006-06-25T20:29:26Z",
+        "originalBytes": 4697670,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37899.webp",
+        "sha256": "156d9017b8ab30f8d248b6b3f2b564a0b2997e00479269127759d95299a12829",
+        "bytes": 12078,
+        "width": 240,
+        "height": 169
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37909",
+      "qid": "Q37909",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37917",
+      "qid": "Q37917",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37920",
+      "qid": "Q37920",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37929",
+      "qid": "Q37929",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37934",
+      "qid": "Q37934",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37939",
+      "qid": "Q37939",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Mastín español, línea original de trabajo. 04.jpg",
+        "qid": "Q37939",
+        "mediaId": "M126794034",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mast%C3%ADn_espa%C3%B1ol,_l%C3%ADnea_original_de_trabajo._04.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Mast%C3%ADn_espa%C3%B1ol%2C_l%C3%ADnea_original_de_trabajo._04.jpg",
+        "originalSha1": "949027b74e1ad8522339dd27de2021902de15d72",
+        "uploadedAt": "2022-12-19T20:45:42Z",
+        "originalBytes": 74239,
+        "mime": "image/jpeg",
+        "author": "Mondarruego2011",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37939.webp",
+        "sha256": "0f570fed37353f688f05b5e626640cf3b2b00bf2700ef12813460feb0a6834b7",
+        "bytes": 16110,
+        "width": 240,
+        "height": 220
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37941",
+      "qid": "Q37941",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37946",
+      "qid": "Q37946",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37950",
+      "qid": "Q37950",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Karelski pies na niedźwiedzie sylwetka.JPG",
+        "qid": "Q37950",
+        "mediaId": "M9395848",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Karelski_pies_na_nied%C5%BAwiedzie_sylwetka.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/4/48/Karelski_pies_na_nied%C5%BAwiedzie_sylwetka.JPG",
+        "originalSha1": "753c6f178a6fb34d8556786edbb40c44df80b429",
+        "uploadedAt": "2010-02-04T21:04:05Z",
+        "originalBytes": 1661123,
+        "mime": "image/jpeg",
+        "author": "Fraczek.marcin",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37950.webp",
+        "sha256": "cef4c2dfe6c2c27629d512e2f4fc927df6e98c0b1dee72a8eacde2f6fa79ab27",
+        "bytes": 8156,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37954",
+      "qid": "Q37954",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Owczarek kraski 654.jpg",
+        "qid": "Q37954",
+        "mediaId": "M1391939",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Owczarek_kraski_654.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/4/44/Owczarek_kraski_654.jpg",
+        "originalSha1": "ef5529fa98bcc4591030b71affed80a95c319f9e",
+        "uploadedAt": "2006-11-22T06:48:52Z",
+        "originalBytes": 519668,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37954.webp",
+        "sha256": "e61a5b918f516ff93412eac9be6f9cc26976705746c344b28f8549f903d9ed39",
+        "bytes": 6616,
+        "width": 240,
+        "height": 193
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37967",
+      "qid": "Q37967",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q37969",
+      "qid": "Q37969",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37972",
+      "qid": "Q37972",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37976",
+      "qid": "Q37976",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Japanese Terrier 22.04.2012 2pl.jpg",
+        "qid": "Q37976",
+        "mediaId": "M19355108",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Japanese_Terrier_22.04.2012_2pl.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Japanese_Terrier_22.04.2012_2pl.jpg",
+        "originalSha1": "eab93d1c37299814ce8313d63df1f6b9ab72f29e",
+        "uploadedAt": "2012-05-07T08:38:23Z",
+        "originalBytes": 1916924,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37976.webp",
+        "sha256": "2e5a8527c31d46ef9924ec587f7e243c6d6c29a1a96d3cfa301e163ad192c2f0",
+        "bytes": 9714,
+        "width": 240,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37978",
+      "qid": "Q37978",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37982",
+      "qid": "Q37982",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q37986",
+      "qid": "Q37986",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Entlebucher sennenhond.jpg",
+        "qid": "Q37986",
+        "mediaId": "M45357877",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Entlebucher_sennenhond.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d1/Entlebucher_sennenhond.jpg",
+        "originalSha1": "d96b87b7c1ca0bd3bff57995b931ccea335e3f84",
+        "uploadedAt": "2015-12-01T09:05:45Z",
+        "originalBytes": 231317,
+        "mime": "image/jpeg",
+        "author": "Entlebucher",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37986.webp",
+        "sha256": "e897dcda3e05ac414f4bcf609be46c4cbba44b3c32009355f8316f860cfa7c89",
+        "bytes": 15334,
+        "width": 240,
+        "height": 212
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37991",
+      "qid": "Q37991",
+      "kind": "local-image",
+      "source": {
+        "title": "File:04031124 Griffon Bleu de Gascogne.jpg",
+        "qid": "Q37991",
+        "mediaId": "M5051104",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:04031124_Griffon_Bleu_de_Gascogne.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/15/04031124_Griffon_Bleu_de_Gascogne.jpg",
+        "originalSha1": "ee8c87bfaa23a69059f242f9305029454851e1d0",
+        "uploadedAt": "2008-10-23T12:23:05Z",
+        "originalBytes": 387114,
+        "mime": "image/jpeg",
+        "author": "Alephalpha",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37991.webp",
+        "sha256": "6ccdff3715f88c11da5430d7f4e9ca6a768ee9a2146b36ca816634027d463635",
+        "bytes": 7352,
+        "width": 240,
+        "height": 160
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37993",
+      "qid": "Q37993",
+      "kind": "local-image",
+      "source": {
+        "title": "File:08115500 Griffon Fauve Bretagne.jpg",
+        "qid": "Q37993",
+        "mediaId": "M5146531",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:08115500_Griffon_Fauve_Bretagne.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/81/08115500_Griffon_Fauve_Bretagne.jpg",
+        "originalSha1": "d5ed22bde3c522f4b154b430c3566f789660a14b",
+        "uploadedAt": "2008-11-06T12:42:34Z",
+        "originalBytes": 244006,
+        "mime": "image/jpeg",
+        "author": "Alephalpha",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q37993.webp",
+        "sha256": "d52920f7e8f3f966f411f718fe4052c47dc7fd94e5dad5241a49810753022750",
+        "bytes": 11662,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q37997",
+      "qid": "Q37997",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38000",
+      "qid": "Q38000",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38016",
+      "qid": "Q38016",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Norwegian Hygenhound.jpg",
+        "qid": "Q38016",
+        "mediaId": "M8015177",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Norwegian_Hygenhound.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d6/Norwegian_Hygenhound.jpg",
+        "originalSha1": "4412cd49dfc8be909736a89b8244b92adde60e5f",
+        "uploadedAt": "2009-10-08T20:33:53Z",
+        "originalBytes": 1552524,
+        "mime": "image/jpeg",
+        "author": "Bjørn Konestabo",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38016.webp",
+        "sha256": "8cc85b6e2e53b79d906435c20e3c52d5b66ac31c8ff840170166527ebdc3f461",
+        "bytes": 9070,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38025",
+      "qid": "Q38025",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38027",
+      "qid": "Q38027",
+      "kind": "local-image",
+      "source": {
+        "title": "File:LowchenFemale.jpg",
+        "qid": "Q38027",
+        "mediaId": "M12094637",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:LowchenFemale.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/82/LowchenFemale.jpg",
+        "originalSha1": "bb1bc5d1fe7fc8ae2653ac8815705812c062883c",
+        "uploadedAt": "2010-11-19T11:53:23Z",
+        "originalBytes": 87972,
+        "mime": "image/jpeg",
+        "author": "Jappitoo",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38027.webp",
+        "sha256": "a8b881dd77fa2639cd5716666d96678bd0e600e0ff94712a6dadccf9825fadf1",
+        "bytes": 9300,
+        "width": 240,
+        "height": 161
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38030",
+      "qid": "Q38030",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Epagneul Picard ter.jpg",
+        "qid": "Q38030",
+        "mediaId": "M20027830",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Epagneul_Picard_ter.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Epagneul_Picard_ter.jpg",
+        "originalSha1": "b336ecb690a4959c85f97844542702657bb85ef2",
+        "uploadedAt": "2012-06-25T15:00:50Z",
+        "originalBytes": 1621313,
+        "mime": "image/jpeg",
+        "author": "Rachelle Vafidis",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38030.webp",
+        "sha256": "d45be45ccab9fe4b0a344ec527b61d211234a7cd70c6614711bf999153a35886",
+        "bytes": 12950,
+        "width": 240,
+        "height": 159
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38036",
+      "qid": "Q38036",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38041",
+      "qid": "Q38041",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38047",
+      "qid": "Q38047",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38051",
+      "qid": "Q38051",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38063",
+      "qid": "Q38063",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38072",
+      "qid": "Q38072",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Betty Verdure.Photo Ph.BRIZARD.JPG",
+        "qid": "Q38072",
+        "mediaId": "M4078863",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Betty_Verdure.Photo_Ph.BRIZARD.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Betty_Verdure.Photo_Ph.BRIZARD.JPG",
+        "originalSha1": "c233954248916a3f2216f68dba07dd4c24e0fa8d",
+        "uploadedAt": "2015-01-20T05:52:23Z",
+        "originalBytes": 702330,
+        "mime": "image/jpeg",
+        "author": "Mapovfille",
+        "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38072.webp",
+        "sha256": "124deceb7ccb9af4c9a6d5bb0574abc2fe2216ab786de13aaa77665666b3b048",
+        "bytes": 13092,
+        "width": 240,
+        "height": 197
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38080",
+      "qid": "Q38080",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38084",
+      "qid": "Q38084",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38096",
+      "qid": "Q38096",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38099",
+      "qid": "Q38099",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38105",
+      "qid": "Q38105",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38107",
+      "qid": "Q38107",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38110",
+      "qid": "Q38110",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38115",
+      "qid": "Q38115",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38121",
+      "qid": "Q38121",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38126",
+      "qid": "Q38126",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38132",
+      "qid": "Q38132",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38146",
+      "qid": "Q38146",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38156",
+      "qid": "Q38156",
+      "kind": "local-image",
+      "source": {
+        "title": "File:American Brittany standing.jpg",
+        "qid": "Q38156",
+        "mediaId": "M11675393",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:American_Brittany_standing.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fe/American_Brittany_standing.jpg",
+        "originalSha1": "d44a20ec74f4a16503def292298c0df04702f609",
+        "uploadedAt": "2010-10-03T19:54:38Z",
+        "originalBytes": 1885634,
+        "mime": "image/jpeg",
+        "author": "Pharaoh Hound",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38156.webp",
+        "sha256": "0b10cbdef194b4b265ccee32b307e944128f6b26b12cb3d300222c7aab2264ea",
+        "bytes": 7864,
+        "width": 240,
+        "height": 177
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38162",
+      "qid": "Q38162",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Irlandzki spaniel wodny 676.jpg",
+        "qid": "Q38162",
+        "mediaId": "M1391897",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Irlandzki_spaniel_wodny_676.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/67/Irlandzki_spaniel_wodny_676.jpg",
+        "originalSha1": "2f2ea2f03fb28c9048d27edb71fd53329792df0a",
+        "uploadedAt": "2006-11-22T06:10:14Z",
+        "originalBytes": 822400,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38162.webp",
+        "sha256": "5b4862165d05305148976a8d8c715758f2fdbc3ae4b20f3434209960c69bffda",
+        "bytes": 11474,
+        "width": 240,
+        "height": 233
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38165",
+      "qid": "Q38165",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38176",
+      "qid": "Q38176",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38185",
+      "qid": "Q38185",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Poitevin Hound.jpg",
+        "qid": "Q38185",
+        "mediaId": "M65899446",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Poitevin_Hound.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Poitevin_Hound.jpg",
+        "originalSha1": "a0b5516dc0f0978a1e3dd2ed564c4896af30effa",
+        "uploadedAt": "2022-05-09T15:40:42Z",
+        "originalBytes": 2651103,
+        "mime": "image/jpeg",
+        "author": "Canarian",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38185.webp",
+        "sha256": "fe4512bee81b5773087e09da9f57b13ebadcfbb5ec91e6f6924f722c7374c56d",
+        "bytes": 7152,
+        "width": 240,
+        "height": 238
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38189",
+      "qid": "Q38189",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38196",
+      "qid": "Q38196",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38199",
+      "qid": "Q38199",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Burgos Pointer or Perdiguero de Burgos.JPG",
+        "qid": "Q38199",
+        "mediaId": "M28487742",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Burgos_Pointer_or_Perdiguero_de_Burgos.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/28/Burgos_Pointer_or_Perdiguero_de_Burgos.JPG",
+        "originalSha1": "e7a9b6b0f9599e0096cfc1a56e25edad3be03959",
+        "uploadedAt": "2013-09-23T02:15:26Z",
+        "originalBytes": 162269,
+        "mime": "image/jpeg",
+        "author": "Canarian",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38199.webp",
+        "sha256": "5e28570ef321da75397e8c204618716ca6d3148e35866a91d9308eb6ce3569fd",
+        "bytes": 9912,
+        "width": 240,
+        "height": 179
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38211",
+      "qid": "Q38211",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38217",
+      "qid": "Q38217",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38223",
+      "qid": "Q38223",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38233",
+      "qid": "Q38233",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38238",
+      "qid": "Q38238",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38255",
+      "qid": "Q38255",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38262",
+      "qid": "Q38262",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38287",
+      "qid": "Q38287",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38289",
+      "qid": "Q38289",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38295",
+      "qid": "Q38295",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38301",
+      "qid": "Q38301",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38309",
+      "qid": "Q38309",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38322",
+      "qid": "Q38322",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38336",
+      "qid": "Q38336",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38342",
+      "qid": "Q38342",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38352",
+      "qid": "Q38352",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38358",
+      "qid": "Q38358",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38362",
+      "qid": "Q38362",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38368",
+      "qid": "Q38368",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38375",
+      "qid": "Q38375",
+      "kind": "placeholder",
+      "reason": "unavailable-file"
+    },
+    {
+      "id": "breed-wd-q38383",
+      "qid": "Q38383",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Racibórz 2007 082.jpg",
+        "qid": "Q38383",
+        "mediaId": "M2610536",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Racib%C3%B3rz_2007_082.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Racib%C3%B3rz_2007_082.jpg",
+        "originalSha1": "6a9fd557bf980031566ce0ce7bce8f90fdf8e13a",
+        "uploadedAt": "2007-08-23T11:05:32Z",
+        "originalBytes": 4073411,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38383.webp",
+        "sha256": "4538e47286b8ce498ced420bafae204b5860539681c0c80c72a7c22c08846df8",
+        "bytes": 10884,
+        "width": 240,
+        "height": 160
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38387",
+      "qid": "Q38387",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38394",
+      "qid": "Q38394",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Erdelyi kopo VadaszNimrodSzeder01.jpg",
+        "qid": "Q38394",
+        "mediaId": "M4142696",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Erdelyi_kopo_VadaszNimrodSzeder01.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Erdelyi_kopo_VadaszNimrodSzeder01.jpg",
+        "originalSha1": "1213da946b1412b07c0f14bdfcc2a8f5ad14929e",
+        "uploadedAt": "2008-05-31T20:44:04Z",
+        "originalBytes": 425021,
+        "mime": "image/jpeg",
+        "author": "Lnko2323",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38394.webp",
+        "sha256": "b69d0d393400ff2fbeedb9adc1d7abcd334008606c9ec6f383c33eb73e003c3b",
+        "bytes": 13068,
+        "width": 240,
+        "height": 190
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38403",
+      "qid": "Q38403",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38409",
+      "qid": "Q38409",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38416",
+      "qid": "Q38416",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38418",
+      "qid": "Q38418",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Mastif angielski pregowany nn.jpg",
+        "qid": "Q38418",
+        "mediaId": "M1252970",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mastif_angielski_pregowany_nn.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Mastif_angielski_pregowany_nn.jpg",
+        "originalSha1": "3d34bdf023e69394e7919d2dec966565c59a0f09",
+        "uploadedAt": "2006-10-07T10:00:05Z",
+        "originalBytes": 605264,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38418.webp",
+        "sha256": "1ec721b6a2f18c782f36960816fc11e216ef60c005079dfb7354f8afdcf4baf4",
+        "bytes": 15156,
+        "width": 215,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38426",
+      "qid": "Q38426",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38449",
+      "qid": "Q38449",
+      "kind": "local-image",
+      "source": {
+        "title": "File:A havanese dog.jpg",
+        "qid": "Q38449",
+        "mediaId": "M151064145",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_havanese_dog.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/72/A_havanese_dog.jpg",
+        "originalSha1": "11cd71b0580733160b884760defb0f9ba1962be2",
+        "uploadedAt": "2024-08-02T20:09:07Z",
+        "originalBytes": 1697124,
+        "mime": "image/jpeg",
+        "author": "QHuge",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38449.webp",
+        "sha256": "481d68aa0b5a4eb853056b3479a0cd3fb8b482bd6e3d3a86fb4e84f0adf1a441",
+        "bytes": 7740,
+        "width": 240,
+        "height": 187
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38467",
+      "qid": "Q38467",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38468",
+      "qid": "Q38468",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Français noir et blanc.JPG",
+        "qid": "Q38468",
+        "mediaId": "M48603360",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fran%C3%A7ais_noir_et_blanc.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/4/45/Fran%C3%A7ais_noir_et_blanc.JPG",
+        "originalSha1": "6bdee567592a7dc3d4e8d982afda700336932d0d",
+        "uploadedAt": "2016-05-06T20:00:43Z",
+        "originalBytes": 127280,
+        "mime": "image/jpeg",
+        "author": "Abujoy",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38468.webp",
+        "sha256": "93ba2bfceca098bc1db7d82cf977c853a5697f8414955691dff5b510944e157a",
+        "bytes": 12020,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38472",
+      "qid": "Q38472",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38475",
+      "qid": "Q38475",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38478",
+      "qid": "Q38478",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38487",
+      "qid": "Q38487",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Leonberger male.jpg",
+        "qid": "Q38487",
+        "mediaId": "M35480754",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Leonberger_male.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/76/Leonberger_male.jpg",
+        "originalSha1": "94092554463417e7b4dea9eaacbaa9608b4aeaea",
+        "uploadedAt": "2014-09-19T10:07:38Z",
+        "originalBytes": 53775,
+        "mime": "image/jpeg",
+        "author": "Kurre92",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38487.webp",
+        "sha256": "9710ee116b64286efd8a23e25ce182138860f002233a5ce556942fece0dc729d",
+        "bytes": 8054,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38496",
+      "qid": "Q38496",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38503",
+      "qid": "Q38503",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Charciki Włoskie, dorosły i szczeniak.jpg",
+        "qid": "Q38503",
+        "mediaId": "M49446872",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Charciki_W%C5%82oskie,_doros%C5%82y_i_szczeniak.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Charciki_W%C5%82oskie%2C_doros%C5%82y_i_szczeniak.jpg",
+        "originalSha1": "25c0962c00469b1c687da39708aecf1fedadcc45",
+        "uploadedAt": "2024-11-19T04:56:58Z",
+        "originalBytes": 4128426,
+        "mime": "image/jpeg",
+        "author": "Tesori di Carli",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38503.webp",
+        "sha256": "54c3addd6d60cb4ee7e130cc604abfbde357a8935ce892092431a816388035c0",
+        "bytes": 3752,
+        "width": 240,
+        "height": 202
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38515",
+      "qid": "Q38515",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38529",
+      "qid": "Q38529",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Neapolitan Mastiff Male Head.JPG",
+        "qid": "Q38529",
+        "mediaId": "M77325957",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Neapolitan_Mastiff_Male_Head.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/15/Neapolitan_Mastiff_Male_Head.JPG",
+        "originalSha1": "b16ee206c330ecaf183fcbb3cc622502bc40b573",
+        "uploadedAt": "2007-11-24T11:14:10Z",
+        "originalBytes": 178474,
+        "mime": "image/jpeg",
+        "author": "Philip Thompson",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38529.webp",
+        "sha256": "c41b66e7f9695c83f2f6ad3ae8bbd1c1cb4bd6bb2d653406dab99e16ec72927b",
+        "bytes": 9172,
+        "width": 180,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38533",
+      "qid": "Q38533",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38537",
+      "qid": "Q38537",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38546",
+      "qid": "Q38546",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38559",
+      "qid": "Q38559",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38570",
+      "qid": "Q38570",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38571",
+      "qid": "Q38571",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38576",
+      "qid": "Q38576",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38602",
+      "qid": "Q38602",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38621",
+      "qid": "Q38621",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38631",
+      "qid": "Q38631",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Montenegronak.jpg",
+        "qid": "Q38631",
+        "mediaId": "M147758212",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Montenegronak.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/53/Montenegronak.jpg",
+        "originalSha1": "50b93c0d560dfaf4635cd8f20b20d0b7ed9dc5f9",
+        "uploadedAt": "2024-04-26T18:26:21Z",
+        "originalBytes": 592429,
+        "mime": "image/jpeg",
+        "author": "Canarian",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38631.webp",
+        "sha256": "e2fb2db2aa50c6ababcef3330de089ea9428efb71be9014917f1d54ec4325a32",
+        "bytes": 4930,
+        "width": 240,
+        "height": 194
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38634",
+      "qid": "Q38634",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Malahovkaja Serenada.jpg",
+        "qid": "Q38634",
+        "mediaId": "M17532353",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Malahovkaja_Serenada.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/62/Malahovkaja_Serenada.jpg",
+        "originalSha1": "f97f5a9920c4077a862eb719bd8f057218ea5827",
+        "uploadedAt": "2011-11-30T17:28:03Z",
+        "originalBytes": 99210,
+        "mime": "image/jpeg",
+        "author": "Guidopatek",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38634.webp",
+        "sha256": "919294d004474f43e3d16d19a5964fc1046f2e70d5dd0dd3de6af1acc03d9b94",
+        "bytes": 9024,
+        "width": 240,
+        "height": 158
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38638",
+      "qid": "Q38638",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38642",
+      "qid": "Q38642",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Cesky-Terier.jpg",
+        "qid": "Q38642",
+        "mediaId": "M118745",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cesky-Terier.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Cesky-Terier.jpg",
+        "originalSha1": "eeca515b24d1db050c47211b2770c1f45d3d2711",
+        "uploadedAt": "2005-04-24T15:25:16Z",
+        "originalBytes": 506164,
+        "mime": "image/jpeg",
+        "author": "Steffen Heinz",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38642.webp",
+        "sha256": "cf34fa5dc5a8054c5092756c0ad77eca05426952518cac6773e2dd142fc5c33d",
+        "bytes": 12442,
+        "width": 240,
+        "height": 171
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38644",
+      "qid": "Q38644",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38650",
+      "qid": "Q38650",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Rough Collie head.jpg",
+        "qid": "Q38650",
+        "mediaId": "M27346214",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rough_Collie_head.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Rough_Collie_head.jpg",
+        "originalSha1": "4f94208f783b9bff071948f21271ba49ec74de36",
+        "uploadedAt": "2013-07-20T05:26:05Z",
+        "originalBytes": 324190,
+        "mime": "image/jpeg",
+        "author": "WisewynD",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38650.webp",
+        "sha256": "b19a815068a0d00d82865e903b9c826c5f3e8949c2203d8bbd9b9bc7aa144ffb",
+        "bytes": 10236,
+        "width": 240,
+        "height": 234
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38651",
+      "qid": "Q38651",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38655",
+      "qid": "Q38655",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38668",
+      "qid": "Q38668",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38675",
+      "qid": "Q38675",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Komondor dog breed.jpg",
+        "qid": "Q38675",
+        "mediaId": "M16823820",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Komondor_dog_breed.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/6/66/Komondor_dog_breed.jpg",
+        "originalSha1": "1a8fdc3c986f56528a96949057c0dfa996e40186",
+        "uploadedAt": "2011-10-01T11:17:45Z",
+        "originalBytes": 47568,
+        "mime": "image/jpeg",
+        "author": "Wiki.awal",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38675.webp",
+        "sha256": "63db91341c254bf10c296c645fd2f33ad4ad82981452fab6ad2751321381b4af",
+        "bytes": 5174,
+        "width": 240,
+        "height": 210
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38688",
+      "qid": "Q38688",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38690",
+      "qid": "Q38690",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38698",
+      "qid": "Q38698",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38706",
+      "qid": "Q38706",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38710",
+      "qid": "Q38710",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38716",
+      "qid": "Q38716",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38722",
+      "qid": "Q38722",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Grand anglo francais noir.jpg",
+        "qid": "Q38722",
+        "mediaId": "M5039230",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Grand_anglo_francais_noir.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/53/Grand_anglo_francais_noir.jpg",
+        "originalSha1": "54263ef9a08885cbb0f757bc91cce451ca993549",
+        "uploadedAt": "2008-10-21T18:17:53Z",
+        "originalBytes": 171519,
+        "mime": "image/jpeg",
+        "author": "Alephalpha",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38722.webp",
+        "sha256": "dbac63e9c7fa6638900b1a85e4cd19cf840be5099c6a33bca262cc10212debfa",
+        "bytes": 9774,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38724",
+      "qid": "Q38724",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38734",
+      "qid": "Q38734",
+      "kind": "local-image",
+      "source": {
+        "title": "File:06101298 Grand anglo francais orange.jpg",
+        "qid": "Q38734",
+        "mediaId": "M5051301",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:06101298_Grand_anglo_francais_orange.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e7/06101298_Grand_anglo_francais_orange.jpg",
+        "originalSha1": "1bd34fbd8067c94aad2b7081b9d705befc4858f8",
+        "uploadedAt": "2008-10-23T12:51:13Z",
+        "originalBytes": 162180,
+        "mime": "image/jpeg",
+        "author": "Alephalpha",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38734.webp",
+        "sha256": "63a88ad0dff2b3aafc07ff344e1a591debd789f345c918cc6232c81d6d8bce5c",
+        "bytes": 11800,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38751",
+      "qid": "Q38751",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38761",
+      "qid": "Q38761",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38766",
+      "qid": "Q38766",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38777",
+      "qid": "Q38777",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38783",
+      "qid": "Q38783",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Welsh Pembroke Corgi.jpg",
+        "qid": "Q38783",
+        "mediaId": "M137649110",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Welsh_Pembroke_Corgi.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/9/99/Welsh_Pembroke_Corgi.jpg",
+        "originalSha1": "3e263d191f4505e3942f68bf6dbd846ed9ce8781",
+        "uploadedAt": "2023-09-15T17:58:59Z",
+        "originalBytes": 499937,
+        "mime": "image/jpeg",
+        "author": "Dog breed facts",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38783.webp",
+        "sha256": "36ea454d0837715fdcced54c79457ede2f1a7759a8f32618eb3538cb328caf93",
+        "bytes": 7402,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38787",
+      "qid": "Q38787",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38790",
+      "qid": "Q38790",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38796",
+      "qid": "Q38796",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38803",
+      "qid": "Q38803",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38808",
+      "qid": "Q38808",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Pies faraona e34.jpg",
+        "qid": "Q38808",
+        "mediaId": "M1244268",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pies_faraona_e34.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/51/Pies_faraona_e34.jpg",
+        "originalSha1": "6939f962db7c1bd3284f87689aa38ec428e9a481",
+        "uploadedAt": "2006-10-04T07:05:31Z",
+        "originalBytes": 684623,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38808.webp",
+        "sha256": "a8a3d5a5730279a147f83f28aa1ba02f4f47b72e6c4e2cf2b1d90764a24f06b4",
+        "bytes": 13614,
+        "width": 240,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38819",
+      "qid": "Q38819",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Wyżeł węgierski gładkowłosy 500.jpg",
+        "qid": "Q38819",
+        "mediaId": "M1392236",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wy%C5%BCe%C5%82_w%C4%99gierski_g%C5%82adkow%C5%82osy_500.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Wy%C5%BCe%C5%82_w%C4%99gierski_g%C5%82adkow%C5%82osy_500.jpg",
+        "originalSha1": "e8d1ad63b7fd2b2d691de56af768c4b3a18a0045",
+        "uploadedAt": "2006-11-22T10:47:32Z",
+        "originalBytes": 567562,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38819.webp",
+        "sha256": "72803296a88b2bcdb44eb994176d9a37b79ff9e6a3f1a20f50514500661efdde",
+        "bytes": 9906,
+        "width": 228,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38824",
+      "qid": "Q38824",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38836",
+      "qid": "Q38836",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38856",
+      "qid": "Q38856",
+      "kind": "local-image",
+      "source": {
+        "title": "File:XoloLarge1.jpg",
+        "qid": "Q38856",
+        "mediaId": "M107262576",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:XoloLarge1.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/85/XoloLarge1.jpg",
+        "originalSha1": "36560e5aaee799b7398ecdf7fbbe38984d33bdec",
+        "uploadedAt": "2021-07-05T16:49:41Z",
+        "originalBytes": 734972,
+        "mime": "image/jpeg",
+        "author": "Canarian",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38856.webp",
+        "sha256": "900e3082da8153f26787bca03093e4d4971829f1f19deea15e97bde85636417f",
+        "bytes": 11262,
+        "width": 240,
+        "height": 201
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38864",
+      "qid": "Q38864",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38869",
+      "qid": "Q38869",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38871",
+      "qid": "Q38871",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38874",
+      "qid": "Q38874",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38880",
+      "qid": "Q38880",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38889",
+      "qid": "Q38889",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38895",
+      "qid": "Q38895",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38904",
+      "qid": "Q38904",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Miniature poodle.jpg",
+        "qid": "Q38904",
+        "mediaId": "M145029896",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Miniature_poodle.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Miniature_poodle.jpg",
+        "originalSha1": "af4c22fd77d591072ee2145984e1f9e69225a745",
+        "uploadedAt": "2024-02-05T12:19:29Z",
+        "originalBytes": 5305056,
+        "mime": "image/jpeg",
+        "author": "Boxerista96",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38904.webp",
+        "sha256": "158853ab3bc27866c1bdf6a0f391117f4402ae0f103fd397e1907f3388399386",
+        "bytes": 3244,
+        "width": 240,
+        "height": 161
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38910",
+      "qid": "Q38910",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38919",
+      "qid": "Q38919",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38922",
+      "qid": "Q38922",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38925",
+      "qid": "Q38925",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38930",
+      "qid": "Q38930",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38932",
+      "qid": "Q38932",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38934",
+      "qid": "Q38934",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Norwichterrier.jpg",
+        "qid": "Q38934",
+        "mediaId": "M213096",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Norwichterrier.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/db/Norwichterrier.jpg",
+        "originalSha1": "b48e25a130c2899d09c3a01f83e06311caa63ff5",
+        "uploadedAt": "2005-07-10T07:19:48Z",
+        "originalBytes": 72102,
+        "mime": "image/jpeg",
+        "author": "H. Gisin",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38934.webp",
+        "sha256": "c0a6f7f051d8e68478b8a27c5fa21eb1ceef26549eefb8270e82e718c7defd44",
+        "bytes": 13664,
+        "width": 203,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38940",
+      "qid": "Q38940",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38950",
+      "qid": "Q38950",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38959",
+      "qid": "Q38959",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38961",
+      "qid": "Q38961",
+      "kind": "local-image",
+      "source": {
+        "title": "File:BlackNorwegianElkhound.jpg",
+        "qid": "Q38961",
+        "mediaId": "M15913435",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:BlackNorwegianElkhound.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a8/BlackNorwegianElkhound.jpg",
+        "originalSha1": "74188f0b68a60daf7205067325cf16a1644ba5e2",
+        "uploadedAt": "2011-07-27T06:17:11Z",
+        "originalBytes": 1761306,
+        "mime": "image/jpeg",
+        "author": "Rvenes",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38961.webp",
+        "sha256": "83979f630a226d07a4a97349c3640b6956cb514f4e3896880db9c61116474478",
+        "bytes": 5450,
+        "width": 240,
+        "height": 224
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38965",
+      "qid": "Q38965",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q38972",
+      "qid": "Q38972",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38975",
+      "qid": "Q38975",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38990",
+      "qid": "Q38990",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q38991",
+      "qid": "Q38991",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Bukadai.jpg",
+        "qid": "Q38991",
+        "mediaId": "M7517190",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bukadai.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1b/Bukadai.jpg",
+        "originalSha1": "e4d58d9c686ac12e7dcb7e4a43706222c1878ee0",
+        "uploadedAt": "2009-08-09T13:14:02Z",
+        "originalBytes": 249447,
+        "mime": "image/jpeg",
+        "author": "Ludivine HOUDAS",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38991.webp",
+        "sha256": "11fbfda391e68e8626789aba7481d3e1f96b078d37d49f898a2c4a8996929fd5",
+        "bytes": 11676,
+        "width": 240,
+        "height": 193
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q38999",
+      "qid": "Q38999",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Питомник \"Ассон Ари\" Цвергшнауцеры белые и черные с серебром 12.jpg",
+        "qid": "Q38999",
+        "mediaId": "M19466948",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:%D0%9F%D0%B8%D1%82%D0%BE%D0%BC%D0%BD%D0%B8%D0%BA_%22%D0%90%D1%81%D1%81%D0%BE%D0%BD_%D0%90%D1%80%D0%B8%22_%D0%A6%D0%B2%D0%B5%D1%80%D0%B3%D1%88%D0%BD%D0%B0%D1%83%D1%86%D0%B5%D1%80%D1%8B_%D0%B1%D0%B5%D0%BB%D1%8B%D0%B5_%D0%B8_%D1%87%D0%B5%D1%80%D0%BD%D1%8B%D0%B5_%D1%81_%D1%81%D0%B5%D1%80%D0%B5%D0%B1%D1%80%D0%BE%D0%BC_12.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/36/%D0%9F%D0%B8%D1%82%D0%BE%D0%BC%D0%BD%D0%B8%D0%BA_%22%D0%90%D1%81%D1%81%D0%BE%D0%BD_%D0%90%D1%80%D0%B8%22_%D0%A6%D0%B2%D0%B5%D1%80%D0%B3%D1%88%D0%BD%D0%B0%D1%83%D1%86%D0%B5%D1%80%D1%8B_%D0%B1%D0%B5%D0%BB%D1%8B%D0%B5_%D0%B8_%D1%87%D0%B5%D1%80%D0%BD%D1%8B%D0%B5_%D1%81_%D1%81%D0%B5%D1%80%D0%B5%D0%B1%D1%80%D0%BE%D0%BC_12.jpg",
+        "originalSha1": "ce5bc28c63c836e00851ae650e0ac4d8939bcb40",
+        "uploadedAt": "2014-12-25T15:06:29Z",
+        "originalBytes": 3915995,
+        "mime": "image/jpeg",
+        "author": "Zorik07",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q38999.webp",
+        "sha256": "3d76378256e60d12c9d3f3a01ee4b531110c1a174b4b4f36e3dbf9b863bf408d",
+        "bytes": 7110,
+        "width": 240,
+        "height": 177
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q39026",
+      "qid": "Q39026",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39041",
+      "qid": "Q39041",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39047",
+      "qid": "Q39047",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39063",
+      "qid": "Q39063",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39073",
+      "qid": "Q39073",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39075",
+      "qid": "Q39075",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39078",
+      "qid": "Q39078",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Posavac.jpg",
+        "qid": "Q39078",
+        "mediaId": "M18165291",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Posavac.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Posavac.jpg",
+        "originalSha1": "03274f9a45e57580664a46c81f790b521d6457bd",
+        "uploadedAt": "2012-01-25T19:22:35Z",
+        "originalBytes": 643597,
+        "mime": "image/jpeg",
+        "author": "Mirta12",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q39078.webp",
+        "sha256": "e7e6507f64b7ae4b13ddc8d9119a7bcfba7b210bd9c2d85d5c228a9d24b14248",
+        "bytes": 9382,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q39080",
+      "qid": "Q39080",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39083",
+      "qid": "Q39083",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Porcelaine 2009 pl4.jpg",
+        "qid": "Q39083",
+        "mediaId": "M6407545",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Porcelaine_2009_pl4.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Porcelaine_2009_pl4.jpg",
+        "originalSha1": "1ae7a3775403989e85ba24e487f8179093a30b4e",
+        "uploadedAt": "2009-04-03T09:55:24Z",
+        "originalBytes": 1124051,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q39083.webp",
+        "sha256": "e4b668c1583ab01d226d6a2ff23b098af5fd4d9017d7b10cc942e00c98899b84",
+        "bytes": 8812,
+        "width": 240,
+        "height": 215
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q39084",
+      "qid": "Q39084",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39093",
+      "qid": "Q39093",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q39095",
+      "qid": "Q39095",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Westfälische Dachsbracke.jpg",
+        "qid": "Q39095",
+        "mediaId": "M6538242",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Westf%C3%A4lische_Dachsbracke.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/80/Westf%C3%A4lische_Dachsbracke.jpg",
+        "originalSha1": "73388308ddad2d1e33dfd36b6d7cfe88a779bdd7",
+        "uploadedAt": "2009-04-16T12:07:51Z",
+        "originalBytes": 305786,
+        "mime": "image/jpeg",
+        "author": "Volbu1",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q39095.webp",
+        "sha256": "5d4de21a613d1b480ee89a6b3f3be35f1e1db997e1ed67044935daa38cdf071d",
+        "bytes": 9008,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q39096",
+      "qid": "Q39096",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Polski Owczarek Podhalański 30.jpg",
+        "qid": "Q39096",
+        "mediaId": "M179654316",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Polski_Owczarek_Podhala%C5%84ski_30.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fd/Polski_Owczarek_Podhala%C5%84ski_30.jpg",
+        "originalSha1": "3867eaf450d120a5d74451b09549862ab555ca7e",
+        "uploadedAt": "2025-12-09T18:35:28Z",
+        "originalBytes": 223175,
+        "mime": "image/jpeg",
+        "author": "K.Karpiel",
+        "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q39096.webp",
+        "sha256": "790dc2434a1851df761d27a0c55c761f7bfce39a7a442b4038818875b5e828bd",
+        "bytes": 6934,
+        "width": 240,
+        "height": 184
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q39122",
+      "qid": "Q39122",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q39126",
+      "qid": "Q39126",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39133",
+      "qid": "Q39133",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39152",
+      "qid": "Q39152",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q39172",
+      "qid": "Q39172",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39181",
+      "qid": "Q39181",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q39200",
+      "qid": "Q39200",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39210",
+      "qid": "Q39210",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39273",
+      "qid": "Q39273",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39322",
+      "qid": "Q39322",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39331",
+      "qid": "Q39331",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Petit Gascon de Saintonge 2.JPG",
+        "qid": "Q39331",
+        "mediaId": "M23182894",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Petit_Gascon_de_Saintonge_2.JPG",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/15/Petit_Gascon_de_Saintonge_2.JPG",
+        "originalSha1": "6d140e3ba0e8a843758ebea423df2f5205e41506",
+        "uploadedAt": "2012-12-13T19:03:59Z",
+        "originalBytes": 4883290,
+        "mime": "image/jpeg",
+        "author": "Jérôme BARDIAU",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q39331.webp",
+        "sha256": "42b5a1e4bc996e9525580d5e5724bb944d566fd32113406fa5459137f5778565",
+        "bytes": 10812,
+        "width": 240,
+        "height": 135
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q39435",
+      "qid": "Q39435",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39491",
+      "qid": "Q39491",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q39605",
+      "qid": "Q39605",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q39608",
+      "qid": "Q39608",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Anka vom Rudolfsforst.jpg",
+        "qid": "Q39608",
+        "mediaId": "M30057164",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Anka_vom_Rudolfsforst.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/72/Anka_vom_Rudolfsforst.jpg",
+        "originalSha1": "48499cee95050e886e1c16635babe81d11251c61",
+        "uploadedAt": "2013-12-08T12:02:37Z",
+        "originalBytes": 24603,
+        "mime": "image/jpeg",
+        "author": "Broneder",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q39608.webp",
+        "sha256": "69830f27082abeed965d276a34fbff5162c2f8ab0d1d67fc9b150aa162217c22",
+        "bytes": 11258,
+        "width": 240,
+        "height": 180
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q5414",
+      "qid": "Q5414",
+      "kind": "placeholder",
+      "reason": "rights-uncertain"
+    },
+    {
+      "id": "breed-wd-q5429",
+      "qid": "Q5429",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Chart polski 67u7.jpg",
+        "qid": "Q5429",
+        "mediaId": "M1248710",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chart_polski_67u7.jpg",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/17/Chart_polski_67u7.jpg",
+        "originalSha1": "77ff94a200e4c4fd3829e2029526ef93dd7ec827",
+        "uploadedAt": "2006-10-05T19:01:22Z",
+        "originalBytes": 777447,
+        "mime": "image/jpeg",
+        "author": "Pleple2000",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+      },
+      "asset": {
+        "file": "breed-wd-q5429.webp",
+        "sha256": "d9af7f58edf23885f5f91bfea98ee2988df6e556f1e894bc6bdd7e444b7b3dd5",
+        "bytes": 10964,
+        "width": 240,
+        "height": 214
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    },
+    {
+      "id": "breed-wd-q653",
+      "qid": "Q653",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-wd-q769804",
+      "qid": "Q769804",
+      "kind": "placeholder",
+      "reason": "breed-unconfirmed"
+    },
+    {
+      "id": "breed-yorkshire-terrier",
+      "qid": "Q39330",
+      "kind": "local-image",
+      "source": {
+        "title": "File:Imageyorkie.png",
+        "qid": "Q39330",
+        "mediaId": "M53720010",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Imageyorkie.png",
+        "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/32/Imageyorkie.png",
+        "originalSha1": "336bcf11f8bb01ef50f6961281c2125b3c6ee449",
+        "uploadedAt": "2016-12-02T18:29:25Z",
+        "originalBytes": 3134144,
+        "mime": "image/png",
+        "author": "Gandalfelrojo2",
+        "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+      },
+      "asset": {
+        "file": "breed-yorkshire-terrier.webp",
+        "sha256": "b0c10f13db3ce12f29fe17149fcba87c16648861e698cddfbdeabada83f64fa5",
+        "bytes": 7558,
+        "width": 180,
+        "height": 240
+      },
+      "changes": "Resized to fit 240 × 240; converted to WebP; metadata removed."
+    }
+  ]
+}
