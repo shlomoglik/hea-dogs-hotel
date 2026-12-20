@@ -120,8 +120,10 @@ for (const lang of ['he', 'en'] as const) {
         );
         await expect(row).toHaveCount(0);
         await nav('calendar');
-        await expect(page.locator('[aria-current=date] span')).toHaveText(
-          String(before + 2),
+        await expect(
+          page.locator('.monthGrid [aria-current=date]'),
+        ).toHaveAccessibleName(
+          new RegExp(t('nights') + ': ' + (before + 2) + '(?:,|$)'),
         );
         await expect(row.getByText('08:15')).toBeVisible();
         await capture(page, variant + '-calendar');
