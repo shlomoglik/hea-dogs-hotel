@@ -1,3 +1,6 @@
+import { DateTimeField } from '@/lib/components/common/StayField';
+import { calendarDate } from '@/lib/boarding/formDates';
+import { ChoiceField } from '@/lib/components/common/ChoiceField';
 import { AgreementSettings } from '@/lib/components/Agreements/Agreements';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
@@ -11,9 +14,7 @@ import {
   Heading,
   Panel,
   Loaded,
-  Field,
   Notes,
-  SelectField,
   FormActions,
   useAction,
   Detail,
@@ -50,18 +51,13 @@ function RuleForm({
   }
   return (
     <form className='stack' noValidate onSubmit={submit}>
-      <SelectField
+      <ChoiceField
         label='restriction'
         name='mode'
+        empty={null}
         defaultValue={active ? saved.mode : 'review'}
-      >
-        {restrictionModes.map((key) => (
-          <option key={key} value={key}>
-            {t(key)}
-          </option>
-        ))}
-        {active && <option value='clear'>{t('clear')}</option>}
-      </SelectField>
+        options={active ? [...restrictionModes, 'clear'] : restrictionModes}
+      />
       <Notes
         label='reason'
         name='reason'
@@ -89,7 +85,8 @@ function RuleForm({
 export default function Settings() {
   const { user, t, lang } = useUserContext();
   const resource = useResource<IRestriction[]>(user, 'admin/restrictions');
-  const [day, setDay] = useState(() => hotelDay());
+  const [dayText, setDay] = useState(() => hotelDay());
+  const day = calendarDate(dayText) ?? '';
   return (
     <div className='narrow'>
       <Link href='/app/admin'>{t('returnToDesk')}</Link>
@@ -112,12 +109,12 @@ export default function Settings() {
               <Panel title='restrictions'>
                 <div className='stack small'>
                   <p>{t('restrictionHelp')}</p>
-                  <Field
-                    type='date'
+                  <DateTimeField
+                    kind='date'
                     label='day'
-                    dir='ltr'
-                    value={day}
-                    onChange={(e) => setDay(e.target.value)}
+                    allowPast
+                    value={dayText}
+                    onChange={setDay}
                   />
                   <RuleForm
                     key={day + '/' + (previous?.revision ?? 0)}

@@ -1,6 +1,6 @@
 # Booking dates and times
 
-The [booking form](../src/lib/components/InvitationForm/InvitationForm.tsx) uses [StayField](../src/lib/components/common/StayField.tsx) for arrival and departure. This first part of [#11](https://github.com/shlomoglik/hea-dogs-hotel/issues/11) leaves dropdowns, other screens and reception hours (#8) separate.
+The [booking form](../src/lib/components/InvitationForm/InvitationForm.tsx) uses [StayField](../src/lib/components/common/StayField.tsx) for arrival and departure. The booking-specific rules remain separate from staff reporting and reception hours (#8). [PR #34](https://github.com/shlomoglik/hea-dogs-hotel/pull/34) extends the same controls to staff dates and opening-hour clocks.
 
 ## Using the fields
 
@@ -9,6 +9,8 @@ The [booking form](../src/lib/components/InvitationForm/InvitationForm.tsx) uses
 - Both dates are required. Times can be blank on multi-day stays. A same-day visit needs both times with departure later than arrival. Errors on save or submit focus the affected field and describe the problem in the selected language.
 
 ## Reusing the pattern
+
+Staff screens use `DateTimeField` with `allowPast` for date filters, restrictions and exceptions. Opening-hour boundaries use the same clock with the existing four-digit typing shortcut. Staff filters normalize complete dates before filtering and reject malformed text instead of interpreting it as an empty filter. Booking `StayField` retains its original required markers, titles and no-past picker policy.
 
 Keep the raw strings in the parent form across language changes. Pass the stay key, text and change handler to `StayField`. The arrival day gives an empty departure calendar a starting point without filling it in. [StayPicker](../src/lib/components/common/StayPicker.tsx) holds temporary choices in a Material UI dialog. It uses the MIT edition of MUI X Date Pickers 9.10.1, already in the lockfile, with the existing Day.js adapter. The calendar follows the locale and the numeric clock reads hours then minutes in both directions.
 

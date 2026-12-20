@@ -6,7 +6,7 @@ This part of [#8](https://github.com/shlomoglik/hea-dogs-hotel/issues/8) records
 
 1. Sign in as a manager (existing `admin` role). Open **Staff desk → Settings → Opening hours** or **ממשק צוות ← הגדרות ← שעות פעילות**.
 2. Edit a weekday. Choose **Closed** or add one or more time windows for arrivals, pickups or both. Mark each window as regular or **By appointment only**. This label records a coordination requirement. It does not arrange an appointment or send a message.
-3. Use 24-hour Israel time (`Asia/Jerusalem`). Enter four digits or `HH:mm`. The end must be later on the same day. Windows for the same activity can touch but cannot overlap, even if one needs an appointment. Independent arrival and pickup windows can overlap.
+3. Use 24-hour Israel time (`Asia/Jerusalem`). Enter four digits or `HH:mm`, or open the shared clock picker and apply a minute-precise time. The end must be later on the same day. Windows for the same activity can touch but cannot overlap, even if one needs an appointment. Independent arrival and pickup windows can overlap.
 4. Check a date to see which hours apply. A saved exception replaces **all** weekly hours for that date, including on a normally closed day. Use it for shortened hours or a holiday closure. A clock change can make a weekly boundary missing or ambiguous. The preview flags that date and the editor rejects such boundaries on a dated rule.
 5. **Use weekly hours** removes an exception. **Clear hours** returns a weekday to **Not configured**. A closed day remains distinct from a day with no configuration. Cancel or Escape leaves the saved rule untouched.
 

@@ -9,13 +9,14 @@ import styles from './ChoiceField.module.css';
 
 type IChoice = {
   label: IKey;
-  name: string;
-  empty?: IKey;
-  options: readonly IKey[];
+  name?: string;
+  empty?: IKey | null;
+  options: readonly (IKey | { value: string; label: string })[];
   required?: boolean;
   inputRef?: Ref<{ focus(): void }>;
   error?: IKey;
-  defaultValue?: IKey | '';
+  defaultValue?: string;
+  value?: string;
   onChange?: (value: string) => void;
 };
 
@@ -28,6 +29,7 @@ export function ChoiceField({
   inputRef,
   error,
   defaultValue = '',
+  value,
   onChange,
 }: IChoice) {
   const { t, lang } = useLanguage();
@@ -49,7 +51,7 @@ export function ChoiceField({
         name={name}
         required={required}
         displayEmpty
-        defaultValue={defaultValue}
+        {...(value === undefined ? { defaultValue } : { value })}
         onChange={(e) => onChange?.(e.target.value)}
         IconComponent={ExpandMoreRounded}
         MenuProps={{
@@ -65,12 +67,16 @@ export function ChoiceField({
           },
         }}
       >
-        <MenuItem value=''>{t(empty)}</MenuItem>
-        {options.map((key) => (
-          <MenuItem key={key} value={key}>
-            {t(key)}
-          </MenuItem>
-        ))}
+        {empty !== null && <MenuItem value=''>{t(empty)}</MenuItem>}
+        {options.map((option) => {
+          const key = typeof option === 'string' ? option : option.value;
+          const label = typeof option === 'string' ? t(option) : option.label;
+          return (
+            <MenuItem key={key} value={key}>
+              {typeof option === 'string' ? label : <bdi>{label}</bdi>}
+            </MenuItem>
+          );
+        })}
       </Select>
       {error && (
         <div id={errorId}>
