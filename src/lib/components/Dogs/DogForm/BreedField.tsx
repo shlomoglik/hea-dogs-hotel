@@ -60,7 +60,7 @@ function BreedPhoto({ id }: { id: string }) {
           {t('breedPhotoSource')}
         </a>
         {' · '}
-        <a href={source.licenseUrl} target='_blank' rel='noreferrer'>
+        <a href={source.licenseUrl} target='_blank' rel='noreferrer' dir='ltr'>
           {license}
         </a>
         <br />
@@ -140,7 +140,7 @@ export default function BreedField({ initial = '' }: { initial?: string }) {
         <DialogTitle id={titleId}>{t('chooseBreed')}</DialogTitle>
         <DialogContent dividers className={styles.content}>
           {manual ? (
-            <label className='field'>
+            <label className='field' key='manual'>
               <span>{t('manualBreedName')}</span>
               <input
                 autoFocus
@@ -168,7 +168,7 @@ export default function BreedField({ initial = '' }: { initial?: string }) {
             </label>
           ) : (
             <>
-              <label className='field'>
+              <label className='field' key='search'>
                 <span>{t('searchBreeds')}</span>
                 <input
                   autoFocus

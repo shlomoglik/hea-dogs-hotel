@@ -76,8 +76,9 @@ for (const lang of ['he', 'en'] as const) {
         has: page.getByRole('button', { name: breedName, exact: true }),
       });
       const icon = match.locator('img');
-      await expect(icon).toHaveAttribute(
-        'src',
+      const imageUrl = new URL((await icon.getAttribute('src'))!, page.url());
+      expect(imageUrl.origin).toBe(new URL(page.url()).origin);
+      expect(imageUrl.pathname).toMatch(
         /^\/_next\/static\/media\/breed-wd-q29177\./,
       );
       await expect(
