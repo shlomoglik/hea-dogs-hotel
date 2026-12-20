@@ -1,5 +1,9 @@
 import { useState } from 'react';
 import { Temporal } from '@js-temporal/polyfill';
+import LoginRounded from '@mui/icons-material/LoginRounded';
+import LogoutRounded from '@mui/icons-material/LogoutRounded';
+import NightsStayRounded from '@mui/icons-material/NightsStayRounded';
+import styles from './Calendar.module.css';
 import Button from '@mui/material/Button';
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
@@ -15,6 +19,11 @@ import {
 import { Heading, Refresh } from '@/lib/components/common/Boarding';
 import { StaffBookings } from '@/lib/components/Invitations/StaffBookings';
 
+const indicators = [
+  { key: 'arrivals', Icon: LoginRounded },
+  { key: 'departures', Icon: LogoutRounded },
+  { key: 'nights', Icon: NightsStayRounded },
+] as const;
 const groups = ['stays', 'arrivals', 'departures', 'nights'] as const;
 export default function Calendar() {
   const { items, rules, refresh } = useOperations();
@@ -40,8 +49,8 @@ export default function Calendar() {
       <Heading title='calendar'>
         <Refresh onClick={refresh} />
       </Heading>
-      <div className='stack'>
-        <section className='panel month'>
+      <div className={styles.layout}>
+        <section className={'panel month ' + styles.calendar}>
           <div className='spread'>
             <div className='actions'>
               <button
@@ -72,7 +81,7 @@ export default function Calendar() {
             </div>
             <Button onClick={() => setDay(today)}>{t('today')}</Button>
           </div>
-          <div className='monthGrid'>
+          <div className={'monthGrid ' + styles.grid}>
             {Array.from({ length: 7 }, (_, i) => (
               <b key={i}>
                 {firstSunday
@@ -85,7 +94,12 @@ export default function Calendar() {
             ))}
             {days.map((date) => {
               const schedule = scheduleFor(items, date);
-              const count = dogCount(schedule.nights);
+              const counts = indicators
+                .map((indicator) => ({
+                  ...indicator,
+                  count: dogCount(schedule[indicator.key]),
+                }))
+                .filter(({ count }) => count > 0);
               const rule = flags.get(date);
               return (
                 <button
@@ -96,22 +110,35 @@ export default function Calendar() {
                   aria-current={date === today ? 'date' : undefined}
                   aria-label={[
                     displayDay(date, lang),
-                    t('nights'),
-                    count,
-                    rule ? t(rule.mode) : '',
-                  ].join(' ')}
+                    ...counts.map(({ key, count }) => t(key) + ': ' + count),
+                    ...(rule ? [t(rule.mode)] : []),
+                  ].join(', ')}
                   className={rule ? 'flagged' : ''}
                   onClick={() => setDay(date)}
                 >
                   <b>{Number(date.slice(-2))}</b>
-                  <span>{count}</span>
+                  <span className={styles.counts} aria-hidden='true'>
+                    {counts.map(({ key, Icon, count }) => (
+                      <span key={key} className={styles[key]}>
+                        <Icon fontSize='inherit' />
+                        {count}
+                      </span>
+                    ))}
+                  </span>
                 </button>
               );
             })}
           </div>
-          <p className='legend'>
-            {t('nights')} · <span>{t('restrictions')}</span>
-          </p>
+          <ul className={styles.legend}>
+            {indicators.map(({ key, Icon }) => (
+              <li key={key} className={styles[key]}>
+                <Icon fontSize='inherit' /> {t(key)}
+              </li>
+            ))}
+            <li className='legend'>
+              <span>{t('restrictions')}</span>
+            </li>
+          </ul>
         </section>
         <div className='stack small'>
           <h2>{displayDay(day, lang, true)}</h2>
@@ -122,22 +149,26 @@ export default function Calendar() {
           )}
           <p>{t('dayHelp')}</p>
           <div className='segmented'>
-            {groups.map((group) => (
-              <button
-                type='button'
-                aria-pressed={filter === group}
-                key={group}
-                onClick={() => setFilter(group)}
-              >
-                {t(group)} ·{' '}
-                {group === 'nights'
-                  ? dogCount(focused[group])
-                  : focused[group].length}
-              </button>
-            ))}
+            {groups.map((group) => {
+              const count =
+                group === 'stays'
+                  ? focused.stays.length
+                  : dogCount(focused[group]);
+              return (
+                <button
+                  type='button'
+                  aria-pressed={filter === group}
+                  key={group}
+                  onClick={() => setFilter(group)}
+                >
+                  {t(group)}
+                  {count > 0 && ' · ' + count}
+                </button>
+              );
+            })}
           </div>
+          <StaffBookings items={focused[filter]} refresh={refresh} />
         </div>
-        <StaffBookings items={focused[filter]} refresh={refresh} />
       </div>
     </>
   );
