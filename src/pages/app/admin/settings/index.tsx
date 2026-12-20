@@ -99,6 +99,13 @@ export default function Settings() {
           <AccessTimeRounded fontSize='small' />
           {t('openingHours')}
         </Button>
+        <Button
+          component={Link}
+          href='/app/admin/settings/breeds'
+          variant='outlined'
+        >
+          {t('breedSuggestions')}
+        </Button>
       </Heading>
       <Loaded resource={resource}>
         {(rules) => {

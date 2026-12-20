@@ -12,7 +12,10 @@ import { searchBreedCatalog } from '@/lib/boarding/breedCatalog';
 import { offlineBreedCatalog } from '@/lib/boarding/breedCatalogOffline';
 import { manifest, thumbnailAssets } from '@/lib/boarding/breedThumbnailAssets';
 import { breedCatalogPlaceholderPath } from '@/lib/boarding/breedCatalogSeed';
-import { dogSchema } from '@/lib/boarding/model';
+import {
+  manualBreedName,
+  type BreedSelection,
+} from '@/lib/boarding/breedSelection';
 import { useLanguage } from '@/lib/context/userContext';
 import styles from './BreedField.module.css';
 
@@ -70,7 +73,13 @@ function BreedPhoto({ id }: { id: string }) {
   );
 }
 
-export default function BreedField({ initial = '' }: { initial?: string }) {
+export default function BreedField({
+  initial = '',
+  onSelect,
+}: {
+  initial?: string;
+  onSelect: (selection: BreedSelection) => void;
+}) {
   const { t, lang } = useLanguage();
   const labelId = useId();
   const valueId = useId();
@@ -91,18 +100,19 @@ export default function BreedField({ initial = '' }: { initial?: string }) {
     setOpen(true);
   }
 
-  function select(breed: string) {
+  function select(breed: string, selection: BreedSelection) {
+    onSelect(selection);
     setValue(breed);
     setOpen(false);
   }
 
   function selectManual() {
-    const parsed = dogSchema.shape.dogBread.safeParse(manualValue);
-    if (!parsed.success || !/\p{Letter}/u.test(parsed.data)) {
+    const parsed = manualBreedName.safeParse(manualValue);
+    if (!parsed.success) {
       setInvalid(true);
       return;
     }
-    select(parsed.data);
+    select(parsed.data, { origin: 'manual' });
   }
 
   const matches =
@@ -189,7 +199,9 @@ export default function BreedField({ initial = '' }: { initial?: string }) {
                     <li key={id}>
                       <Button
                         type='button'
-                        onClick={() => select(names[lang].label)}
+                        onClick={() =>
+                          select(names[lang].label, { origin: 'catalog', id })
+                        }
                       >
                         {names[lang].label}
                       </Button>
