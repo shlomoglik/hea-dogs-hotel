@@ -1,4 +1,10 @@
-import { createContext, useContext, useId, useState } from 'react';
+import {
+  createContext,
+  useContext,
+  useId,
+  useState,
+  type ReactNode,
+} from 'react';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
@@ -141,6 +147,7 @@ export default function StayPicker({
   allowPast = false,
   availability,
   chooseDateFirst,
+  suggestion,
   cancel,
   apply,
 }: {
@@ -151,6 +158,7 @@ export default function StayPicker({
   allowPast?: boolean;
   availability?: Availability;
   chooseDateFirst?: boolean;
+  suggestion?: (selected: string | null) => ReactNode;
   cancel: () => void;
   apply: (next: string) => void;
 }) {
@@ -273,6 +281,7 @@ export default function StayPicker({
           </div>
         )}
         {chooseDateFirst && <p>{handoffText(lang, 'choose-day')}</p>}
+        {suggestion?.(selected)}
       </DialogContent>
       <DialogActions>
         <Button type='button' className='clearChoice' onClick={() => apply('')}>
