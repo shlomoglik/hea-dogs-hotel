@@ -160,6 +160,18 @@ export default function InvitationForm({
                   label={key}
                   error={invalidField === key ? action.error : undefined}
                   value={entered[key]}
+                  handoff={
+                    key === 'startDate' || key === 'sHour'
+                      ? 'arrival'
+                      : 'pickup'
+                  }
+                  forDate={
+                    key === 'sHour'
+                      ? (calendarDate(entered.startDate) ?? undefined)
+                      : key === 'eHour'
+                        ? (calendarDate(entered.endDate) ?? undefined)
+                        : undefined
+                  }
                   reference={
                     key === 'endDate'
                       ? (calendarDate(entered.startDate) ?? undefined)

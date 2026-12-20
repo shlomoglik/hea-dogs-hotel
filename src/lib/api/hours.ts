@@ -3,6 +3,12 @@ import { hoursSchema, weekdayForDate, type IHours } from '../boarding/hours';
 import { checkRevision, BoardingError } from '../boarding/model';
 import type { IStay } from '../boarding/dates';
 import { evaluateHandoffHours } from './handoffHours';
+import { dayList } from '../boarding/calendar';
+import {
+  handoffDay,
+  type Handoff,
+  type HandoffMonth,
+} from '../boarding/handoffAvailability';
 
 const days = (db: Firestore) => db.collection('settings/openingHours/days');
 
@@ -47,16 +53,15 @@ export async function updateHours(
   });
 }
 
-// Read the same documents updated by the manager, including absent overrides.
-// This keeps the decision serializable with changes to either endpoint.
-export async function enforceHandoffHours(
-  tx: Transaction,
+async function handoffRules(
+  reader: Pick<Firestore | Transaction, 'getAll'>,
   db: Firestore,
-  stay: IStay,
+  dates: string[],
 ) {
-  const endpoints = [stay.startDate, stay.endDate];
-  const keys = new Set(endpoints.flatMap((day) => [day, weekdayForDate(day)]));
-  const docs = await tx.getAll(...[...keys].map((day) => days(db).doc(day)));
+  const keys = new Set(dates.flatMap((day) => [day, weekdayForDate(day)]));
+  const docs = await reader.getAll(
+    ...[...keys].map((day) => days(db).doc(day)),
+  );
   const rules: IHours[] = [];
   const unclear = new Set<string>();
   for (const doc of docs) {
@@ -65,18 +70,49 @@ export async function enforceHandoffHours(
     if (rule) rules.push(rule);
     else unclear.add(doc.id);
   }
-  const result = evaluateHandoffHours(rules, stay);
-  if (result.kind === 'invalid-stay') throw new BoardingError(result.error);
-
   // A damaged dated rule may have replaced the weekly hours. Only a valid
   // dated override can settle this endpoint when its weekly rule is unclear.
-  function isKnown(day: string) {
+  const isKnown = (day: string) => {
     return (
       !unclear.has(day) &&
       (!unclear.has(weekdayForDate(day)) ||
         rules.some((rule) => rule.day === day && rule.windows !== null))
     );
-  }
+  };
+  return { rules, isKnown };
+}
+
+export async function readHandoffMonth(
+  db: Firestore,
+  month: string,
+  handoff: Handoff,
+) {
+  const { days: dates } = dayList(month + '-01');
+  const { rules, isKnown } = await handoffRules(db, db, dates);
+  return Object.fromEntries(
+    dates.map((date) => [
+      date,
+      isKnown(date)
+        ? handoffDay(rules, date, handoff)
+        : { kind: 'schedule-needs-review' },
+    ]),
+  ) as HandoffMonth;
+}
+
+// Read the same documents updated by the manager, including absent overrides.
+// This keeps the decision serializable with changes to either endpoint.
+export async function enforceHandoffHours(
+  tx: Transaction,
+  db: Firestore,
+  stay: IStay,
+) {
+  const { rules, isKnown } = await handoffRules(tx, db, [
+    stay.startDate,
+    stay.endDate,
+  ]);
+  const result = evaluateHandoffHours(rules, stay);
+  if (result.kind === 'invalid-stay') throw new BoardingError(result.error);
+
   if (
     isKnown(stay.startDate) &&
     (result.arrival === 'closed' || result.arrival === 'outside-hours')

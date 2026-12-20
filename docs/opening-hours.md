@@ -24,7 +24,13 @@ A closed endpoint or a time clearly outside its applicable windows returns a loc
 
 An appointment-only window may be submitted or approved. The decision itself provides no evidence that an appointment has been coordinated. When hours change before approval, a pending request at a now-blocked time stays pending and staff see which endpoint needs review. Saving a draft and reading or managing an already approved stay apply their existing rules.
 
-The booking picker still accepts date and time input without consulting the manager schedule. Public hours, next available slots and appointment handling belong to separate work.
+## Customer booking picker
+
+The signed-in booking form requests one month and one handoff at a time through `GET /api/handoff-availability`. The response is limited to applicable hours or status codes for the requested dates. It contains no booking or occupancy data, private audit fields, notes or revisions. Manager settings stay behind the existing admin endpoints.
+
+Dates with a clear closure or no window for the chosen activity are crossed out and unavailable in that date picker. Selecting an available date shows its regular and appointment-only windows. The clock lists those windows and prevents applying a clearly outside-hour time. Exact closing times that still need policy remain selectable with a staff-review note. An unconfigured or unclear day remains selectable. Empty times remain optional under the current validation, and an interior closure does not constrain the duration of a stay.
+
+Availability is an advisory view of current configuration, with no slot reservation or appointment confirmation. Manually typed values and drafts keep their existing behavior. Submission and approval continue to check the current rules in their transactions. If the preview cannot load, staff still check the current hours through the existing server path. No next-slot recommendation is inferred from an unconfigured day.
 
 ## Checks
 
