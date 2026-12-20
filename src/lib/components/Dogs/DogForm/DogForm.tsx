@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import Button from '@mui/material/Button';
+import BreedField from './BreedField';
 import { ChoiceField } from '../../common/ChoiceField';
 import { dogSchema, genders, type IDog } from '@/lib/boarding/model';
 import { api } from '@/lib/boarding/client';
@@ -16,10 +17,12 @@ export default function DogForm({
   dog,
   onSaved,
   onCancel,
+  browseBreeds = false,
 }: {
   dog?: IDog;
   onSaved: (id: string) => Promise<void>;
   onCancel?: () => void;
+  browseBreeds?: boolean;
 }) {
   const { t, user, notify } = useUserContext();
   const action = useAction();
@@ -73,14 +76,18 @@ export default function DogForm({
             maxLength={160}
             defaultValue={initial?.dogName}
           />
-          <Field
-            required
-            name='dogBread'
-            label='dogBread'
-            dir='auto'
-            maxLength={160}
-            defaultValue={initial?.dogBread}
-          />
+          {browseBreeds ? (
+            <BreedField initial={initial?.dogBread} />
+          ) : (
+            <Field
+              required
+              name='dogBread'
+              label='dogBread'
+              dir='auto'
+              maxLength={160}
+              defaultValue={initial?.dogBread}
+            />
+          )}
           <Field
             required
             name='dogAge'

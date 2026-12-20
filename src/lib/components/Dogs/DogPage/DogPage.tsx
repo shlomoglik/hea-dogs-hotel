@@ -19,6 +19,7 @@ export default function DogPage() {
           return dog ? (
             <div className='stack'>
               <DogForm
+                browseBreeds
                 key={dog.id}
                 dog={dog}
                 onSaved={async () => {

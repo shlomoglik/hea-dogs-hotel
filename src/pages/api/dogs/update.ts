@@ -15,7 +15,14 @@ export default endpoint(
     await db.runTransaction(async (tx) => {
       const dog = readDog(await tx.get(ref));
       checkRevision(input.revision, dog.revision);
-      tx.update(ref, { ...input, revision: dog.revision + 1 });
+      // The input schema trims text. Preserve the saved spelling and spacing
+      // when an edit does not change the validated breed value.
+      const dogBread =
+        typeof dog.dogBread === 'string' &&
+        input.dogBread === dog.dogBread.trim()
+          ? dog.dogBread
+          : input.dogBread;
+      tx.update(ref, { ...input, dogBread, revision: dog.revision + 1 });
     });
     return { id: ref.id };
   },
