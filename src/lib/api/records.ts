@@ -6,6 +6,7 @@ import type {
 } from 'firebase-admin/firestore';
 import type { IActor } from './endpoint';
 import { evidence } from '../boarding/agreement';
+import { breedSelectionSchema, type BreedSelection } from '../boarding/breedSelection';
 import {
   BoardingError,
   type IBooking,
@@ -39,13 +40,15 @@ export function readProfile(doc: DocumentSnapshot, actor?: IActor): IProfile {
   };
 }
 
-function dogFields(id: string, data: DocumentData): IDog {
+function dogFields(id: string, data: DocumentData): IDog & { breedSelection?: BreedSelection } {
+  const selection = breedSelectionSchema.safeParse(data.breedSelection);
   // Retain the original field spelling for existing Firestore dogs.
   return {
     id,
     dogId: id,
     dogName: data.dogName,
     dogBread: data.dogBread ?? '',
+    ...(selection.success ? { breedSelection: selection.data } : {}),
     dogGender: data.dogGender,
     dogAge: data.dogAge ?? '',
     dogPhysicalDescription: data.dogPhysicalDescription ?? '',
@@ -59,7 +62,7 @@ function dogFields(id: string, data: DocumentData): IDog {
   };
 }
 
-export function readDog(doc: DocumentSnapshot): IDog {
+export function readDog(doc: DocumentSnapshot) {
   const data = doc.data();
   if (!data) throw new BoardingError('invalidDog', 404);
   return dogFields(doc.id, data);

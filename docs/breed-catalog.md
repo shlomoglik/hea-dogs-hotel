@@ -51,3 +51,11 @@ Search text is transient. **Not found? Enter manually** opens a separate input i
 The API still stores the `dogBread` string, including legacy spelling and spacing on unrelated edits. Stable ID persistence, manual-origin recording and a private review queue remain separate #10 work.
 
 The [browser tests](../tests/e2e/breed-picker.e2e.ts) cover the flow from synthetic sign-in. The [booking draft tests](../tests/e2e/drafts.e2e.ts) cover the form inside booking.
+
+## Saved choices and the manager queue
+
+A catalog choice stores its stable ID and origin with the selected `dogBread` label. An explicit manual choice stores its manual origin. Older clients can still send the original text-only payload. When the text is unchanged, the exact stored spelling and spacing and any prior selection survive. If an older client changes the text, stale evidence is cleared. The service accepts a catalog ID only with one of that entry's two localized labels. Manual names must satisfy the existing length limit, have a letter and contain no control characters.
+
+A successful save of a new manual breed may contribute one vote per account for that normalized name. Names and known aliases already in the catalog and values with contact-like punctuation or digits stay out of the queue. Only the aggregate name, distinct-account count and pending status appear under **Settings → Breed suggestions**. The per-account marker and save receipt remain private server records. A custom breed may be used on several dogs without increasing that account's vote. Votes represent proposals received, so changing a dog's breed later leaves its past vote in the count.
+
+The dog write, retry receipt and any vote are committed together. Replaying the same request key and payload returns the original result. A changed payload under the same key conflicts. An older client without a request key keeps the existing create/update behavior, and vote deduplication still applies. The manager list uses the existing admin role and exposes no account, dog, original text or profile fields. The queue supports review only. It has no publication or catalog editing action. Use synthetic entries to test before any separate hosted rollout.

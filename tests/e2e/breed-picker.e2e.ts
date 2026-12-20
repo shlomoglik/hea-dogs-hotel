@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import admin from '../../src/lib/firebase/admin';
 import { assertIsolated } from '../isolated';
-import { capture, labels, login, open } from './helpers';
+import { capture, labels, login, open, token } from './helpers';
 
 assertIsolated();
 
@@ -10,7 +10,7 @@ for (const lang of ['he', 'en'] as const) {
   const variant = mobile ? 'he-mobile' : 'en-desktop';
   test(
     'uses the offline breed catalog from the customer dog profile · ' + variant,
-    async ({ browser }) => {
+    async ({ browser, request }) => {
       const uid = 'demo-breed-picker-' + variant;
       const t = labels(lang);
       const mixed = lang === 'he' ? 'מעורב' : 'Mixed breed';
@@ -126,7 +126,16 @@ for (const lang of ['he', 'en'] as const) {
       await page
         .getByRole('button', { name: t('addDog'), exact: true })
         .click();
-      expect((await create).ok()).toBe(true);
+      const created = await create;
+      expect(created.ok()).toBe(true);
+      const {
+        ids: [id],
+      } = await created.json();
+      const savedDog = existing.parent.doc(id);
+      expect((await savedDog.get()).get('breedSelection')).toEqual({
+        origin: 'catalog',
+        id: 'breed-wd-q29177',
+      });
       const fern = page.getByRole('link', { name: /Demo Fern/ });
       await expect(fern).toBeVisible();
       await page.reload();
@@ -141,7 +150,7 @@ for (const lang of ['he', 'en'] as const) {
       await expect(dialog).toBeHidden();
       await expect(breed).toHaveValue(mixed);
       await browse.click();
-      await search.fill('Demo unlisted type 0042');
+      await search.fill('Demo unsubmitted search');
       await expect(dialog.getByRole('status')).toHaveText(t('noResults'));
       await search.press('Enter');
       await expect(breed).toHaveValue(mixed);
@@ -155,8 +164,8 @@ for (const lang of ['he', 'en'] as const) {
       await entry.fill('   0042   ');
       await useName.click();
       await expect(entry).toHaveAttribute('aria-invalid', 'true');
-      const custom = 'Demo custom type · דגם';
-      await entry.fill(custom);
+      const custom = lang === 'he' ? 'דגם סינתטי' : 'Demo custom type';
+      await entry.fill('Demo cancelled manual choice');
       await dialog.getByRole('button', { name: t('cancel') }).click();
       await expect(breed).toHaveValue(mixed);
       await browse.click();
@@ -172,6 +181,31 @@ for (const lang of ['he', 'en'] as const) {
       await page.reload();
       await fern.click();
       await expect(breed).toHaveValue(custom);
+      expect((await savedDog.get()).get('breedSelection')).toEqual({
+        origin: 'manual',
+      });
+      const suggestions = await request.get('/api/admin/breeds/suggestions', {
+        headers: { Authorization: 'Bearer ' + (await token('demo-manager')) },
+      });
+      expect(suggestions.ok()).toBe(true);
+      const { items } = await suggestions.json();
+      const normalized = custom.toLowerCase();
+      expect(
+        items.find(({ name }: { name: string }) => name === normalized),
+      ).toEqual({
+        name: normalized,
+        count: 1,
+        status: 'pending',
+      });
+      for (const name of [
+        'demo cancelled manual choice',
+        'demo unsubmitted search',
+        'field spaniel',
+        'ספניאל שדה',
+      ])
+        expect(items.map((item: { name: string }) => item.name)).not.toContain(
+          name,
+        );
 
       await page.goto('/app/dogs/legacy');
       await expect(breed).toHaveValue(legacy);
@@ -192,6 +226,7 @@ for (const lang of ['he', 'en'] as const) {
       await expect(breed).toHaveValue(legacy);
       await expect(page.getByLabel(t('dogAge'))).toHaveValue('5');
       expect((await existing.get()).get('dogBread')).toBe(legacy);
+      expect((await existing.get()).get('breedSelection')).toBeUndefined();
       expect(failures).toEqual([]);
       await context.close();
     },

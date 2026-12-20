@@ -1,29 +1,51 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import { endpoint } from '@/lib/api/endpoint';
 import { dogsFor, readDog } from '@/lib/api/records';
+import { checkRevision, keySchema, revisionSchema } from '@/lib/boarding/model';
+import { dogWithBreedSchema } from '@/lib/boarding/breedSelection';
 import {
-  checkRevision,
-  dogSchema,
-  keySchema,
-  revisionSchema,
-} from '@/lib/boarding/model';
+  captureBreedSuggestions,
+  breedSuggestion,
+  validateBreedSelection,
+} from '@/lib/api/breedSuggestions';
+import { saveDogOnce } from '@/lib/api/dogSave';
+
 export default endpoint(
   'PATCH',
   'signedIn',
-  dogSchema.extend({ dogId: keySchema, revision: revisionSchema }),
-  async ({ db, actor }, input) => {
+  dogWithBreedSchema.extend({ dogId: keySchema, revision: revisionSchema }),
+  async (context, input) => {
+    const { db, actor, request } = context;
     const ref = dogsFor(db, actor.uid).doc(input.dogId);
-    await db.runTransaction(async (tx) => {
-      const dog = readDog(await tx.get(ref));
-      checkRevision(input.revision, dog.revision);
-      // The input schema trims text. Preserve the saved spelling and spacing
-      // when an edit does not change the validated breed value.
-      const dogBread =
-        typeof dog.dogBread === 'string' &&
-        input.dogBread === dog.dogBread.trim()
-          ? dog.dogBread
-          : input.dogBread;
-      tx.update(ref, { ...input, dogBread, revision: dog.revision + 1 });
-    });
-    return { id: ref.id };
+    validateBreedSelection(input.dogBread, input.breedSelection);
+    return saveDogOnce(
+      context,
+      'update',
+      request.headers['idempotency-key'],
+      input,
+      async (tx) => {
+        const dog = readDog(await tx.get(ref));
+        checkRevision(input.revision, dog.revision);
+        const sameBreed =
+          typeof dog.dogBread === 'string' &&
+          input.dogBread === dog.dogBread.trim();
+        if (!sameBreed) {
+          await captureBreedSuggestions(tx, db, actor.uid, [
+            breedSuggestion(input.dogBread, input.breedSelection),
+          ]);
+        }
+        tx.update(ref, {
+          ...input,
+          dogBread: sameBreed ? dog.dogBread : input.dogBread,
+          breedSelection:
+            input.breedSelection ??
+            (sameBreed
+              ? (dog.breedSelection ?? FieldValue.delete())
+              : FieldValue.delete()),
+          revision: dog.revision + 1,
+        });
+        return { id: ref.id };
+      },
+    );
   },
 );
