@@ -1,8 +1,13 @@
 import { useRef, useState, type FormEvent } from 'react';
 import Button from '@mui/material/Button';
+import AgeField, { type AgeDeclaration } from './AgeField';
 import BreedField from './BreedField';
 import { ChoiceField } from '../../common/ChoiceField';
-import { dogSchema, genders, type IDog } from '@/lib/boarding/model';
+import { genders, type IDog } from '@/lib/boarding/model';
+import {
+  dogProfileWriteSchema,
+  hasDogAge,
+} from '@/lib/boarding/dogProfileWrite';
 import { api } from '@/lib/boarding/client';
 import type { BreedSelection } from '@/lib/boarding/breedSelection';
 import { useUserContext } from '@/lib/context/userContext';
@@ -26,15 +31,19 @@ export default function DogForm({
   const { t, user, notify } = useUserContext();
   const action = useAction();
   const [initial] = useState(dog);
+  const ageDeclaration = useRef<AgeDeclaration>(undefined);
   const breedSelection = useRef<BreedSelection>(undefined);
   const lastSave = useRef<{ body: string; key: string }>(undefined);
   const genderInput = useRef<{ focus(): void }>(null);
   const [genderError, setGenderError] = useState(false);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const parsed = dogSchema.safeParse(
-      Object.fromEntries(new FormData(event.currentTarget)),
-    );
+    const parsed = dogProfileWriteSchema
+      .refine(hasDogAge, { path: ['dogAge'] })
+      .safeParse({
+        ...Object.fromEntries(new FormData(event.currentTarget)),
+        ageDeclaration: ageDeclaration.current,
+      });
     if (!parsed.success) {
       const onlyGender = parsed.error.issues.every(
         ({ path }) => path[0] === 'dogGender',
@@ -45,6 +54,9 @@ export default function DogForm({
     }
     const details = {
       ...parsed.data,
+      ...(ageDeclaration.current
+        ? { ageDeclaration: ageDeclaration.current }
+        : {}),
       ...(breedSelection.current
         ? { breedSelection: breedSelection.current }
         : {}),
@@ -102,13 +114,11 @@ export default function DogForm({
               breedSelection.current = selection;
             }}
           />
-          <Field
-            required
-            name='dogAge'
-            label='dogAge'
-            dir='auto'
-            maxLength={160}
-            defaultValue={initial?.dogAge}
+          <AgeField
+            dog={initial}
+            onSelect={(declaration) => {
+              ageDeclaration.current = declaration;
+            }}
           />
           <ChoiceField
             required

@@ -1,6 +1,6 @@
 # Dog age evidence
 
-[#44](https://github.com/shlomoglik/hea-dogs-hotel/issues/44) starts with the optional dog record type and a pure calculation. The create/update payload, required legacy `dogAge` string, Firestore readers and writers, booking snapshots, reports and user interface keep their current behavior.
+[#44](https://github.com/shlomoglik/hea-dogs-hotel/issues/44) defines the versioned dog age record, its calculation, and the shared customer form. Existing text-only records retain their text without guessing when the age was reported.
 
 | Evidence kind | Version 1 fields | Derived display data |
 | --- | --- | --- |
@@ -12,8 +12,10 @@ Use `hotelDay(serverNow)` for the declaration date and `hotelDay(now)` for the d
 
 A missing, unrecognized, invalid or unusable evidence object returns the existing age text verbatim. That text has no inferred reference date and never advances automatically. The declaration contract rejects caller-supplied reference dates. The creation helper also rejects future evidence relative to the trusted day. Nonnegative safe integers are accepted for reported years. No business maximum age is assumed.
 
-## Integration acceptance for the next slice
+## Customer form and persistence
 
-- Use one compact localized trigger in add/edit and the booking add-dog dialog. Give full-date, month/year and reported years/months entry explicit precision. Display a range or a labelled approximation for month-only and reported ages, and show the source and declaration date where applicable. Keep untouched legacy text visible with unknown reference date.
-- Validate an explicit declaration with the shared contract and invoke `createDogAgeEvidence` with a trusted server day. Protect the update with the existing authorization and revision checks. Preserve the exact old `dogAge` text and stored evidence on unrelated edits, and retain the original reference date on retries of the same committed submission. Only a deliberate re-report receives a new reference date. Keep the required age policy and existing client compatibility. When older clients edit the age, define how conflicting legacy text and evidence are handled before allowing persistence.
-- Verify real add/edit and booking-modal flows with synthetic emulator data and browser save/reopen. Cover Hebrew RTL and English LTR, mobile and desktop, keyboard/focus, cancel, locale changes, invalid dates, repeat submissions, unrelated edits, old clients and original snapshots. Migrate live consumers separately and retain historical booking snapshots.
+The compact age button opens a dialog for a known birth date, a known birth month and year, or reported years and months. Apply previews the selection on the form. Saving sends the declaration to the existing owner-authorized dog API, which validates it against the current Jerusalem civil date. The server stores versioned evidence and a readable compatibility age string. The customer cannot set a report date or supply stored evidence. Cancel or an unrelated edit preserves the stored basis and exact legacy text. The dog age remains required.
+
+The existing save receipt makes a retry of a committed declaration reuse that result. A legacy client submitting the same text leaves the evidence intact. A legacy edit that changes the age string removes the conflicting evidence and keeps the new text unanchored. The dog list and read-only details use the shared localized calculation. Newly written booking snapshots can include evidence when present. Existing snapshots are not rewritten.
+
+Synthetic tests cover both languages, owner-only updates, save/reopen, passage of time and unrelated edits. Leap-day and month-end calculations are tested with fixed civil dates. Hosted behavior requires separate verification.

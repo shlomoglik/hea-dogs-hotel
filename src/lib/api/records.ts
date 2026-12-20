@@ -5,6 +5,7 @@ import type {
   Transaction,
 } from 'firebase-admin/firestore';
 import type { IActor } from './endpoint';
+import { dogAgeEvidenceSchema } from '../boarding/dogAge';
 import { evidence } from '../boarding/agreement';
 import { breedSelectionSchema, type BreedSelection } from '../boarding/breedSelection';
 import {
@@ -41,6 +42,7 @@ export function readProfile(doc: DocumentSnapshot, actor?: IActor): IProfile {
 }
 
 function dogFields(id: string, data: DocumentData): IDog & { breedSelection?: BreedSelection } {
+  const age = dogAgeEvidenceSchema.safeParse(data.ageEvidence);
   const selection = breedSelectionSchema.safeParse(data.breedSelection);
   // Retain the original field spelling for existing Firestore dogs.
   return {
@@ -51,6 +53,7 @@ function dogFields(id: string, data: DocumentData): IDog & { breedSelection?: Br
     ...(selection.success ? { breedSelection: selection.data } : {}),
     dogGender: data.dogGender,
     dogAge: data.dogAge ?? '',
+    ...(age.success ? { ageEvidence: age.data } : {}),
     dogPhysicalDescription: data.dogPhysicalDescription ?? '',
     feeding: data.feeding ?? '',
     feedingFrequency: data.feedingFrequency ?? '',

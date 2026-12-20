@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import admin from '../../src/lib/firebase/admin';
 import { assertIsolated } from '../isolated';
-import { capture, labels, login, open, token } from './helpers';
+import { capture, labels, login, open, token, enterDogAge } from './helpers';
 
 assertIsolated();
 
@@ -29,14 +29,14 @@ for (const lang of ['he', 'en'] as const) {
       await existing.set({
         dogName: 'Demo Birch',
         dogBread: legacy,
-        dogAge: '4',
+        dogAge: '  about four  ',
         dogGender: 'Male',
         revision: 0,
       });
 
       await page.getByRole('link', { name: t('addDog'), exact: true }).click();
       await page.getByLabel(t('dogName')).fill('Demo Fern');
-      await page.getByLabel(t('dogAge')).fill('3');
+      await enterDogAge(page, lang, '3');
       await page.getByRole('combobox', { name: t('dogGender') }).click();
       await page
         .getByRole('option', { name: t('Female'), exact: true })
@@ -117,7 +117,7 @@ for (const lang of ['he', 'en'] as const) {
       await expect(page.getByLabel(translated('dogName'))).toHaveValue(
         'Demo Fern',
       );
-      await expect(page.getByLabel(translated('dogAge'))).toHaveValue('3');
+      await expect(page.getByRole('button', { name: translated('dogAge') + ':' })).toContainText('3');
       await page.getByRole('button', { name: translated('language') }).click();
 
       const create = page.waitForResponse((response) =>
@@ -213,7 +213,7 @@ for (const lang of ['he', 'en'] as const) {
       await page.keyboard.press('Escape');
       await expect(browse).toBeFocused();
       await expect(breed).toHaveValue(legacy);
-      await page.getByLabel(t('dogAge')).fill('5');
+      await page.getByLabel(t('dogName')).fill('Demo Birch Edited');
       const update = page.waitForResponse((response) =>
         response.url().endsWith('/api/dogs/update'),
       );
@@ -224,7 +224,8 @@ for (const lang of ['he', 'en'] as const) {
       await page.reload();
       await birch.click();
       await expect(breed).toHaveValue(legacy);
-      await expect(page.getByLabel(t('dogAge'))).toHaveValue('5');
+      await expect(page.getByRole('button', { name: t('dogAge') + ':' })).toContainText('about four');
+      expect((await existing.get()).get('dogAge')).toBe('  about four  ');
       expect((await existing.get()).get('dogBread')).toBe(legacy);
       expect((await existing.get()).get('breedSelection')).toBeUndefined();
       expect(failures).toEqual([]);
