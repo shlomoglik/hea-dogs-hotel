@@ -63,7 +63,7 @@ for (const lang of ['he', 'en'] as const) {
       const browse = page.getByRole('button', { name: copy.browse });
       const dialog = page.getByRole('dialog', { name: copy.browse });
       const search = dialog.getByRole('textbox', { name: copy.search });
-      const breed = page.getByLabel(t('dogBread'));
+      const breed = page.locator('input[name=dogBread]');
       if (mobile) await browse.tap();
       else await browse.press('Enter');
       await expect(dialog).toHaveCSS('direction', mobile ? 'rtl' : 'ltr');
@@ -122,11 +122,13 @@ for (const lang of ['he', 'en'] as const) {
       await dialog
         .getByRole('button', { name: copy.unknown, exact: true })
         .click();
+      await expect(dialog).toBeHidden();
       await expect(breed).toHaveValue(copy.unknown);
       await browse.click();
       await dialog
         .getByRole('button', { name: copy.mixed, exact: true })
         .click();
+      await expect(dialog).toBeHidden();
       await expect(breed).toHaveValue(copy.mixed);
       await browse.click();
       await search.fill('Demo unlisted type 0042');
