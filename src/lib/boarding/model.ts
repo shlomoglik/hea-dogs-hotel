@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { acceptance, type IEvidence } from './agreement';
 import { dateError, type IStay } from './dates';
+import type { DogAgeEvidence } from './dogAge';
 
 export const genders = [
   'Male',
@@ -38,7 +39,12 @@ export const dogSchema = z.strictObject({
   care: note,
 });
 export type IDogInput = z.output<typeof dogSchema>;
-export type IDog = IDogInput & { id: string; dogId: string; revision: number };
+export type IDog = IDogInput & {
+  id: string;
+  dogId: string;
+  revision: number;
+  ageEvidence?: DogAgeEvidence;
+};
 
 export const profileSchema = z.strictObject({
   ownerName: text,

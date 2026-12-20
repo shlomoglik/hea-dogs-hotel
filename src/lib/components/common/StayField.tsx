@@ -8,6 +8,8 @@ import { calendarDate, clockTime } from '@/lib/boarding/formDates';
 import type { IKey } from '@/lib/boarding/catalog';
 import { Problem } from './Boarding';
 import StayPicker from './StayPicker';
+import HandoffPicker from './HandoffPicker';
+import type { Handoff } from '@/lib/boarding/handoffAvailability';
 
 const actions = {
   startDate: 'pickArrivalDate',
@@ -22,6 +24,8 @@ type IStayField = {
   onChange: (value: string) => void;
   reference?: string;
   error?: IKey;
+  handoff?: Handoff;
+  forDate?: string;
 };
 
 export function DateTimeField({
@@ -39,6 +43,8 @@ export function DateTimeField({
   compactTime = false,
   invalid,
   describedBy,
+  handoff,
+  forDate,
 }: {
   label: IKey;
   kind: 'date' | 'time';
@@ -54,6 +60,8 @@ export function DateTimeField({
   compactTime?: boolean;
   invalid?: boolean;
   describedBy?: string;
+  handoff?: Handoff;
+  forDate?: string;
 }) {
   const { lang, t } = useLanguage();
   const id = useId();
@@ -71,6 +79,18 @@ export function DateTimeField({
   const pickerTitle =
     t(title ?? (day ? 'pickDate' : 'pickTime')) +
     (title ? '' : ' · ' + t(label));
+  const pickerProps = {
+    day,
+    title: pickerTitle,
+    allowPast,
+    value: canonical,
+    reference,
+    cancel: () => setOpen(false),
+    apply: (next: string) => {
+      onChange(next);
+      setOpen(false);
+    },
+  };
   return (
     <div className='field stayField'>
       <label htmlFor={id}>
@@ -130,20 +150,12 @@ export function DateTimeField({
           <Problem code={error} />
         </div>
       )}
-      {open && (
-        <StayPicker
-          day={day}
-          title={pickerTitle}
-          allowPast={allowPast}
-          value={canonical}
-          reference={reference}
-          cancel={() => setOpen(false)}
-          apply={(next) => {
-            onChange(next);
-            setOpen(false);
-          }}
-        />
-      )}
+      {open &&
+        (handoff && (day || forDate) ? (
+          <HandoffPicker {...pickerProps} handoff={handoff} forDate={forDate} />
+        ) : (
+          <StayPicker {...pickerProps} chooseDateFirst={!!handoff} />
+        ))}
     </div>
   );
 }
