@@ -4,7 +4,7 @@
 
 - A positive manifest version identifies the catalog release. Assign an opaque `breed-…` ID once. Retain it when editing a label or alias, and never reuse a retired ID. Every entry has Hebrew and English labels and aliases. The app supplies separate localized `mixed` and `unknown` choices even with an empty manifest.
 - Search accepts both languages and ignores case, diacritics and punctuation. It ranks exact matches, name prefixes and then word prefixes. Ties use the display locale and then the ID. An empty query lists the special choices followed by the manifest in order. Duplicate labels and aliases can match several entries.
-- An unmatched legacy value should continue displaying the saved string. A search match alone cannot establish a saved selection. The eventual picker needs to keep manual text entry and persist a stable ID only after an explicit selection, alongside a readable breed value.
+- An unmatched legacy value continues displaying the saved string in the customer editor. A search match alone cannot establish a saved selection. Only a deliberate pick copies the displayed label to the breed field.
 - Each thumbnail declares a placeholder or a local raster path with the original source URL, license name and link, plain-text attribution and placeholder fallback. Display the placeholder when a local file is missing or fails to load. The manifest parser checks that these fields are present and shaped correctly. Rights review and file existence require separate checks when preparing the bundle.
 
 ## Starter catalog
@@ -40,6 +40,12 @@ Metadata licensing does not authorize reuse of a linked photograph. The [foundat
 1. For each added breed, verify the name against a registry or breed club. Keep a reference by stable ID in this guide or the next release’s change record. Write Hebrew labels and aliases independently and review ambiguous matches before release.
 2. For each candidate image, record the original file page, creator, exact license and link, required credit, and any crop or resize. Verify that the license covers distribution and offline caching of the derivative. Keep the applicable license and attribution with the release. If rights or provenance are unresolved, leave that entry as a placeholder.
 3. Bump the manifest version and run `npm test -- --runInBand breedCatalog`. Review ID continuity and the paths of any local assets before bundling a release. Keep the previous validated manifest and assets available for recovery.
-4. Start the future picker with the bundled manifest when no valid newer copy is cached. If a later loader supports refresh, check updates separately from search against a first-party release. Validate the candidate manifest before replacing the last valid copy. A failed refresh or invalid payload leaves the current copy available. A missing or broken image falls back locally without blocking breed selection. Publish a correction with a higher version when replacing a bad release.
+4. The customer picker starts with the bundled manifest. If a later loader supports refresh, check updates separately from search against a first-party release. Validate the candidate manifest before replacing the last valid copy. A failed refresh or invalid payload leaves the current copy available. A missing or broken image falls back locally without blocking breed selection. Publish a correction with a higher version when replacing a bad release.
 
-Picker integration, manual entry, saved-text round trips and loader failure tests belong to the next slices. This release is a local data module.
+## Customer breed selection
+
+On **Add dog** or **Edit dog**, use **Choose a breed from the catalog**. Search in Hebrew or English in either interface. Use Tab and Enter or tap a result to place its localized name in the breed field. The list includes mixed and unknown. Escape cancels, and **Enter breed manually** returns focus to the original field without discarding its text. Switching interface languages keeps the current unsaved breed text.
+
+The existing `dogBread` string remains the value sent to the server. Updates preserve the stored spelling and spacing when the validated breed is unchanged. Existing required-field and length validation still applies. The booking-embedded editor keeps its prior text field. A persistent breed ID requires a separate schema decision. The refresh procedure is a plan for a future loader.
+
+The [browser tests](../tests/e2e/breed-picker.e2e.ts) use synthetic accounts from the root sign-in screen in Hebrew mobile and English desktop. They check catalog selection, the local icon, language changes, manual entry and saved text after reload, including a legacy value.
