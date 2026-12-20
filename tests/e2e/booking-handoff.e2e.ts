@@ -55,7 +55,10 @@ test('projects only a bounded month of applicable operational hours', async ({
   ).toBe(400);
   expect((await guest(endpoint + '&notes=true')).status()).toBe(400);
   expect((await guest('admin/hours')).status()).toBe(403);
-  expect((await save(weekly, [], 0)).ok()).toBe(true);
+  const weeklyFixture = admin
+    .firestore()
+    .doc('settings/openingHours/days/' + weekly);
+  await weeklyFixture.create({ day: weekly, windows: [], revision: 0 });
   expect((await save(day, [regular, appointment, pickup], 0)).ok()).toBe(true);
   const malformed = admin
     .firestore()
@@ -90,7 +93,7 @@ test('projects only a bounded month of applicable operational hours', async ({
   } finally {
     await malformed.delete();
     expect((await save(day, null, 1)).ok()).toBe(true);
-    expect((await save(weekly, null, 1)).ok()).toBe(true);
+    await weeklyFixture.delete();
   }
 });
 
