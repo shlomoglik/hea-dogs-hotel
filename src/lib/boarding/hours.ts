@@ -82,9 +82,12 @@ export const hoursSchema = z
   }));
 export type IHours = z.output<typeof hoursSchema>;
 
+export function weekdayForDate(date: string) {
+  return weekdays[Temporal.PlainDate.from(daySchema.parse(date)).dayOfWeek % 7];
+}
+
 export function hoursForDate(rules: IHours[], date: string) {
-  const weekday =
-    weekdays[Temporal.PlainDate.from(daySchema.parse(date)).dayOfWeek % 7];
+  const weekday = weekdayForDate(date);
   const exception = rules.find((r) => r.day === date && r.windows !== null);
   const rule = exception ?? rules.find((r) => r.day === weekday);
   const windows = rule?.windows ?? null;

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { signalBookingChange } from './bookingSignals';
 import { agreementForSubmission } from './agreements';
 import { enforceDates } from './restrictions';
+import { enforceHandoffHours } from './hours';
 import { bookingEmail } from './bookingEmail';
 import type { ICustomerContext } from './endpoint';
 import {
@@ -136,6 +137,7 @@ export async function saveNewBooking(
       acknowledgement,
     );
     const dogs = await ownedDogs(tx, db, actor.uid, dogIds);
+    if (fields.status !== 'draft') await enforceHandoffHours(tx, db, fields);
     const at = new Date().toISOString();
     const booking: IBooking = {
       ...fields,

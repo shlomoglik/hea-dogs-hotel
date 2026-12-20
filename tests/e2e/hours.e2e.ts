@@ -33,6 +33,11 @@ async function manager(request: APIRequestContext) {
   return { read, write };
 }
 
+// Weekly fixtures can affect other booking tests in the shared emulator.
+test.afterEach(async ({ request }) => {
+  await manager(request);
+});
+
 async function navigate(page: Page, lang: ILocale) {
   const t = labels(lang);
   await login(page, lang, 'demo-manager');
