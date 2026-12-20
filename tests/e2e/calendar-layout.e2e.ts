@@ -139,6 +139,10 @@ for (const [lang, mobile, dateNumber] of [
           expect(calendar!.x).toBeGreaterThan(list!.x + list!.width);
         else expect(list!.x).toBeGreaterThan(calendar!.x + calendar!.width);
         await capture(page, variant + '-compact-calendar', true);
+        if (mobile) {
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await capture(page, variant + '-compact-calendar-month', true);
+        }
         await page
           .getByRole('button', { name: t('nights'), exact: true })
           .click();
