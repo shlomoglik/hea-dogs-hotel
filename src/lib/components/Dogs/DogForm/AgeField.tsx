@@ -40,7 +40,7 @@ export default function AgeField({
   const [years, setYears] = useState('');
   const [months, setMonths] = useState('');
   const today = hotelDay();
-  const current = dog ?? { dogAge: '' };
+  const current = dog ?? { dogAge: '', ageEvidence: undefined };
   const shown = picked
     ? { ...current, ageEvidence: createDogAgeEvidence(picked, today) }
     : current;
