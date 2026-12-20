@@ -7,6 +7,25 @@
 - An unmatched legacy value should continue displaying the saved string. A search match alone cannot establish a saved selection. The eventual picker needs to keep manual text entry and persist a stable ID only after an explicit selection, alongside a readable breed value.
 - Each thumbnail declares a placeholder or a local raster path with the original source URL, license name and link, plain-text attribution and placeholder fallback. Display the placeholder when a local file is missing or fails to load. The manifest parser checks that these fields are present and shaped correctly. Rights review and file existence require separate checks when preparing the bundle.
 
+## Starter catalog
+
+The [bundled version 1](../src/lib/boarding/breedCatalogSeed.ts) contains eight familiar breeds as a starting point. The catalog contract also supplies mixed and unknown. The list is intentionally small and does not measure breed prevalence among hotel customers.
+
+The American Kennel Club’s breed pages were checked for the English breed names. The Hebrew labels and search aliases are authored for HEA. The seed includes no copied descriptions, photos or imported dataset.
+
+| Stable ID | Name reference |
+| --- | --- |
+| `breed-beagle` | [Beagle](https://www.akc.org/dog-breeds/beagle/) |
+| `breed-dachshund` | [Dachshund](https://www.akc.org/dog-breeds/dachshund/) |
+| `breed-french-bulldog` | [French Bulldog](https://www.akc.org/dog-breeds/french-bulldog/) |
+| `breed-german-shepherd` | [German Shepherd Dog](https://www.akc.org/dog-breeds/german-shepherd-dog/) |
+| `breed-golden-retriever` | [Golden Retriever](https://www.akc.org/dog-breeds/golden-retriever/) |
+| `breed-labrador-retriever` | [Labrador Retriever](https://www.akc.org/dog-breeds/labrador-retriever/) |
+| `breed-shih-tzu` | [Shih Tzu](https://www.akc.org/dog-breeds/shih-tzu/) |
+| `breed-yorkshire-terrier` | [Yorkshire Terrier](https://www.akc.org/dog-breeds/yorkshire-terrier/) |
+
+All entries use the existing HEA dog mark at `/hea.svg` as the local placeholder. Actual breed thumbnails need a verified rights record for each image before inclusion.
+
 ## Candidate sources
 
 | Candidate | What the published guidance covers | What to verify before bundling |
@@ -14,6 +33,13 @@
 | [Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Licensing) | Main-namespace structured data is available under CC0. | Confirm the selected export only includes covered fields. Review breed coverage, variants, Hebrew labels and aliases. Record the source and release for the curated metadata. |
 | [Wikimedia Commons files](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) | Each file’s description identifies applicable licensing information. Requirements vary by file and can include attribution and share-alike conditions for modifications. | Check each chosen original and the terms for making and distributing a thumbnail. Record the creator, source, applicable license and changes where required. Use a placeholder when permission or provenance is uncertain. |
 
-Metadata licensing does not authorize reuse of a linked photograph. This slice ships no catalog export or image files. The [tests](../src/lib/boarding/breedCatalog.test.ts) use invented breeds and reserved `example.test` URLs.
+Metadata licensing does not authorize reuse of a linked photograph. The [foundation tests](../src/lib/boarding/breedCatalog.test.ts) use invented breeds and reserved `example.test` URLs. The [seed tests](../src/lib/boarding/breedCatalogSeed.test.ts) exercise the bundled manifest against the existing contract and use synthetic search inputs.
 
-The next slice starts with a reviewed local manifest and a verified fallback, then integrates the picker with explicit selection, manual text and saved-string round trips. Any refreshed manifest should be validated before replacing the last valid catalog. Retaining that version on refresh failure belongs to the loader.
+## Review and refresh procedure
+
+1. For each added breed, verify the name against a registry or breed club. Keep a reference by stable ID in this guide or the next release’s change record. Write Hebrew labels and aliases independently and review ambiguous matches before release.
+2. For each candidate image, record the original file page, creator, exact license and link, required credit, and any crop or resize. Verify that the license covers distribution and offline caching of the derivative. Keep the applicable license and attribution with the release. If rights or provenance are unresolved, leave that entry as a placeholder.
+3. Bump the manifest version and run `npm test -- --runInBand breedCatalog`. Review ID continuity and the paths of any local assets before bundling a release. Keep the previous validated manifest and assets available for recovery.
+4. Start the future picker with the bundled manifest when no valid newer copy is cached. If a later loader supports refresh, check updates separately from search against a first-party release. Validate the candidate manifest before replacing the last valid copy. A failed refresh or invalid payload leaves the current copy available. A missing or broken image falls back locally without blocking breed selection. Publish a correction with a higher version when replacing a bad release.
+
+Picker integration, manual entry, saved-text round trips and loader failure tests belong to the next slices. This release is a local data module.
