@@ -11,6 +11,7 @@ export async function api<T>(
   path: string,
   method: 'GET' | 'POST' | 'PATCH' = 'GET',
   body?: unknown,
+  idempotencyKey?: string,
 ): Promise<T> {
   const token = await user.getIdToken();
   const response = await fetch('/api/' + path, {
@@ -20,6 +21,7 @@ export async function api<T>(
     headers: {
       Authorization: 'Bearer ' + token,
       'Content-Type': 'application/json',
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   });

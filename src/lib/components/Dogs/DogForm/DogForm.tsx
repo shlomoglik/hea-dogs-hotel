@@ -4,6 +4,7 @@ import BreedField from './BreedField';
 import { ChoiceField } from '../../common/ChoiceField';
 import { dogSchema, genders, type IDog } from '@/lib/boarding/model';
 import { api } from '@/lib/boarding/client';
+import type { BreedSelection } from '@/lib/boarding/breedSelection';
 import { useUserContext } from '@/lib/context/userContext';
 import {
   Field,
@@ -17,16 +18,16 @@ export default function DogForm({
   dog,
   onSaved,
   onCancel,
-  browseBreeds = false,
 }: {
   dog?: IDog;
   onSaved: (id: string) => Promise<void>;
   onCancel?: () => void;
-  browseBreeds?: boolean;
 }) {
   const { t, user, notify } = useUserContext();
   const action = useAction();
   const [initial] = useState(dog);
+  const breedSelection = useRef<BreedSelection>(undefined);
+  const lastSave = useRef<{ body: string; key: string }>(undefined);
   const genderInput = useRef<{ focus(): void }>(null);
   const [genderError, setGenderError] = useState(false);
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -42,21 +43,40 @@ export default function DogForm({
       if (onlyGender) genderInput.current?.focus();
       return action.setError(onlyGender ? undefined : 'invalidDogDetails');
     }
+    const details = {
+      ...parsed.data,
+      ...(breedSelection.current
+        ? { breedSelection: breedSelection.current }
+        : {}),
+    };
+    const body = JSON.stringify(details);
+    const key =
+      lastSave.current?.body === body
+        ? lastSave.current.key
+        : crypto.randomUUID();
+    lastSave.current = { body, key };
     void action.run(async () => {
       let id: string;
       if (initial) {
-        const result = await api<{ id: string }>(user, 'dogs/update', 'PATCH', {
-          ...parsed.data,
-          dogId: initial.id,
-          revision: initial.revision,
-        });
+        const result = await api<{ id: string }>(
+          user,
+          'dogs/update',
+          'PATCH',
+          {
+            ...details,
+            dogId: initial.id,
+            revision: initial.revision,
+          },
+          key,
+        );
         id = result.id;
       } else {
         const result = await api<{ ids: string[] }>(
           user,
           'dogs/create',
           'POST',
-          [parsed.data],
+          [details],
+          key,
         );
         id = result.ids[0];
       }
@@ -76,18 +96,12 @@ export default function DogForm({
             maxLength={160}
             defaultValue={initial?.dogName}
           />
-          {browseBreeds ? (
-            <BreedField initial={initial?.dogBread} />
-          ) : (
-            <Field
-              required
-              name='dogBread'
-              label='dogBread'
-              dir='auto'
-              maxLength={160}
-              defaultValue={initial?.dogBread}
-            />
-          )}
+          <BreedField
+            initial={initial?.dogBread}
+            onSelect={(selection) => {
+              breedSelection.current = selection;
+            }}
+          />
           <Field
             required
             name='dogAge'

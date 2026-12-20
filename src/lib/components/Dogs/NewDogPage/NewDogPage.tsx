@@ -7,7 +7,6 @@ export default function NewDogPage() {
     <div className='narrow'>
       <Heading title='addDog' />
       <DogForm
-        browseBreeds
         onSaved={async () => {
           await router.push('/app/dogs');
         }}
