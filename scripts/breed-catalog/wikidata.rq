@@ -1,0 +1,14 @@
+SELECT ?breed ?number ?en ?he
+ (GROUP_CONCAT(DISTINCT STR(?enAlias); separator="|") AS ?enAliases)
+ (GROUP_CONCAT(DISTINCT STR(?heAlias); separator="|") AS ?heAliases)
+WHERE {
+  ?breed p:P528 ?catalogStatement .
+  ?catalogStatement ps:P528 ?number ; pq:P972 wd:Q38603 ; wikibase:rank ?rank .
+  FILTER (?rank != wikibase:DeprecatedRank)
+  OPTIONAL { ?breed rdfs:label ?en . FILTER (LANG(?en) = "en") }
+  OPTIONAL { ?breed rdfs:label ?he . FILTER (LANG(?he) = "he") }
+  OPTIONAL { ?breed skos:altLabel ?enAlias . FILTER (LANG(?enAlias) = "en") }
+  OPTIONAL { ?breed skos:altLabel ?heAlias . FILTER (LANG(?heAlias) = "he") }
+}
+GROUP BY ?breed ?number ?en ?he
+ORDER BY ?breed ?number
