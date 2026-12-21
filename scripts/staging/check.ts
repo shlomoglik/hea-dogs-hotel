@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   stagingProject as project,
   stagingWebConfig,
+  stagingImageBucket,
 } from '../../src/lib/firebase/target';
 
 const resource = 'projects/' + project;
@@ -59,10 +60,14 @@ function canonical(source: string) {
   return source.replace(/^\s*\/\/[^\n]*/gm, '').replace(/\s/g, '');
 }
 
-async function verifyRules(read: IRead, localRules: string) {
+async function verifyRules(read: IRead, localRules: string, storage = false) {
+  const label = storage ? 'Storage' : 'Firestore';
+  const releaseName = storage
+    ? 'firebase.storage/' + stagingImageBucket
+    : 'cloud.firestore';
   const release = await read(
-    rules + resource + '/releases/cloud.firestore',
-    'Firestore rules release',
+    rules + resource + '/releases/' + releaseName,
+    label + ' rules release',
   );
   const parsed = z.object({ rulesetName: z.string() }).safeParse(release);
   const prefix = resource + '/rulesets/';
@@ -72,11 +77,11 @@ async function verifyRules(read: IRead, localRules: string) {
     !/^[a-zA-Z0-9_-]+$/.test(parsed.data.rulesetName.slice(prefix.length))
   )
     throw new StagingError(
-      'Unexpected Firestore rules reference. Stop for owner review.',
+      'Unexpected ' + label + ' rules reference. Stop for owner review.',
     );
   const deployed = await read(
     rules + parsed.data.rulesetName,
-    'Firestore ruleset',
+    label + ' ruleset',
   );
   const files = z
     .object({
@@ -88,7 +93,9 @@ async function verifyRules(read: IRead, localRules: string) {
     canonical(files.data.source.files[0].content) !== canonical(localRules)
   )
     throw new StagingError(
-      'Published rules differ from firestore.rules. Stop for owner review.',
+      'Published ' +
+        label +
+        ' rules differ from the checked-in rules. Stop for owner review.',
     );
 }
 
@@ -98,6 +105,7 @@ export async function checkStaging(
   read: IRead,
   localRules: string,
   selectedId?: string,
+  features: { origin?: string; storageRules?: string } = {},
 ) {
   const details = await read(firebase, 'Firebase project');
   const active = z
@@ -156,8 +164,9 @@ export async function checkStaging(
       signIn: z.object({
         email: z.object({
           enabled: z.literal(true),
-          passwordRequired: z.literal(true),
+          passwordRequired: z.literal(!features.origin),
         }),
+        ...(features.origin ? { allowDuplicateEmails: z.literal(false) } : {}),
       }),
       authorizedDomains: z.array(z.string()).default([]),
     })
@@ -165,14 +174,64 @@ export async function checkStaging(
       await read(
         'https://identitytoolkit.googleapis.com/admin/v2/' +
           resource +
-          '/config?fields=signIn(email(enabled,passwordRequired)),authorizedDomains',
+          '/config?fields=signIn(email(enabled,passwordRequired),allowDuplicateEmails),authorizedDomains',
         'Authentication settings',
       ),
     );
   if (!auth.success)
     throw new StagingError(
-      'In Staging, verify Email/Password is enabled and email link sign-in is off.',
+      features.origin
+        ? 'Verify Staging email-link sign-in and one account per email.'
+        : 'In Staging, verify Email/Password is enabled and email link sign-in is off.',
     );
+
+  if (features.origin) {
+    if (
+      !auth.data.authorizedDomains.includes(new URL(features.origin).hostname)
+    )
+      throw new StagingError(
+        'Staging App Hosting sign-in domain is not authorized.',
+      );
+    const google = z
+      .object({ enabled: z.literal(true) })
+      .safeParse(
+        await read(
+          'https://identitytoolkit.googleapis.com/admin/v2/' +
+            resource +
+            '/defaultSupportedIdpConfigs/google.com?fields=enabled',
+          'Google provider',
+        ),
+      );
+    if (!google.success)
+      throw new StagingError('Staging Google provider is not enabled.');
+  }
+
+  if (features.storageRules !== undefined) {
+    const bucket = z
+      .object({
+        name: z.literal(stagingImageBucket),
+        projectNumber: z.literal(active.data.projectNumber),
+        location: z.string().min(1),
+        storageClass: z.string().min(1),
+        iamConfiguration: z.object({
+          publicAccessPrevention: z.literal('enforced'),
+          uniformBucketLevelAccess: z.object({ enabled: z.literal(true) }),
+        }),
+      })
+      .safeParse(
+        await read(
+          'https://storage.googleapis.com/storage/v1/b/' +
+            stagingImageBucket +
+            '?fields=name,projectNumber,location,storageClass,iamConfiguration(publicAccessPrevention,uniformBucketLevelAccess(enabled))',
+          'Private Storage bucket',
+        ),
+      );
+    if (!bucket.success)
+      throw new StagingError(
+        'Staging bucket metadata or access controls are unverified.',
+      );
+    await verifyRules(read, features.storageRules, true);
+  }
 
   const db = resource + '/databases/(default)';
   const database = z

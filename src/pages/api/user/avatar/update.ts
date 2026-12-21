@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { endpoint } from '@/lib/api/endpoint';
 import {
   photoInput,
-  requirePrivateImageEmulator,
+  privateImageBucket,
 } from '@/lib/api/privateImage';
 import { workspace } from '@/lib/api/records';
 import { BoardingError } from '@/lib/boarding/model';
@@ -20,7 +20,7 @@ export default endpoint(
   'signedIn',
   change,
   async ({ db, actor, request }, input) => {
-    requirePrivateImageEmulator();
+    privateImageBucket();
     if (Object.keys(request.query).length) throw new BoardingError('invalid');
     const ref = workspace(db, actor.uid)
       .collection('privateImages')

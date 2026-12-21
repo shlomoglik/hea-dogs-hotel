@@ -1,6 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { parse } from 'yaml';
-import { stagingProject } from '../../src/lib/firebase/target';
+import {
+  stagingImageBucket,
+  stagingProject,
+} from '../../src/lib/firebase/target';
 
 export const appId = '1:1234:web:abcd';
 export const apiKey = 'synthetic-stage-browser';
@@ -35,6 +38,14 @@ if (
 )
   throw new Error('Invalid Staging build or runtime settings');
 
+export const optedIn = process.env.HEA_TEST_STAGING_FEATURES === '1';
+if (optedIn) {
+  buildEnv.HEA_STAGING_PHOTO_BUCKET = stagingImageBucket;
+  runtimeEnv.HEA_STAGING_PHOTO_BUCKET = stagingImageBucket;
+  buildEnv.HEA_STAGING_SIGN_IN_ORIGIN =
+    'https://demo--hea-dogs-hotel-staging.us-central1.hosted.app';
+}
+
 export const clean = {
   FIREBASE_CONFIG: JSON.stringify({ projectId: stagingProject }),
   FIREBASE_WEBAPP_CONFIG: '',
@@ -45,6 +56,10 @@ export const clean = {
   FIREBASE_ADMIN_CLIENT_EMAIL: '',
   FIREBASE_AUTH_EMULATOR_HOST: '',
   FIRESTORE_EMULATOR_HOST: '',
+  HEA_STAGING_PHOTO_BUCKET: '',
+  HEA_STAGING_SIGN_IN_ORIGIN: '',
+  FIREBASE_STORAGE_EMULATOR_HOST: '',
+  STORAGE_EMULATOR_HOST: '',
   HEA_BUILD_PROJECT: '',
   HEA_RUNTIME_PROJECT: '',
   NEXT_PUBLIC_FIREBASE_PROJECT_ID: '',

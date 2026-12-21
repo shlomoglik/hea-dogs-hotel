@@ -4,7 +4,7 @@ import { BookingList } from '../../Invitations/Invitations';
 import type { IDog, IBooking } from '@/lib/boarding/model';
 import { useUserContext } from '@/lib/context/userContext';
 import { Heading, Loaded, Panel, Problem } from '../../common/Boarding';
-import { demoProject } from '@/lib/firebase/target';
+import { privatePhotosEnabled } from '@/lib/firebase/featureFlags';
 import DogGallery from '../DogGallery/DogGallery';
 import DogForm from '../DogForm';
 export default function DogPage() {
@@ -20,7 +20,7 @@ export default function DogPage() {
           const dog = dogs.find((d) => d.id === router.query.dogId);
           return dog ? (
             <div className='stack'>
-              {process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject && (
+              {privatePhotosEnabled && (
                 <DogGallery key={'gallery-' + dog.id} dogId={dog.id} />
               )}
               <DogForm

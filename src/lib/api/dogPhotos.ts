@@ -1,10 +1,10 @@
 import { publishImageChange } from './imagePublication';
-import { readPrivateImage } from './privateImageStorage';
+import { demoImageBucket, readPrivateImage } from './privateImageStorage';
 import { z } from 'zod';
 import type { ICustomerContext } from './endpoint';
 import { dogsFor } from './records';
 import { BoardingError } from '../boarding/model';
-import { photoInput, requirePrivateImageEmulator } from './privateImage';
+import { photoInput, privateImageBucket } from './privateImage';
 
 export const mutatePhoto = z.discriminatedUnion('action', [
   z.strictObject({
@@ -28,9 +28,13 @@ const gallerySchema = z.strictObject({
 const emptyGallery = { primary: null, items: [] };
 
 function refs({ db, actor }: ICustomerContext, dogId: string) {
-  requirePrivateImageEmulator();
+  const bucket = privateImageBucket();
   const dog = dogsFor(db, actor.uid).doc(dogId);
-  return { dog, gallery: dog.collection('privatePhotos').doc('gallery') };
+  return {
+    bucket,
+    dog,
+    gallery: dog.collection('privatePhotos').doc('gallery'),
+  };
 }
 
 export async function readDogPhotos(
@@ -38,7 +42,7 @@ export async function readDogPhotos(
   dogId: string,
   id?: string,
 ) {
-  const { dog, gallery } = refs(context, dogId);
+  const { bucket, dog, gallery } = refs(context, dogId);
   const result = await context.db.runTransaction(
     async (tx) => {
       const [ownerDog, manifest] = await tx.getAll(dog, gallery);
@@ -50,6 +54,7 @@ export async function readDogPhotos(
       const item = current.items.find((item) => item.id === id);
       if (!item) throw new BoardingError('notFound', 404);
       if (item.size !== undefined) return { storedId: id };
+      if (bucket !== demoImageBucket) throw new BoardingError('notFound', 404);
       const row = await tx.get(gallery.collection('images').doc(id));
       if (!row.exists) throw new BoardingError('notFound', 404);
       return {

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { catalog, type IKey } from '../../src/lib/boarding/catalog';
-import { apiKey, baseURL } from './fixture';
+import { apiKey, baseURL, optedIn } from './fixture';
 
 test('The Staging server initializes without a key and rejects a malformed token locally', async ({
   request,
@@ -60,10 +60,14 @@ for (const lang of ['he', 'en'] as const) {
       ).toBeVisible();
       await expect(
         page.getByRole('button', { name: t('continueGoogle') }),
-      ).toHaveCount(0);
+      ).toHaveCount(optedIn ? 1 : 0);
       await expect(
         page.getByRole('button', { name: t('useEmailLink') }),
-      ).toHaveCount(0);
+      ).toHaveCount(optedIn ? 1 : 0);
+      if (optedIn) {
+        await page.getByRole('button', { name: t('continueGoogle') }).click();
+        await expect(page.getByText(t('providerRecovery'))).toBeVisible();
+      }
       await page.getByLabel(t('email')).fill('synthetic@example.test');
       await page.getByLabel(t('password')).fill(randomUUID());
       await page

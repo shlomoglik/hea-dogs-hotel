@@ -6,7 +6,11 @@ const nextConfig: NextConfig = {
   // AGENTS.md is maintained with the repository.
   agentRules: false,
   compiler: { styledComponents: true },
-  env: browserSettings(process.env),
+  env: {
+    NEXT_PUBLIC_HEA_STAGING_PHOTOS: '',
+    NEXT_PUBLIC_HEA_STAGING_SIGN_IN_ORIGIN: '',
+    ...browserSettings(process.env),
+  },
 };
 
 export default nextConfig;
