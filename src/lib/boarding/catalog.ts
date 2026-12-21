@@ -445,6 +445,7 @@ export const catalog = {
     'יש להזין שם גזע עם אות אחת לפחות, עד 160 תווים.',
   ),
   useBreedName: words('Use this breed name', 'בחירה בשם הגזע הזה'),
+  breedPhotoCredit: words('Photo credit', 'קרדיט לתמונה'),
   breedPhotoSource: words('Source', 'מקור'),
   breedPhotoChanges: words(
     'Resized, converted to WebP, metadata removed',

@@ -81,10 +81,47 @@ for (const lang of ['he', 'en'] as const) {
       expect(imageUrl.pathname).toMatch(
         /^\/_next\/static\/media\/breed-wd-q29177\./,
       );
-      await expect(
-        match.getByRole('link', { name: t('breedPhotoSource') }),
-      ).toHaveAttribute('href', /^https:\/\/commons\.wikimedia\.org\//);
-      await expect(match.getByRole('link', { name: /^CC BY/ })).toBeVisible();
+      const creditName = t('breedPhotoCredit') + ' · ' + breedName;
+      const info = match.getByRole('button', { name: creditName, exact: true });
+      const credit = dialog.getByRole('group', { name: creditName });
+      const row = await match.boundingBox();
+      await expect(credit).toHaveCount(0);
+      if (mobile) await info.tap();
+      else await info.hover();
+      const source = credit.getByRole('link', { name: t('breedPhotoSource') });
+      await expect(source).toHaveAttribute(
+        'href',
+        /^https:\/\/commons\.wikimedia\.org\//,
+      );
+      const license = credit.getByRole('link', { name: /^CC BY/ });
+      await expect(license).toHaveAttribute(
+        'href',
+        /^https:\/\/creativecommons\.org\/licenses\//,
+      );
+      await expect(credit).toContainText(t('breedPhotoChanges'));
+      expect(await match.boundingBox()).toEqual(row);
+      await expect(breed).toHaveValue('');
+      await capture(page, variant + '-breed-photo-credit', true);
+      if (!mobile) {
+        await source.hover();
+        await expect(credit).toBeVisible();
+        await search.hover();
+        await expect(credit).toHaveCount(0);
+        await search.press('Tab');
+        await picked.press('Tab');
+        await expect(info).toBeFocused();
+        await expect(credit).toBeVisible();
+        await info.press('Tab');
+        await expect(source).toBeFocused();
+        await source.press('Tab');
+        await expect(license).toBeFocused();
+        await license.press('Escape');
+        await expect(info).toBeFocused();
+        await expect(credit).toHaveCount(0);
+      } else {
+        await search.tap();
+        await expect(credit).toHaveCount(0);
+      }
       await expect(dialog.getByRole('textbox')).toHaveCount(1);
       await expect
         .poll(() =>
@@ -117,7 +154,9 @@ for (const lang of ['he', 'en'] as const) {
       await expect(page.getByLabel(translated('dogName'))).toHaveValue(
         'Demo Fern',
       );
-      await expect(page.getByRole('button', { name: translated('dogAge') + ':' })).toContainText('3');
+      await expect(
+        page.getByRole('button', { name: translated('dogAge') + ':' }),
+      ).toContainText('3');
       await page.getByRole('button', { name: translated('language') }).click();
 
       const create = page.waitForResponse((response) =>
@@ -224,7 +263,9 @@ for (const lang of ['he', 'en'] as const) {
       await page.reload();
       await birch.click();
       await expect(breed).toHaveValue(legacy);
-      await expect(page.getByRole('button', { name: t('dogAge') + ':' })).toContainText('about four');
+      await expect(
+        page.getByRole('button', { name: t('dogAge') + ':' }),
+      ).toContainText('about four');
       expect((await existing.get()).get('dogAge')).toBe('  about four  ');
       expect((await existing.get()).get('dogBread')).toBe(legacy);
       expect((await existing.get()).get('breedSelection')).toBeUndefined();

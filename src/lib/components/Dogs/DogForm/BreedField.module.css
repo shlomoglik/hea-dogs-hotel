@@ -49,7 +49,7 @@
   padding-block: 6px;
 }
 
-.results li button {
+.results li > button {
   text-align: start;
   align-self: stretch;
   justify-content: flex-start;
@@ -64,14 +64,30 @@
 .photo {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0;
-  max-width: 58%;
-  font-size: 0.75rem;
-  line-height: 1.35;
+  flex: none;
+  gap: 2px;
+}
+
+.photo .creditButton {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 5px;
+  color: var(--green);
+}
+
+.creditPanel {
+  width: min(250px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid var(--mutedBorder);
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 4px 16px #19372e26;
+  color: var(--ink);
+  font-size: 0.85rem;
+  line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
-.photo a {
+.creditPanel a {
   text-decoration: underline;
 }

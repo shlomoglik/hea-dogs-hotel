@@ -1,4 +1,8 @@
-import { useId, useState } from 'react';
+import ClickAwayListener from '@mui/material/ClickAwayListener';
+import Popper from '@mui/material/Popper';
+import IconButton from '@mui/material/IconButton';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import { useId, useRef, useState } from 'react';
 import Image from 'next/image';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -22,9 +26,18 @@ import styles from './BreedField.module.css';
 const photoRows = manifest.rows.filter(({ kind }) => kind === 'local-image');
 const photos = new Map(photoRows.map((row) => [row.id, row]));
 
-function BreedPhoto({ id }: { id: string }) {
-  const { t } = useLanguage();
+function BreedPhoto({ id, name }: { id: string; name: string }) {
+  const { t, lang } = useLanguage();
   const [failed, setFailed] = useState(false);
+  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const creditId = useId();
+  const creditLabel = t('breedPhotoCredit') + ' · ' + name;
+  function dismiss() {
+    trigger.current?.focus();
+    setAnchor(null);
+  }
   const photo = photos.get(id);
   const source = photo?.source;
   const path = thumbnailAssets[id];
@@ -46,30 +59,101 @@ function BreedPhoto({ id }: { id: string }) {
     .replace('/', ' ')
     .toUpperCase();
   return (
-    <figure className={styles.photo}>
-      <Image
-        unoptimized
-        src={path}
-        alt=''
-        loading='lazy'
-        width={44}
-        height={44}
-        onError={() => setFailed(true)}
-      />
-      <figcaption>
-        <bdi>{source.author}</bdi>
-        {' · '}
-        <a href={source.sourceUrl} target='_blank' rel='noreferrer'>
-          {t('breedPhotoSource')}
-        </a>
-        {' · '}
-        <a href={source.licenseUrl} target='_blank' rel='noreferrer' dir='ltr'>
-          {license}
-        </a>
-        <br />
-        {t('breedPhotoChanges')}
-      </figcaption>
-    </figure>
+    <ClickAwayListener onClickAway={() => setAnchor(null)}>
+      <div
+        className={styles.photo}
+        onPointerLeave={() => {
+          if (
+            !panel.current?.contains(document.activeElement) &&
+            document.activeElement !== trigger.current
+          )
+            setAnchor(null);
+        }}
+        onBlur={(event) => {
+          if (
+            !event.currentTarget.contains(event.relatedTarget) &&
+            !panel.current?.contains(event.relatedTarget)
+          )
+            setAnchor(null);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && anchor) {
+            event.preventDefault();
+            event.stopPropagation();
+            dismiss();
+          }
+        }}
+      >
+        <Image
+          unoptimized
+          src={path}
+          alt=''
+          loading='lazy'
+          width={44}
+          height={44}
+          onError={() => setFailed(true)}
+        />
+        <IconButton
+          ref={trigger}
+          className={styles.creditButton}
+          type='button'
+          size='small'
+          aria-label={creditLabel}
+          aria-expanded={!!anchor}
+          aria-controls={anchor ? creditId : undefined}
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse') setAnchor(event.currentTarget);
+          }}
+          onFocus={(event) => {
+            if (event.currentTarget.matches(':focus-visible'))
+              setAnchor(event.currentTarget);
+          }}
+          onClick={(event) => setAnchor(event.currentTarget)}
+          onKeyDown={(event) => {
+            if (event.key === 'Tab' && !event.shiftKey && anchor) {
+              event.preventDefault();
+              panel.current?.querySelector('a')?.focus();
+            }
+          }}
+        >
+          <InfoOutlined fontSize='inherit' />
+        </IconButton>
+        <Popper
+          open={!!anchor}
+          anchorEl={anchor}
+          container={() => anchor?.closest('[role="dialog"]') as HTMLElement}
+          placement={lang === 'he' ? 'bottom-start' : 'bottom-end'}
+          popperOptions={{ strategy: 'fixed' }}
+          modifiers={[{ name: 'preventOverflow', options: { padding: 12 } }]}
+          sx={{ zIndex: 1 }}
+        >
+          <div
+            ref={panel}
+            id={creditId}
+            role='group'
+            aria-label={creditLabel}
+            className={styles.creditPanel}
+          >
+            <bdi>{source.author}</bdi>
+            {' · '}
+            <a href={source.sourceUrl} target='_blank' rel='noreferrer'>
+              {t('breedPhotoSource')}
+            </a>
+            {' · '}
+            <a
+              href={source.licenseUrl}
+              target='_blank'
+              rel='noreferrer'
+              dir='ltr'
+            >
+              {license}
+            </a>
+            <br />
+            {t('breedPhotoChanges')}
+          </div>
+        </Popper>
+      </div>
+    </ClickAwayListener>
   );
 }
 
@@ -205,7 +289,7 @@ export default function BreedField({
                       >
                         {names[lang].label}
                       </Button>
-                      <BreedPhoto id={id} />
+                      <BreedPhoto id={id} name={names[lang].label} />
                     </li>
                   ))}
                 </Box>
