@@ -81,6 +81,7 @@ async function main() {
       projectId,
       storageBucket,
       appHosting,
+      allowAutoRolloutEnabled: hasFlag('allow-auto-rollout-enabled'),
     });
     if (outPath) writeJson(outPath, snapshot);
     console.log(JSON.stringify(snapshot, null, 2));

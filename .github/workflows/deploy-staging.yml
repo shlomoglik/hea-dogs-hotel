@@ -25,6 +25,11 @@ on:
         required: false
         default: ""
         type: string
+      dry_run_auth_check:
+        description: "Read-only WIF authentication & metadata check (no cloud mutations; allowed while STAGING_DEPLOY_ENABLED=false)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -50,6 +55,7 @@ jobs:
       target_sha: ${{ steps.resolve.outputs.target_sha }}
       deploy_storage_rules: ${{ steps.resolve.outputs.deploy_storage_rules }}
       allow_historical_rollback: ${{ steps.resolve.outputs.allow_historical_rollback }}
+      dry_run_auth_check: ${{ steps.resolve.outputs.dry_run_auth_check }}
       ci_run_url: ${{ steps.resolve.outputs.ci_run_url }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -68,6 +74,7 @@ jobs:
           INPUT_STORAGE: ${{ github.event.inputs.deploy_storage_rules }}
           ALLOW_ROLLBACK: ${{ github.event.inputs.allow_historical_rollback }}
           ROLLBACK_REASON: ${{ github.event.inputs.rollback_reason }}
+          INPUT_DRY_RUN: ${{ github.event.inputs.dry_run_auth_check }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -75,10 +82,12 @@ jobs:
             TARGET_SHA="$INPUT_SHA"
             DEPLOY_STORAGE="${INPUT_STORAGE:-false}"
             IS_ROLLBACK="${ALLOW_ROLLBACK:-false}"
+            DRY_RUN="${INPUT_DRY_RUN:-false}"
           else
             TARGET_SHA="$WORKFLOW_RUN_SHA"
             DEPLOY_STORAGE="false"
             IS_ROLLBACK="false"
+            DRY_RUN="false"
           fi
 
           if ! printf '%s' "$TARGET_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
@@ -115,6 +124,7 @@ jobs:
           echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
           echo "deploy_storage_rules=$DEPLOY_STORAGE" >> "$GITHUB_OUTPUT"
           echo "allow_historical_rollback=$IS_ROLLBACK" >> "$GITHUB_OUTPUT"
+          echo "dry_run_auth_check=$DRY_RUN" >> "$GITHUB_OUTPUT"
           echo "ci_run_url=$CI_RUN_URL" >> "$GITHUB_OUTPUT"
 
   deploy-staging:
@@ -133,6 +143,7 @@ jobs:
       TARGET_SHA: ${{ needs.validate.outputs.target_sha }}
       DEPLOY_STORAGE_RULES: ${{ needs.validate.outputs.deploy_storage_rules }}
       ALLOW_HISTORICAL_ROLLBACK: ${{ needs.validate.outputs.allow_historical_rollback }}
+      DRY_RUN_AUTH_CHECK: ${{ needs.validate.outputs.dry_run_auth_check }}
       CI_RUN_URL: ${{ needs.validate.outputs.ci_run_url }}
       STAGING_DEPLOY_ENABLED: ${{ vars.STAGING_DEPLOY_ENABLED }}
       STAGING_STORAGE_RULES_ENABLED: ${{ vars.STAGING_STORAGE_RULES_ENABLED }}
@@ -147,8 +158,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "$STAGING_DEPLOY_ENABLED" != "true" ]; then
+          if [ "$DRY_RUN_AUTH_CHECK" != "true" ] && [ "$STAGING_DEPLOY_ENABLED" != "true" ]; then
             echo "proceed=false" >> "$GITHUB_OUTPUT"
+            echo "mutate=false" >> "$GITHUB_OUTPUT"
             {
               echo "### Staging deployment is disabled"
               echo "- Candidate commit: \`$TARGET_SHA\`"
@@ -156,7 +168,7 @@ jobs:
               echo "- Complete the Staging WIF bootstrap in \`docs/cicd.md\` and set environment variable \`STAGING_DEPLOY_ENABLED=true\` to activate."
             } >> "$GITHUB_STEP_SUMMARY"
             if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-              echo "::error::Staging deployment is disabled. Set STAGING_DEPLOY_ENABLED=true in the staging environment after completing docs/cicd.md."
+              echo "::error::Staging deployment is disabled. Set STAGING_DEPLOY_ENABLED=true in the staging environment after completing docs/cicd.md, or use dry_run_auth_check=true for read-only WIF verification."
               exit 1
             fi
             exit 0
@@ -190,6 +202,11 @@ jobs:
           fi
 
           echo "proceed=true" >> "$GITHUB_OUTPUT"
+          if [ "$DRY_RUN_AUTH_CHECK" = "true" ]; then
+            echo "mutate=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "mutate=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.gate.outputs.proceed == 'true'
@@ -262,6 +279,9 @@ jobs:
           if [ "$DEPLOY_STORAGE_RULES" = "true" ] && [ "$STAGING_STORAGE_RULES_ENABLED" = "true" ]; then
             EXTRA_ARGS+=(--storage-bucket "hea-dogs-hotel-staging.firebasestorage.app")
           fi
+          if [ "$DRY_RUN_AUTH_CHECK" = "true" ]; then
+            EXTRA_ARGS+=(--allow-auto-rollout-enabled)
+          fi
           npx tsx scripts/cicd/verify-deploy.ts preflight \
             --env staging \
             --project "$EXPECTED_PROJECT" \
@@ -269,9 +289,19 @@ jobs:
             --location "$STAGING_APPHOSTING_LOCATION" \
             "${EXTRA_ARGS[@]}" \
             --out .local/staging-pre-deploy.json
+          if [ "$DRY_RUN_AUTH_CHECK" = "true" ]; then
+            {
+              echo "### Staging read-only WIF authentication check passed"
+              echo "- Project: \`$EXPECTED_PROJECT\`"
+              echo "- Service account: \`$GCP_DEPLOYER_SA\`"
+              echo "- Backend: \`$EXPECTED_BACKEND\` (\`$STAGING_APPHOSTING_LOCATION\`)"
+              echo "- Commit: \`$TARGET_SHA\`"
+              echo "- Cloud mutations performed: **none** (\`dry_run_auth_check=true\`)"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Deploy Firestore security rules to Staging
-        if: steps.gate.outputs.proceed == 'true'
+        if: steps.gate.outputs.mutate == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -281,7 +311,7 @@ jobs:
             --non-interactive
 
       - name: Deploy Firestore indexes to Staging (non-destructive)
-        if: steps.gate.outputs.proceed == 'true'
+        if: steps.gate.outputs.mutate == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -292,7 +322,7 @@ jobs:
 
       - name: Deploy Storage security rules to Staging (when explicitly approved)
         if: >-
-          steps.gate.outputs.proceed == 'true' &&
+          steps.gate.outputs.mutate == 'true' &&
           needs.validate.outputs.deploy_storage_rules == 'true' &&
           vars.STAGING_STORAGE_RULES_ENABLED == 'true'
         shell: bash
@@ -304,7 +334,7 @@ jobs:
             --non-interactive
 
       - name: Verify rules and index readiness before App Hosting rollout
-        if: steps.gate.outputs.proceed == 'true'
+        if: steps.gate.outputs.mutate == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -321,7 +351,7 @@ jobs:
             "${EXTRA_ARGS[@]}"
 
       - name: Roll out exact commit on existing Staging App Hosting backend
-        if: steps.gate.outputs.proceed == 'true'
+        if: steps.gate.outputs.mutate == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -332,7 +362,7 @@ jobs:
             --non-interactive
 
       - name: Verify deployed Staging rules, indexes and App Hosting rollout
-        if: steps.gate.outputs.proceed == 'true'
+        if: steps.gate.outputs.mutate == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -387,7 +417,7 @@ jobs:
           retention-days: 90
 
       - name: Upload verified Staging release evidence (success only)
-        if: steps.gate.outputs.proceed == 'true' && success() && steps.scan-artifacts.outcome == 'success'
+        if: steps.gate.outputs.mutate == 'true' && success() && steps.scan-artifacts.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: staging-release-evidence-${{ needs.validate.outputs.target_sha }}

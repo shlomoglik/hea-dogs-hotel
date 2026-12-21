@@ -58,6 +58,7 @@ export interface PreflightOptions {
     backendId: string;
     location: string;
   };
+  allowAutoRolloutEnabled?: boolean;
 }
 
 export interface ReleaseEvidence {
@@ -1037,7 +1038,14 @@ export async function preflightDeployment(
       );
 
     const { autoRolloutBranch, autoRolloutDisabled } =
-      assertAutoRolloutsDisabled(traffic.data.rolloutPolicy, backendId);
+      options.allowAutoRolloutEnabled
+        ? {
+            autoRolloutBranch: traffic.data.rolloutPolicy?.codebaseBranch,
+            autoRolloutDisabled:
+              traffic.data.rolloutPolicy?.disabled === true ||
+              !traffic.data.rolloutPolicy?.codebaseBranch,
+          }
+        : assertAutoRolloutsDisabled(traffic.data.rolloutPolicy, backendId);
 
     const activeSplit = traffic.data.current?.splits.find(
       (s) => s.percent > 0,

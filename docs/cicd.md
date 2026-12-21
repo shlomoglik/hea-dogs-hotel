@@ -404,7 +404,8 @@ gcloud auth print-access-token | xargs -I{} curl -sS -X PATCH \
 
 ## 9. Staging Activation Checklist
 
-- [ ] Merge PR #64 into `master` and confirm `Boarding checks` passes on `master` (Staging deploy stays safely skipped while `STAGING_DEPLOY_ENABLED` is unset).
+- [ ] Merge PR #64 into `master` and confirm `Boarding checks` passes on `master` (Staging deploy stays safely skipped while `STAGING_DEPLOY_ENABLED=false`).
+- [ ] Run read-only WIF authentication verification without enabling deployments: dispatch `Deploy Staging` on `master` with `commit_sha=<master_sha>` and `dry_run_auth_check=true`. Confirm real OIDC/WIF auth, credential relocation, metadata preflight, artifact scan, and cleanup all pass with zero cloud mutations.
 - [ ] Confirm `hea-staging` region, `environment: staging`, and Developer Connect `gitRepositoryLink` resource name in Firebase Console.
 - [ ] Run the Staging WIF & scoped IAM bootstrap commands above as project owner.
 - [ ] Verify `hea-local-dev` was not modified.

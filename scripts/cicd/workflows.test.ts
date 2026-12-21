@@ -123,6 +123,8 @@ test('deploy-staging.yml enforces actions:read isolation, stale/rollback guards,
     'hea-staging-deployer@hea-dogs-hotel-staging.iam.gserviceaccount.com',
   );
   expect(raw).toContain('STAGING_DEPLOY_ENABLED');
+  expect(raw).toContain('dry_run_auth_check');
+  expect(raw).toContain("steps.gate.outputs.mutate == 'true'");
   expect(raw).toContain('allow_historical_rollback');
   expect(raw).toContain('rollback_reason');
   expect(raw).toContain('verify-deploy.ts preflight');
