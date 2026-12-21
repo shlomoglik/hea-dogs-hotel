@@ -58,6 +58,12 @@ for (const lang of ['he', 'en'] as const) {
       await expect(
         page.getByRole('heading', { name: t('welcome') }),
       ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: t('continueGoogle') }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole('button', { name: t('useEmailLink') }),
+      ).toHaveCount(0);
       await page.getByLabel(t('email')).fill('synthetic@example.test');
       await page.getByLabel(t('password')).fill(randomUUID());
       await page
