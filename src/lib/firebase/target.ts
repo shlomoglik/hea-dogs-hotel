@@ -68,10 +68,18 @@ export function stagingFeatureSettings(env: IEnv) {
 
 export function browserSettings(env: IEnv): Record<string, string> {
   if (!env.HEA_BUILD_PROJECT) {
-    if (env.HEA_STAGING_PHOTO_BUCKET || env.HEA_STAGING_SIGN_IN_ORIGIN)
+    if (
+      env.HEA_STAGING_SIGN_IN_ORIGIN ||
+      (env.HEA_STAGING_PHOTO_BUCKET &&
+        env.HEA_RUNTIME_PROJECT !== stagingProject)
+    )
       throw new Error(
         'Staging feature opt-ins require the Staging build target',
       );
+    if (env.HEA_STAGING_PHOTO_BUCKET) {
+      assertStaging(env);
+      stagingFeatureSettings(env);
+    }
     if (
       env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === stagingProject ||
       (env.FIREBASE_WEBAPP_CONFIG &&

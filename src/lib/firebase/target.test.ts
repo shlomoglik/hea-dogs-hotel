@@ -147,6 +147,9 @@ test('Staging private images require the same explicitly pinned build and runtim
   expect(() =>
     photoBucket('legacy', bucket, { HEA_STAGING_PHOTO_BUCKET: bucket }),
   ).toThrow();
+  expect(
+    browserSettings({ ...runtime, HEA_STAGING_PHOTO_BUCKET: bucket }),
+  ).toEqual({});
   expect(() => browserSettings({ HEA_STAGING_PHOTO_BUCKET: bucket })).toThrow();
   expect(() =>
     stagingFeatureSettings({
