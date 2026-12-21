@@ -8,7 +8,13 @@ import { assertIsolated } from '../../tests/isolated';
 
 export const client = 'hea-loopback-test';
 export const issuer = 'urn:hea:emulator:issuer';
-export const scopes = ['bookings:read', 'dogs:read', 'drafts:create'] as const;
+export const scopes = [
+  'bookings:read',
+  'dogs:read',
+  'drafts:create',
+  'dogs:create',
+  'dogs:update',
+] as const;
 const link = z.strictObject({
   consent: z.literal(true),
   clientId: z.literal(client),

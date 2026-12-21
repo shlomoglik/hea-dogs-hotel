@@ -29,11 +29,11 @@ export function saveDogOnce<T extends { id: string } | { ids: string[] }>(
       if (existing.exists) {
         if (existing.get('fingerprint') !== fingerprint)
           throw new BoardingError('conflict', 409);
-        return existing.get('result') as T;
+        return { result: existing.get('result') as T, replay: true };
       }
     }
     const result = await save(tx);
     if (receipt) tx.create(receipt, { fingerprint, result });
-    return result;
+    return { result, replay: false };
   });
 }
