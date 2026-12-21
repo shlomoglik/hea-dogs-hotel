@@ -1,6 +1,6 @@
 # Secure Staging and Production CI/CD Runbook
 
-**Current activation state:** The workflows and verification tooling in this repository implement the owner-approved target release policy, but **both Staging and Production deployments remain disabled by default** (`STAGING_DEPLOY_ENABLED` and `PRODUCTION_DEPLOY_ENABLED` are unset). No cloud deployment, IAM grant, billing change, live rule publication or Production cutover has been executed.
+**Current activation state:** GitHub Environments `staging` and `production` are configured on `shlomoglik/hea-dogs-hotel` with `master`-only branch policies, `can_admins_bypass: false`, `shlomoglik` as required reviewer on `production`, and **all deployment flags explicitly set to `false`** (`STAGING_DEPLOY_ENABLED=false`, `STAGING_STORAGE_RULES_ENABLED=false`, `PRODUCTION_DEPLOY_ENABLED=false`, `PRODUCTION_READINESS_APPROVED=false`). Google Cloud WIF infrastructure, IAM roles, and live deployments remain pending owner execution. No cloud deployment, IAM grant, billing change, live rule publication or Production cutover has been executed.
 
 ## 1. CI/CD Architecture
 
@@ -13,15 +13,18 @@ Three GitHub Actions workflows enforce strict separation between untrusted PR te
    - Runs `type-check`, `lint`, `npm test -- --runInBand`, `migration:dry-run`, `build`, offline Staging checks (default and `HEA_TEST_STAGING_FEATURES=1`), `build:demo`, and `test:emulator`.
 2. **Automatic Staging Deployment ([`.github/workflows/deploy-staging.yml`](../.github/workflows/deploy-staging.yml))**
    - Triggers via `workflow_run` when `Boarding checks` succeeds on a `push` to `master`, or via controlled `workflow_dispatch` with an explicit 40-character `commit_sha`.
-   - `validate` job (no cloud credentials, no `id-token: write`) verifies the exact SHA is on `origin/master`, rejects stale revisions superseded by a newer `master` commit on automatic triggers, and confirms a passing `Boarding checks` push run for that exact SHA.
-   - `deploy-staging` job runs in GitHub Environment `staging` with `concurrency: { group: deploy-staging, cancel-in-progress: false }` and `id-token: write`.
-   - Authenticates via Workload Identity Federation (WIF) as `hea-staging-deployer@hea-dogs-hotel-staging.iam.gserviceaccount.com`.
-   - Captures a pre-deployment metadata snapshot, deploys scoped Firebase resources (`--only firestore:rules`, `--only firestore:indexes`, optional `--only storage` when explicitly enabled), verifies rules and index readiness, triggers `firebase apphosting:rollouts:create hea-staging --project hea-dogs-hotel-staging --git-commit "$TARGET_SHA" --force --non-interactive`, verifies post-deployment metadata, and uploads `staging-release-evidence-<sha>`.
+   - `validate` job (`permissions: { contents: read, actions: read }`, no cloud credentials, no `id-token: write`) verifies the exact SHA is on `origin/master`, rejects stale revisions behind `origin/master` (unless an explicit historical rollback is requested via `allow_historical_rollback=true` + non-empty `rollback_reason`), and confirms a passing `Boarding checks` push run for that exact SHA.
+   - `deploy-staging` job runs in GitHub Environment `staging` with `concurrency: { group: deploy-staging, cancel-in-progress: false }` and `permissions: { contents: read, id-token: write }`.
+   - Revalidates `TARGET_SHA` against `origin/master` **after** acquiring the concurrency lock and **before** authenticating.
+   - Installs dependencies (`--frozen-lockfile --ignore-scripts`) **before** `google-github-actions/auth` so package installation executes with zero cloud credentials.
+   - Authenticates via Workload Identity Federation (WIF) as `hea-staging-deployer@hea-dogs-hotel-staging.iam.gserviceaccount.com` with `cleanup_credentials: true`.
+   - Runs fail-closed `preflight` (verifying project, Firestore Native DB, `hea-staging` backend environment `staging`, connected GitHub repo `shlomoglik/hea-dogs-hotel`, **automatic rollouts disabled**, and capturing required prior rulesets and active build `source.codebase.hash`).
+   - Deploys scoped Firebase resources (`--only firestore:rules`, non-destructive `--only firestore:indexes` without `--force`, optional `--only storage` when explicitly enabled), verifies normalized rules/indexes/fieldOverrides with bounded polling, triggers `firebase apphosting:rollouts:create hea-staging --project hea-dogs-hotel-staging --git-commit "$TARGET_SHA" --force --non-interactive`, verifies 100% traffic split + `READY` build with matching `source.codebase.hash` + `SUCCEEDED` rollout, scrubs artifacts for credential patterns, always preserves `staging-pre-deploy-<sha>-<run_id>`, and uploads `staging-release-evidence-<sha>` only on full success.
 3. **Production Promotion ([`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml))**
-   - Triggers **only** via `workflow_dispatch` with an exact 40-character `commit_sha` (never on `push`, `pull_request`, or `workflow_run`).
-   - `verify-candidate` job (no cloud credentials, no `environment`) verifies `commit_sha` is on `origin/master`, passed `Boarding checks` on `master`, and has an unexpired `staging-release-evidence-<sha>` artifact from a passing `Deploy Staging` run. It posts the candidate commit and CI/Staging links to the workflow summary **before** approval.
+   - Triggers **only** via `workflow_dispatch` with an exact 40-character `commit_sha`.
+   - `verify-candidate` job (`permissions: { contents: read, actions: read }`, no cloud credentials, no `environment`) verifies `commit_sha` is on `origin/master` (with stale-release protection unless explicit historical rollback), passed `Boarding checks` on `master`, and has an unexpired `staging-release-evidence-<sha>` artifact. It posts candidate details and CI/Staging links to `$GITHUB_STEP_SUMMARY` **before** approval.
    - `promote-production` job runs in GitHub Environment `production` (requiring owner reviewer approval **before** job start and **before** any OIDC token is minted) using an isolated `hea-production-deployer` service account and separate Production WIF pool.
-   - **Currently blocked by design:** The job fails closed before cloud authentication until `apphosting.production.yaml`, keyless Production runtime support in `src/lib/firebase/target.ts` and `src/lib/firebase/admin.ts`, and `PRODUCTION_DEPLOY_ENABLED=true` are independently implemented, verified and approved.
+   - **Currently blocked by design:** Fails closed before cloud authentication unless `PRODUCTION_DEPLOY_ENABLED=true`, `PRODUCTION_READINESS_APPROVED=true`, `apphosting.production.yaml` pins `PRODUCTION_PROJECT_ID`, and `src/lib/firebase/target.ts` implements keyless `mode: 'production'` support.
 
 All external GitHub Actions in every workflow are pinned to verified 40-character immutable commit SHAs.
 
@@ -30,18 +33,20 @@ All external GitHub Actions in every workflow are pinned to verified 40-characte
 1. **Pull Request:** `Boarding checks` validates the PR head commit in local emulators only.
 2. **Merge to `master`:** `Boarding checks` runs again on the exact merged commit SHA on `master`.
 3. **Staging Release:** After `Boarding checks` passes on `master`:
-   - Capture pre-deploy metadata snapshot (previous Firestore/Storage ruleset names and previous active App Hosting build/commit).
-   - Deploy `firestore:rules`, then `firestore:indexes` (and `storage` only when both `STAGING_STORAGE_RULES_ENABLED=true` and `deploy_storage_rules=true`).
-   - Verify Firestore rules match `firestore.rules` and all indexes are `READY` before rolling out the application.
-   - Trigger the existing App Hosting backend (`hea-staging`) at the exact commit SHA via `firebase apphosting:rollouts:create`.
-   - Run metadata-only post-deployment verification (`scripts/cicd/verify-deploy.ts`) and upload `staging-release-evidence-<sha>`.
+   - Revalidate `TARGET_SHA` against `origin/master` after acquiring the concurrency lock.
+   - Run fail-closed `preflight` (confirming automatic rollouts are disabled and recording rollback metadata).
+   - Deploy `firestore:rules`, then non-destructive `firestore:indexes` (no `--force`), and optional `storage` only when both `STAGING_STORAGE_RULES_ENABLED=true` and `deploy_storage_rules=true`.
+   - Verify Firestore rules, normalized composite indexes (with pagination and bounded polling for asynchronous `CREATING` state), and field overrides before rolling out the application.
+   - Trigger `hea-staging` at the exact commit SHA via `firebase apphosting:rollouts:create --git-commit "$TARGET_SHA" --force --non-interactive`.
+   - Run post-deployment verification confirming 100% traffic split, `READY` build with `source.codebase.hash === TARGET_SHA`, and `SUCCEEDED` rollout.
+   - Always upload `staging-pre-deploy-<sha>-<run_id>`; upload `staging-release-evidence-<sha>` only on full success.
 4. **Production Promotion:** Owner manually dispatches `Promote Production` with the exact Staging-verified `commit_sha`, reviews the pre-approval summary, approves the `production` GitHub Environment gate, and only then does Production authentication and rollout execute (once Production blockers are resolved).
 
 ### Rules, Indexes, and Phased Migration Discipline
 
-- **Why rules/indexes deploy before App Hosting:** Current `firestore.rules` allows narrowly scoped timestamp marker reads (`customerBookingSignals/{uid}`, `staffBookingSignals/review`) while denying all private record reads, collection lists, and client writes. The Next.js server uses the Admin SDK and enforces all authorization server-side. Publishing compatible rules before app rollout prevents browser listeners from failing on a newly rolled-out build.
-- **Breaking rule or schema changes:** If a future release cannot safely support the intermediate state between old app + new rules (or new app + old rules), split it into a two-step phased migration rather than relying on a single deploy.
-- **Asynchronous index creation and deletion risks:** `firestore.indexes.json` currently declares zero composite indexes. When composite indexes are added in the future, Firestore builds them asynchronously; `verify-deploy.ts` checks that every index is `READY` and fails if any index is still `CREATING` or `NEEDS_REPAIR`. Removing an index from `firestore.indexes.json` can cause `firebase deploy --only firestore:indexes` to delete remote indexes—never remove an index while an older build or rollback target still queries it.
+- **Why rules/indexes deploy before App Hosting:** `firestore.rules` permits only narrowly scoped timestamp marker reads (`customerBookingSignals/{uid}`, `staffBookingSignals/review`) and denies all private record reads, collection lists, and client writes. Publishing compatible rules before app rollout prevents browser listeners from failing on a newly rolled-out build.
+- **Breaking rule or schema changes:** Split any release that cannot safely support the intermediate state into a two-step phased migration.
+- **Non-destructive index policy:** `firebase deploy --only firestore:indexes --non-interactive` (without `--force`) creates missing indexes and updates declared field overrides without deleting remote indexes. `datastore.indexes.delete` is intentionally omitted from the deployer IAM role. Removing obsolete indexes requires a separate owner-approved cleanup after confirming no active or rollback revision queries them.
 
 ## 3. Service Account Responsibilities and Least-Privilege IAM
 
@@ -49,56 +54,51 @@ Keep `hea-local-dev` (existing local developer ADC account) completely separate�
 
 ### Staging Deployer (`hea-staging-deployer@hea-dogs-hotel-staging.iam.gserviceaccount.com`)
 
-Scope all bindings strictly to project `hea-dogs-hotel-staging` (no `roles/owner`, no `roles/editor`, no service account keys, no `FIREBASE_TOKEN`):
+Scope all bindings strictly to project `hea-dogs-hotel-staging` (no `roles/owner`, no `roles/editor`, no `datastore.entities.*`, no `firebaseauth.*`, no `iam.*`, no `datastore.indexes.delete`, no `storage.objects.*`, no service account keys, no `FIREBASE_TOKEN`):
 
-| Purpose | Required Permissions / Least-Privilege Role |
+| Purpose | Verified Permissions (checked against `firebase-tools@15.40.0` and Google Cloud IAM) |
 | --- | --- |
-| WIF impersonation (on the SA itself) | `roles/iam.workloadIdentityUser` bound **only** to the Staging WIF federated principal |
-| Project & Firebase metadata verification | `firebase.projects.get`, `serviceusage.services.use`, `serviceusage.services.get` (e.g. `roles/firebase.viewer` + `roles/serviceusage.serviceUsageConsumer`) |
-| Firestore rules publication & verification | `firebaserules.rulesets.create`, `firebaserules.rulesets.get`, `firebaserules.releases.get`, `firebaserules.releases.update`, `firebaserules.releases.create` (`roles/firebaserules.admin` or custom role) |
-| Firestore index deployment & readiness check | `datastore.databases.get`, `datastore.databases.getMetadata`, `datastore.indexes.list`, `datastore.indexes.get`, `datastore.indexes.create`, `datastore.indexes.update`, `datastore.indexes.delete` (`roles/datastore.indexAdmin` + `datastore.databases.getMetadata` via custom role) |
-| App Hosting rollout trigger & verification | `firebaseapphosting.backends.get`, `firebaseapphosting.backends.list`, `firebaseapphosting.builds.create`, `firebaseapphosting.builds.get`, `firebaseapphosting.builds.list`, `firebaseapphosting.rollouts.create`, `firebaseapphosting.rollouts.get`, `firebaseapphosting.rollouts.list`, `firebaseapphosting.traffic.get`, `firebaseapphosting.operations.get` (`roles/firebaseapphosting.admin` or narrower custom role) |
-| Developer Connect commit lookup (`firebase apphosting:rollouts:create`) | `developerconnect.gitRepositoryLinks.get`, `developerconnect.gitRepositoryLinks.fetchReadToken` (required by `firebase-tools` to validate `--git-commit` against the connected GitHub repo; use custom role or `roles/developerconnect.readTokenAccessor` scoped to the Staging repo link) |
-| Optional Storage rules (only if bucket approved) | `storage.buckets.get` on `hea-dogs-hotel-staging.firebasestorage.app` (rules itself uses `firebaserules.*` above; do **not** grant `storage.objects.*`) |
+| WIF impersonation (on the SA only) | `roles/iam.workloadIdentityUser` bound only to the Staging WIF federated principal |
+| Project & API usage verification | `firebase.projects.get`, `serviceusage.services.get`, `serviceusage.services.use` |
+| Firestore rules publication & verification | `firebaserules.rulesets.create`, `firebaserules.rulesets.get`, `firebaserules.releases.get`, `firebaserules.releases.create`, `firebaserules.releases.update` |
+| Non-destructive Firestore indexes & field overrides | `datastore.databases.get`, `datastore.databases.getMetadata`, `datastore.indexes.list`, `datastore.indexes.get`, `datastore.indexes.create`, `datastore.indexes.update`, `datastore.fields.list`, `datastore.fields.get`, `datastore.fields.update` |
+| App Hosting rollout & verification | `firebaseapphosting.backends.get`, `firebaseapphosting.backends.list`, `firebaseapphosting.builds.create`, `firebaseapphosting.builds.get`, `firebaseapphosting.builds.list`, `firebaseapphosting.rollouts.create`, `firebaseapphosting.rollouts.get`, `firebaseapphosting.rollouts.list`, `firebaseapphosting.traffic.get`, `firebaseapphosting.operations.get` |
+| Developer Connect repo verification & commit lookup (scoped via IAM condition to exact `gitRepositoryLink`) | `developerconnect.gitRepositoryLinks.get`, `developerconnect.gitRepositoryLinks.fetchReadToken` |
+| Optional Storage rules (only if bucket approved; scoped to bucket only) | `storage.buckets.get` (via `roles/storage.bucketViewer` on `gs://hea-dogs-hotel-staging.firebasestorage.app`) |
 
 ### Production Deployer (`hea-production-deployer@<PRODUCTION_PROJECT_ID>.iam.gserviceaccount.com`)
 
-- Created in the Production project **only** when Production activation is approved.
-- Uses a **separate** Production WIF pool (`github-production`) and provider (`hea-dogs-hotel-prod`).
-- Uses the same least-privilege permission set scoped exclusively to `<PRODUCTION_PROJECT_ID>`.
+- Created in `<PRODUCTION_PROJECT_ID>` **only** when Production activation is approved.
+- Uses a **separate** Production WIF pool (`github-production`), provider (`hea-dogs-hotel-production`), custom role (`heaProductionDeployer`), and repository-link-scoped Developer Connect role.
 - Never shares WIF pools, providers, service accounts, or IAM bindings with Staging or `hea-local-dev`.
 
 ## 4. Keyless Authentication Setup (Workload Identity Federation)
 
 ### Required Google Cloud APIs (per target project)
 
-- `iam.googleapis.com`
-- `iamcredentials.googleapis.com`
-- `sts.googleapis.com`
-- `serviceusage.googleapis.com`
-- `firebase.googleapis.com`
-- `firebaserules.googleapis.com`
-- `firestore.googleapis.com`
-- `firebaseapphosting.googleapis.com`
-- `developerconnect.googleapis.com`
+`iam.googleapis.com`, `iamcredentials.googleapis.com`, `sts.googleapis.com`, `serviceusage.googleapis.com`, `firebase.googleapis.com`, `firebaserules.googleapis.com`, `firestore.googleapis.com`, `firebaseapphosting.googleapis.com`, `developerconnect.googleapis.com`.
 
-### Immutable Trust Policy Constraints
+### Verified GitHub OIDC Claim Conditions
 
-Both Staging and Production OIDC providers lock authentication to immutable GitHub IDs and exact workflow/branch/environment claims:
+For top-level non-reusable workflows (`.github/workflows/deploy-staging.yml` and `.github/workflows/deploy-production.yml`), GitHub emits `workflow_ref` (not `job_workflow_ref`, which applies to reusable `workflow_call` workflows) and `event_name`:
 
-- Repository ID: `888471015` (`shlomoglik/hea-dogs-hotel`)
-- Repository Owner ID: `35706795` (`shlomoglik`)
-- Git Ref: `refs/heads/master`
-- Staging Environment: `staging`
-- Staging Workflow Ref: `shlomoglik/hea-dogs-hotel/.github/workflows/deploy-staging.yml@refs/heads/master`
-- Production Environment: `production`
-- Production Workflow Ref: `shlomoglik/hea-dogs-hotel/.github/workflows/deploy-production.yml@refs/heads/master`
+- **Immutable Repository ID:** `assertion.repository_id == '888471015'`
+- **Immutable Owner ID:** `assertion.repository_owner_id == '35706795'`
+- **Branch Ref:** `assertion.ref == 'refs/heads/master'`
+- **Staging:**
+  - `assertion.environment == 'staging'`
+  - `assertion.workflow_ref == 'shlomoglik/hea-dogs-hotel/.github/workflows/deploy-staging.yml@refs/heads/master'`
+  - `assertion.event_name in ['workflow_run', 'workflow_dispatch']`
+- **Production:**
+  - `assertion.environment == 'production'`
+  - `assertion.workflow_ref == 'shlomoglik/hea-dogs-hotel/.github/workflows/deploy-production.yml@refs/heads/master'`
+  - `assertion.event_name == 'workflow_dispatch'`
 
 Forks, pull requests, other branches, other workflows, and other environments are rejected by Google STS before any token is exchanged.
 
 ### Copyable Owner-Only Bootstrap Commands — Staging
 
-Run privately as an authorized project owner. Review each command before executing.
+Run privately as an authorized project owner. First inspect the exact Developer Connect repository link resource name on `hea-staging`:
 
 ```bash
 export STAGING_PROJECT="hea-dogs-hotel-staging"
@@ -106,6 +106,9 @@ export STAGING_PROJECT_NUMBER="$(gcloud projects describe "$STAGING_PROJECT" --f
 export STAGING_SA="hea-staging-deployer@${STAGING_PROJECT}.iam.gserviceaccount.com"
 export STAGING_POOL="github-staging"
 export STAGING_PROVIDER="hea-dogs-hotel-staging"
+# Obtain exact repository link from Firebase App Hosting backend metadata:
+# e.g. projects/hea-dogs-hotel-staging/locations/<region>/connections/<conn>/gitRepositoryLinks/<link>
+export STAGING_REPO_LINK="<EXACT_DEVELOPER_CONNECT_REPO_LINK_RESOURCE_NAME>"
 
 # 1. Enable required APIs
 gcloud services enable \
@@ -125,11 +128,11 @@ gcloud iam service-accounts create hea-staging-deployer \
   --project="$STAGING_PROJECT" \
   --display-name="HEA Staging GitHub Actions Deployer"
 
-# 3. Create custom least-privilege deployment role (no Owner/Editor, no document/user reads)
+# 3. Create least-privilege deployment role (no Owner/Editor, no datastore.indexes.delete, no customer data)
 gcloud iam roles create heaStagingDeployer \
   --project="$STAGING_PROJECT" \
   --title="HEA Staging CI/CD Deployer" \
-  --description="Least-privilege rules, indexes, App Hosting rollout and metadata verification" \
+  --description="Least-privilege rules, non-destructive indexes, App Hosting rollout and metadata verification" \
   --permissions="\
 firebase.projects.get,\
 serviceusage.services.use,\
@@ -145,7 +148,9 @@ datastore.indexes.list,\
 datastore.indexes.get,\
 datastore.indexes.create,\
 datastore.indexes.update,\
-datastore.indexes.delete,\
+datastore.fields.list,\
+datastore.fields.get,\
+datastore.fields.update,\
 firebaseapphosting.backends.get,\
 firebaseapphosting.backends.list,\
 firebaseapphosting.builds.create,\
@@ -155,20 +160,30 @@ firebaseapphosting.rollouts.create,\
 firebaseapphosting.rollouts.get,\
 firebaseapphosting.rollouts.list,\
 firebaseapphosting.traffic.get,\
-firebaseapphosting.operations.get,\
-developerconnect.gitRepositoryLinks.get,\
-developerconnect.gitRepositoryLinks.fetchReadToken"
+firebaseapphosting.operations.get"
 
 gcloud projects add-iam-policy-binding "$STAGING_PROJECT" \
   --member="serviceAccount:${STAGING_SA}" \
   --role="projects/${STAGING_PROJECT}/roles/heaStagingDeployer"
+
+# 4. Scope Developer Connect read-token access strictly to the verified Staging repository link
+gcloud iam roles create heaStagingRepoLinkReader \
+  --project="$STAGING_PROJECT" \
+  --title="HEA Staging Developer Connect Repo Link Reader" \
+  --description="Scoped read-only commit lookup for App Hosting rollouts" \
+  --permissions="developerconnect.gitRepositoryLinks.get,developerconnect.gitRepositoryLinks.fetchReadToken"
+
+gcloud projects add-iam-policy-binding "$STAGING_PROJECT" \
+  --member="serviceAccount:${STAGING_SA}" \
+  --role="projects/${STAGING_PROJECT}/roles/heaStagingRepoLinkReader" \
+  --condition="expression=resource.name == '${STAGING_REPO_LINK}',title=hea-staging-repo-link-only,description=Restrict Developer Connect access to hea-dogs-hotel Staging link"
 
 # Optional (ONLY if Storage rules verification/deployment is separately approved):
 # gcloud storage buckets add-iam-policy-binding "gs://${STAGING_PROJECT}.firebasestorage.app" \
 #   --member="serviceAccount:${STAGING_SA}" \
 #   --role="roles/storage.bucketViewer"
 
-# 4. Create isolated Staging Workload Identity Pool and GitHub OIDC Provider
+# 5. Create isolated Staging Workload Identity Pool and GitHub OIDC Provider
 gcloud iam workload-identity-pools create "$STAGING_POOL" \
   --project="$STAGING_PROJECT" \
   --location="global" \
@@ -180,22 +195,22 @@ gcloud iam workload-identity-pools providers create-oidc "$STAGING_PROVIDER" \
   --workload-identity-pool="$STAGING_POOL" \
   --display-name="GitHub OIDC Staging Provider" \
   --issuer-uri="https://token.actions.githubusercontent.com" \
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref,attribute.environment=assertion.environment,attribute.job_workflow_ref=assertion.job_workflow_ref" \
-  --attribute-condition="assertion.repository_id == '888471015' && assertion.repository_owner_id == '35706795' && assertion.ref == 'refs/heads/master' && assertion.environment == 'staging' && assertion.job_workflow_ref == 'shlomoglik/hea-dogs-hotel/.github/workflows/deploy-staging.yml@refs/heads/master'"
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref,attribute.environment=assertion.environment,attribute.workflow_ref=assertion.workflow_ref,attribute.event_name=assertion.event_name" \
+  --attribute-condition="assertion.repository_id == '888471015' && assertion.repository_owner_id == '35706795' && assertion.ref == 'refs/heads/master' && assertion.environment == 'staging' && assertion.workflow_ref == 'shlomoglik/hea-dogs-hotel/.github/workflows/deploy-staging.yml@refs/heads/master' && assertion.event_name in ['workflow_run', 'workflow_dispatch']"
 
-# 5. Bind workloadIdentityUser ONLY to the narrowly scoped federated principal
+# 6. Bind workloadIdentityUser ONLY to the Staging WIF federated principal
 gcloud iam service-accounts add-iam-policy-binding "$STAGING_SA" \
   --project="$STAGING_PROJECT" \
   --role="roles/iam.workloadIdentityUser" \
   --member="principalSet://iam.googleapis.com/projects/${STAGING_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${STAGING_POOL}/attribute.repository_id/888471015"
 
-# 6. Print the exact GCP_WIF_PROVIDER value for GitHub Environment "staging"
+# 7. Print GCP_WIF_PROVIDER for GitHub Environment "staging"
 echo "projects/${STAGING_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${STAGING_POOL}/providers/${STAGING_PROVIDER}"
 ```
 
 ### Copyable Owner-Only Bootstrap Commands — Production (Blocked Until Readiness Approved)
 
-Do **not** run until the Production Activation Checklist below is complete (including keyless Production runtime support, `apphosting.production.yaml`, and verified backup/rollback):
+Do **not** execute until all Production Activation Checklist items below are independently completed and approved:
 
 ```bash
 export PROD_PROJECT="<VERIFIED_PRODUCTION_PROJECT_ID>"
@@ -203,6 +218,7 @@ export PROD_PROJECT_NUMBER="$(gcloud projects describe "$PROD_PROJECT" --format=
 export PROD_SA="hea-production-deployer@${PROD_PROJECT}.iam.gserviceaccount.com"
 export PROD_POOL="github-production"
 export PROD_PROVIDER="hea-dogs-hotel-production"
+export PROD_REPO_LINK="<EXACT_PRODUCTION_DEVELOPER_CONNECT_REPO_LINK_RESOURCE_NAME>"
 
 gcloud services enable \
   iam.googleapis.com \
@@ -223,7 +239,7 @@ gcloud iam service-accounts create hea-production-deployer \
 gcloud iam roles create heaProductionDeployer \
   --project="$PROD_PROJECT" \
   --title="HEA Production CI/CD Deployer" \
-  --description="Least-privilege rules, indexes, App Hosting rollout and metadata verification" \
+  --description="Least-privilege rules, non-destructive indexes, App Hosting rollout and metadata verification" \
   --permissions="\
 firebase.projects.get,\
 serviceusage.services.use,\
@@ -239,7 +255,9 @@ datastore.indexes.list,\
 datastore.indexes.get,\
 datastore.indexes.create,\
 datastore.indexes.update,\
-datastore.indexes.delete,\
+datastore.fields.list,\
+datastore.fields.get,\
+datastore.fields.update,\
 firebaseapphosting.backends.get,\
 firebaseapphosting.backends.list,\
 firebaseapphosting.builds.create,\
@@ -249,13 +267,22 @@ firebaseapphosting.rollouts.create,\
 firebaseapphosting.rollouts.get,\
 firebaseapphosting.rollouts.list,\
 firebaseapphosting.traffic.get,\
-firebaseapphosting.operations.get,\
-developerconnect.gitRepositoryLinks.get,\
-developerconnect.gitRepositoryLinks.fetchReadToken"
+firebaseapphosting.operations.get"
 
 gcloud projects add-iam-policy-binding "$PROD_PROJECT" \
   --member="serviceAccount:${PROD_SA}" \
   --role="projects/${PROD_PROJECT}/roles/heaProductionDeployer"
+
+gcloud iam roles create heaProductionRepoLinkReader \
+  --project="$PROD_PROJECT" \
+  --title="HEA Production Developer Connect Repo Link Reader" \
+  --description="Scoped read-only commit lookup for Production App Hosting rollouts" \
+  --permissions="developerconnect.gitRepositoryLinks.get,developerconnect.gitRepositoryLinks.fetchReadToken"
+
+gcloud projects add-iam-policy-binding "$PROD_PROJECT" \
+  --member="serviceAccount:${PROD_SA}" \
+  --role="projects/${PROD_PROJECT}/roles/heaProductionRepoLinkReader" \
+  --condition="expression=resource.name == '${PROD_REPO_LINK}',title=hea-prod-repo-link-only,description=Restrict Developer Connect access to hea-dogs-hotel Production link"
 
 gcloud iam workload-identity-pools create "$PROD_POOL" \
   --project="$PROD_PROJECT" \
@@ -268,8 +295,8 @@ gcloud iam workload-identity-pools providers create-oidc "$PROD_PROVIDER" \
   --workload-identity-pool="$PROD_POOL" \
   --display-name="GitHub OIDC Production Provider" \
   --issuer-uri="https://token.actions.githubusercontent.com" \
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref,attribute.environment=assertion.environment,attribute.job_workflow_ref=assertion.job_workflow_ref" \
-  --attribute-condition="assertion.repository_id == '888471015' && assertion.repository_owner_id == '35706795' && assertion.ref == 'refs/heads/master' && assertion.environment == 'production' && assertion.job_workflow_ref == 'shlomoglik/hea-dogs-hotel/.github/workflows/deploy-production.yml@refs/heads/master'"
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.repository_owner_id=assertion.repository_owner_id,attribute.ref=assertion.ref,attribute.environment=assertion.environment,attribute.workflow_ref=assertion.workflow_ref,attribute.event_name=assertion.event_name" \
+  --attribute-condition="assertion.repository_id == '888471015' && assertion.repository_owner_id == '35706795' && assertion.ref == 'refs/heads/master' && assertion.environment == 'production' && assertion.workflow_ref == 'shlomoglik/hea-dogs-hotel/.github/workflows/deploy-production.yml@refs/heads/master' && assertion.event_name == 'workflow_dispatch'"
 
 gcloud iam service-accounts add-iam-policy-binding "$PROD_SA" \
   --project="$PROD_PROJECT" \
@@ -286,50 +313,52 @@ Configure in **GitHub Repository Settings → Environments**:
 ### Environment: `staging`
 
 - **Deployment branches and tags:** Selected branches only → `master`.
-- **Required reviewers:** Optional (owner policy is automatic deployment after CI passes on `master`).
 - **Environment variables:**
-  - `GCP_WIF_PROVIDER`: output of Staging bootstrap step 6 (`projects/<num>/locations/global/workloadIdentityPools/github-staging/providers/hea-dogs-hotel-staging`).
+  - `GCP_WIF_PROVIDER`: output of Staging bootstrap step 7.
   - `GCP_DEPLOYER_SA`: `hea-staging-deployer@hea-dogs-hotel-staging.iam.gserviceaccount.com`.
   - `STAGING_APPHOSTING_BACKEND`: `hea-staging`.
-  - `STAGING_APPHOSTING_LOCATION`: verified region of `hea-staging` (inspect in Firebase Console → App Hosting → `hea-staging` → Settings, e.g. `us-central1` or `europe-west4`).
-  - `STAGING_DEPLOY_ENABLED`: leave unset until bootstrap is complete; set to `true` only when ready to activate.
+  - `STAGING_APPHOSTING_LOCATION`: verified region of `hea-staging`.
+  - `STAGING_DEPLOY_ENABLED`: leave unset until bootstrap AND disabling Firebase auto-rollouts are complete; set to `true` only when ready to activate.
   - `STAGING_STORAGE_RULES_ENABLED`: leave unset (`false`) unless private-image Storage rules deployment is explicitly approved.
 
 ### Environment: `production`
 
 - **Deployment branches and tags:** Selected branches only → `master`.
-- **Required reviewers:** **Required** — add the repository owner. Do **not** enable self-approval bypass or allow unreviewed runs.
-- **Prevent self-review:** Configure per owner preference (single-owner repos require owner as reviewer).
-- **Environment variables (set only when Production readiness checklist is complete):**
-  - `PRODUCTION_PROJECT_ID`: verified Production Firebase project ID.
-  - `PRODUCTION_APPHOSTING_BACKEND`: verified Production App Hosting backend ID.
-  - `PRODUCTION_APPHOSTING_LOCATION`: verified Production App Hosting region.
-  - `GCP_WIF_PROVIDER`: output of Production bootstrap (`github-production` pool).
-  - `GCP_DEPLOYER_SA`: `hea-production-deployer@<PRODUCTION_PROJECT_ID>.iam.gserviceaccount.com`.
-  - `PRODUCTION_DEPLOY_ENABLED`: leave unset until all Production blockers are resolved and approved.
+- **Required reviewers:** **Mandatory** — add the repository owner (`shlomoglik`). GitHub pauses `promote-production` before starting the runner and before minting any OIDC token until the reviewer approves.
+- **Verify via GitHub CLI (owner with repo admin access):**
+  ```bash
+  gh api repos/shlomoglik/hea-dogs-hotel/environments/production \
+    --jq '{protection_rules: .protection_rules, deployment_branch_policy: .deployment_branch_policy}'
+  ```
+  Confirm `required_reviewers` includes the owner and `deployment_branch_policy.custom_branch_policies` restricts deployment to `master`.
+- **Environment variables (set only when all Production blockers are resolved):**
+  - `PRODUCTION_PROJECT_ID`, `PRODUCTION_APPHOSTING_BACKEND`, `PRODUCTION_APPHOSTING_LOCATION`, `GCP_WIF_PROVIDER`, `GCP_DEPLOYER_SA`.
+  - `PRODUCTION_DEPLOY_ENABLED` and `PRODUCTION_READINESS_APPROVED`: both must be `'true'` to unblock promotion.
 
 ## 6. App Hosting Automatic Rollout Coordination
 
 ### Staging (`hea-staging`)
 
-The existing Staging backend (`hea-dogs-hotel-staging` / `hea-staging`) currently has **Automatic rollouts: Enabled** on branch `master`.
+The existing `hea-staging` backend currently has **Automatic rollouts: Enabled** on branch `master`.
 
-1. **Before activating GitHub Actions Staging deployment:** Leave Firebase automatic rollouts as-is so no existing behavior changes unexpectedly.
-2. **During bootstrap test:** Run `Deploy Staging` manually via `workflow_dispatch` with the current `master` SHA to confirm WIF auth, rules/index publication, App Hosting rollout creation, and `verify-deploy.ts` all succeed.
-3. **Transition to GitHub-coordinated rollouts:** Once the bootstrap run succeeds, disable Firebase Console automatic rollouts on `hea-staging` (**Firebase Console → App Hosting → `hea-staging` → Settings → Deployment → Automatic rollouts → Off**). This prevents Firebase from starting an uncoordinated build on `master` push before `Boarding checks` passes and before `firestore.rules` / `firestore.indexes.json` are published.
-4. **Verify:** Subsequent `verify-deploy.ts` evidence records `appHosting.autoRolloutDisabled: true`.
+1. **Fail-closed safeguard:** `scripts/cicd/verify-deploy.ts preflight` inspects `traffic.rolloutPolicy` before any cloud mutation. If `codebaseBranch` is set and `disabled !== true`, preflight **aborts** before publishing rules or starting a rollout.
+2. **Activation sequence:**
+   - Complete the Staging WIF bootstrap and GitHub Environment variables while leaving `STAGING_DEPLOY_ENABLED` unset.
+   - Disable Firebase Console automatic rollouts on `hea-staging` (**Firebase Console → App Hosting → `hea-staging` → Settings → Deployment → Automatic rollouts → Off**).
+   - Set `STAGING_DEPLOY_ENABLED=true` and run `Deploy Staging` via `workflow_dispatch` with the current `master` SHA to verify end-to-end preflight, rules/indexes deployment, App Hosting rollout, and release evidence upload.
 
 ### Production
 
-- Verify in Firebase Console (and any legacy hosting provider, e.g. Vercel or Firebase Hosting GitHub integrations) that **no independent automatic rollout mechanism** is connected to `master` or any branch that could bypass the GitHub Environment `production` reviewer approval gate.
+- `preflight` enforces the same fail-closed check on the Production backend (`rolloutPolicy.disabled === true` or no `codebaseBranch`). Also confirm no legacy hosting provider (e.g., Vercel or Firebase Hosting GitHub integrations) deploys automatically from `master`.
 
-## 7. Deployment Verification and Release Evidence
+## 7. Deployment Verification, Credential Isolation & Release Evidence
 
-- Local development continues to use `npm run check:staging` (`scripts/staging/run.ts` + `scripts/staging/check.ts`), which strictly enforces isolated keyless user/impersonated ADC (`assertLocalAdc`).
-- CI/CD uses `scripts/cicd/verify-deploy.ts` (`scripts/cicd/verify.ts`), which refuses to run outside `GITHUB_ACTIONS`, allows only `GET` metadata requests to five fixed Google API hosts (`firebase.googleapis.com`, `firebaserules.googleapis.com`, `firestore.googleapis.com`, `storage.googleapis.com`, `firebaseapphosting.googleapis.com`), and blocks any `/documents`, `/accounts`, `/users`, or `/o` path.
-- Each successful run uploads an immutable 90-day artifact (`staging-release-evidence-<sha>` or `production-release-evidence-<sha>`) containing:
-  - Pre-deployment snapshot (`previousFirestoreRuleset`, `previousStorageRuleset`, `previousAppHosting.activeBuild`, `previousAppHosting.commitSha`)
-  - Verified project ID & project number, commit SHA, UTC timestamp, active ruleset names, index readiness summary, and active App Hosting build/rollout state.
+- Local development uses `npm run check:staging` (`scripts/staging/run.ts` + `scripts/staging/check.ts`), keeping `assertLocalAdc` strictly restricted to isolated keyless user/impersonated ADC.
+- CI/CD uses `scripts/cicd/verify-deploy.ts` (`scripts/cicd/verify.ts`), which refuses to run outside `GITHUB_ACTIONS`, allows only HTTPS `GET` metadata requests to six allowlisted Google API hosts, and rejects any `/documents`, `/accounts`, `/users`, or `/o` path.
+- **Credential isolation:** Dependencies install (`--ignore-scripts`) before `google-github-actions/auth`; `cleanup_credentials: true` removes temporary WIF files; no `actions/cache` is used in deployment jobs; artifacts are scanned to reject any credential patterns (`private_key`, `external_account`, `access_token`, `credential_source`, `Bearer `) before upload.
+- **Artifacts:**
+  - `staging-pre-deploy-<sha>-<run_id>` (or `production-pre-deploy-...`): uploaded with `if: always()` after successful preflight so rollback metadata survives even if a subsequent deploy or verify step fails.
+  - `staging-release-evidence-<sha>` (or `production-release-evidence-...`): uploaded **only on full success**, required by `Promote Production`.
 
 ## 8. Failure Handling and Rollback Procedures
 
@@ -337,21 +366,20 @@ The existing Staging backend (`hea-dogs-hotel-staging` / `hea-staging`) currentl
 
 | Failure Scenario | Built-in Safeguard | Owner Recovery Action |
 | --- | --- | --- |
-| Rules compilation failure | `firebase deploy --only firestore:rules` fails before updating release; workflow stops before App Hosting rollout | Fix `firestore.rules` in a new PR, merge, and let CI/CD redeploy. |
-| Partial deployment failure (e.g. rules published, App Hosting build fails) | Pre-deploy snapshot already captured; verification fails; `staging-release-evidence-<sha>` is NOT uploaded (blocks Production promotion) | Inspect build logs; either fix forward or republish previous ruleset from `pre-deploy.json`. |
-| Failed or delayed index creation | `verify-deploy.ts` fails if any index state is not `READY`, halting before App Hosting rollout | Monitor index build in Firebase Console → Firestore → Indexes; retry `Deploy Staging` via `workflow_dispatch` with the exact SHA once `READY`. |
-| App Hosting build or rollout failure | `firebase apphosting:rollouts:create` polls both build and rollout operations; existing live traffic stays on the previous healthy build; post-deploy verification fails | Inspect Cloud Build logs in Firebase Console; fix forward or roll back rules if needed. |
-| Post-deployment verification failure | Workflow exits non-zero; no release evidence artifact is uploaded; Production promotion is blocked | Compare verification error against `pre-deploy.json` and Console metadata. |
-| Concurrent or stale deployments | `concurrency.cancel-in-progress: false` serializes runs; automatic `workflow_run` rejects commits older than `origin/master` | If a manual re-deploy of a specific commit is needed, use `workflow_dispatch` with that exact 40-char SHA. |
-| Accidental cross-environment target | Hard-coded project/backend/SA assertions in workflows and `assertDeployTarget()` fail before authentication | Correct the misconfigured GitHub Environment variable. |
-| Unauthorized credential request | WIF attribute condition rejects non-matching repo ID, owner ID, branch, environment, or workflow ref | Review Cloud Audit Logs (`sts.googleapis.com`, `iamcredentials.googleapis.com`). |
+| Independent auto-rollout enabled | `preflight` fails closed before any cloud mutation | Disable Firebase Console automatic rollouts on the backend, then retry. |
+| Missing pre-deploy metadata | `preflight` fails closed (never proceeds with empty rollback snapshot) | Inspect API health/IAM permissions and retry. |
+| Rules compilation failure | `firebase deploy --only firestore:rules` fails before updating release; stops before App Hosting rollout | Fix `firestore.rules` in a new PR and merge. |
+| Partial deployment failure | `pre-deploy` snapshot artifact is preserved via `if: always()`; `release-evidence` artifact is NOT uploaded | Inspect logs; fix forward or restore previous ruleset from `pre-deploy.json`. |
+| Delayed or failed index build | Bounded polling waits for `CREATING` indexes; fails fast on `NEEDS_REPAIR` or timeout before App Hosting rollout | Monitor Firebase Console → Firestore → Indexes; retry `workflow_dispatch` once `READY`. |
+| App Hosting build/rollout failure | `apphosting:rollouts:create` polls operations; live traffic stays on prior healthy build; verification fails | Inspect Cloud Build logs; fix forward or restore rules if needed. |
+| Concurrent or stale revision | `concurrency.cancel-in-progress: false` serializes deploys; candidate revalidated against `origin/master` after lock acquisition | For intentional historical rollback, use `workflow_dispatch` with `allow_historical_rollback=true` and `rollback_reason`. |
+| Unauthorized OIDC request | WIF attribute condition rejects non-matching repo ID, owner ID, ref, environment, `workflow_ref`, or `event_name` | Inspect Cloud Audit Logs (`sts.googleapis.com`, `iamcredentials.googleapis.com`). |
 
 ### Republishing Previous Firestore Rules
 
-From the pre-deploy snapshot artifact (`previousFirestoreRuleset`, e.g. `projects/hea-dogs-hotel-staging/rulesets/<id>`), an authorized owner can restore the prior ruleset release without modifying Git history:
+Retrieve `previousFirestoreRuleset` from `staging-pre-deploy-<sha>-<run_id>` and restore the release:
 
 ```bash
-# Restore a previously known-good ruleset release (replace <PROJECT_ID> and <RULESET_ID>)
 gcloud auth print-access-token | xargs -I{} curl -sS -X PATCH \
   -H "Authorization: Bearer {}" \
   -H "Content-Type: application/json" \
@@ -360,37 +388,36 @@ gcloud auth print-access-token | xargs -I{} curl -sS -X PATCH \
   -d '{"release":{"name":"projects/<PROJECT_ID>/releases/cloud.firestore","rulesetName":"projects/<PROJECT_ID>/rulesets/<RULESET_ID>"}}'
 ```
 
-Or check out the previously verified commit SHA and run `Deploy Staging` via `workflow_dispatch` with that exact `commit_sha` (which re-publishes its `firestore.rules` and creates a new App Hosting rollout pinned to that exact SHA).
+### Explicit Historical Rollback via Workflow
 
-### Restoring a Previous App Hosting Rollout
-
-1. Retrieve `previousAppHosting.commitSha` from the `staging-release-evidence-<sha>` (or `staging-pre-deploy.json`) artifact.
-2. Either:
-   - Run `Deploy Staging` via `workflow_dispatch` with `commit_sha = <previousAppHosting.commitSha>` (preferred: keeps rules, indexes, and app aligned), **or**
-   - In Firebase Console → App Hosting → `hea-staging` → Rollouts, roll back traffic to the previous `READY` build if rules are already compatible.
+1. Retrieve `previousAppHosting.commitHash` from the `pre-deploy` snapshot artifact.
+2. Dispatch `Deploy Staging` (or `Promote Production`) with:
+   - `commit_sha`: `<previousAppHosting.commitHash>`
+   - `allow_historical_rollback`: `true`
+   - `rollback_reason`: concise incident/rollback reason.
 
 ## 9. Staging Activation Checklist
 
-- [ ] Merge the CI/CD PR into `master` and confirm `Boarding checks` passes on `master` (Staging deploy stays safely skipped while `STAGING_DEPLOY_ENABLED` is unset).
-- [ ] Confirm `hea-staging` region in Firebase Console → App Hosting → `hea-staging`.
-- [ ] Run the Staging WIF & IAM bootstrap commands above as project owner.
+- [ ] Merge PR #64 into `master` and confirm `Boarding checks` passes on `master` (Staging deploy stays safely skipped while `STAGING_DEPLOY_ENABLED` is unset).
+- [ ] Confirm `hea-staging` region, `environment: staging`, and Developer Connect `gitRepositoryLink` resource name in Firebase Console.
+- [ ] Run the Staging WIF & scoped IAM bootstrap commands above as project owner.
 - [ ] Verify `hea-local-dev` was not modified.
-- [ ] Configure GitHub Environment `staging` (branch restriction `master`, variables `GCP_WIF_PROVIDER`, `GCP_DEPLOYER_SA`, `STAGING_APPHOSTING_BACKEND=hea-staging`, `STAGING_APPHOSTING_LOCATION=<region>`).
+- [ ] Configure GitHub Environment `staging` (`master` branch policy and required variables).
+- [ ] Disable Firebase Console automatic rollouts on `hea-staging`.
 - [ ] Set `STAGING_DEPLOY_ENABLED=true` in GitHub Environment `staging`.
-- [ ] Run `Deploy Staging` via `workflow_dispatch` with the verified `master` commit SHA and confirm `staging-release-evidence-<sha>` is uploaded.
-- [ ] Disable Firebase Console automatic rollouts on `hea-staging` so GitHub Actions is the sole rollout coordinator.
+- [ ] Run `Deploy Staging` via `workflow_dispatch` with the verified `master` commit SHA and confirm both `staging-pre-deploy-...` and `staging-release-evidence-<sha>` are uploaded.
 - [ ] Verify local `npm run check:staging` now passes against the published `firestore.rules`.
 
 ## 10. Separate Production Activation Checklist (Currently Blocked)
 
-Production promotion remains blocked until **all** of the following are independently completed and owner-approved:
+Production promotion remains blocked until **all** items below are independently completed and owner-approved:
 
-- [ ] **Application runtime compatibility:** Implement and review keyless Production build/runtime target support in `src/lib/firebase/target.ts` and `src/lib/firebase/admin.ts` (currently only `hea-dogs-hotel-staging` uses keyless ADC; non-staging falls back to legacy `FIREBASE_ADMIN_PRIVATE_KEY` / `FIREBASE_ADMIN_CLIENT_EMAIL`).
-- [ ] **Production App Hosting config:** Create and review `apphosting.production.yaml` pinned to the verified Production project ID, with approved runtime role allowlists and feature flags.
-- [ ] **Production infrastructure verification:** Confirm the Production Firebase project ID, Firestore Native `(default)` database, existing Auth settings, linked Web App, App Hosting backend, and confirm **no** independent automatic rollout mechanism is active.
+- [ ] **Keyless Production runtime support:** Implement and review `mode: 'production'` in `src/lib/firebase/target.ts` and `src/lib/firebase/admin.ts` (replacing legacy static `FIREBASE_ADMIN_PRIVATE_KEY` / `FIREBASE_ADMIN_CLIENT_EMAIL`).
+- [ ] **Production App Hosting config:** Create and review `apphosting.production.yaml` pinning `HEA_BUILD_PROJECT` and `HEA_RUNTIME_PROJECT` to the verified Production project ID.
+- [ ] **Production infrastructure & auto-rollout audit:** Verify Production project ID, Firestore Native `(default)` database, existing Auth settings, linked Web App, App Hosting backend (`environment: production`), and confirm **no** independent automatic rollout mechanism is enabled.
 - [ ] **Backup, migration, and rollback rehearsal:** Complete the backup, restore, and cutover gates in [docs/cutover.md](cutover.md).
-- [ ] **Isolated Production WIF bootstrap:** Run the Production WIF & IAM bootstrap commands (`github-production` pool + `hea-production-deployer`).
-- [ ] **GitHub Environment `production`:** Configure Required Reviewers (owner), restrict branch to `master`, set Production environment variables, and set `PRODUCTION_DEPLOY_ENABLED=true`.
+- [ ] **Isolated Production WIF bootstrap:** Run the Production WIF & scoped IAM bootstrap commands (`github-production` pool + `hea-production-deployer`).
+- [ ] **GitHub Environment `production`:** Configure Required Reviewers (owner), restrict branch to `master`, verify via `gh api`, set Production environment variables, and set both `PRODUCTION_DEPLOY_ENABLED=true` and `PRODUCTION_READINESS_APPROVED=true`.
 - [ ] **First promotion:** Dispatch `Promote Production` with a Staging-verified `commit_sha`, inspect the pre-approval summary, and explicitly approve the `production` gate.
 
 ## 11. Official Documentation References
@@ -399,5 +426,5 @@ Production promotion remains blocked until **all** of the following are independ
 - [GitHub Actions: Using environments for deployment](https://docs.github.com/en/actions/managing-workflow-runs-and-deployments/managing-deployments/managing-environments-for-deployment)
 - [Google Cloud: Workload Identity Federation with deployment pipelines](https://cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines)
 - [Google Cloud: `google-github-actions/auth`](https://github.com/google-github-actions/auth)
-- [Firebase App Hosting: Rollouts and configuration](https://firebase.google.com/docs/app-hosting/rollouts)
-- [Firebase CLI: Deploying security rules and indexes](https://firebase.google.com/docs/cli#deployment)
+- [Firebase App Hosting REST API v1beta (`Build`, `Traffic`, `Rollout`, `Backend`)](https://firebase.google.com/docs/reference/apphosting/rest/v1beta/projects.locations.backends.builds)
+- [Cloud Firestore REST API v1 (`indexes`, `fields`)](https://firebase.google.com/docs/firestore/reference/rest/v1/projects.databases.collectionGroups.indexes)

@@ -6,7 +6,7 @@ import {
   DeployEnvironment,
   DeployVerifyError,
   MetadataRead,
-  snapshotDeployment,
+  preflightDeployment,
   verifyDeployment,
 } from './verify';
 
@@ -55,18 +55,19 @@ async function main() {
   const envName = arg('env') as DeployEnvironment | undefined;
   const projectId = arg('project');
   if (
-    !['snapshot', 'verify'].includes(mode || '') ||
+    !['preflight', 'verify'].includes(mode || '') ||
     !['staging', 'production'].includes(envName || '') ||
     !projectId
   )
     throw new DeployVerifyError(
-      'Usage: tsx scripts/cicd/verify-deploy.ts <snapshot|verify> --env <staging|production> --project <projectId> [--sha <40-char-sha>] [--backend <id> --location <region>] [--storage-bucket <bucket>] [--skip-apphosting] [--out <file>]',
+      'Usage: tsx scripts/cicd/verify-deploy.ts <preflight|verify> --env <staging|production> --project <projectId> [--sha <40-char-sha>] [--backend <id> --location <region>] [--storage-bucket <bucket>] [--verify-storage] [--skip-apphosting] [--poll-timeout-ms <ms>] [--out <file>]',
     );
 
   const backendId = arg('backend');
   const location = arg('location');
   const storageBucket = arg('storage-bucket');
   const outPath = arg('out');
+  const pollTimeoutMs = Number(arg('poll-timeout-ms') ?? '300000');
   const appHosting =
     !hasFlag('skip-apphosting') && backendId && location
       ? { backendId, location }
@@ -74,8 +75,8 @@ async function main() {
 
   const read = await createCiReader(projectId);
 
-  if (mode === 'snapshot') {
-    const snapshot = await snapshotDeployment(read, {
+  if (mode === 'preflight') {
+    const snapshot = await preflightDeployment(read, {
       environment: envName as DeployEnvironment,
       projectId,
       storageBucket,
@@ -101,6 +102,10 @@ async function main() {
       : undefined,
     storageBucket,
     appHosting,
+    poll: {
+      timeoutMs: Number.isFinite(pollTimeoutMs) ? pollTimeoutMs : 300000,
+      intervalMs: 10000,
+    },
   });
   if (outPath) writeJson(outPath, evidence);
   console.log(JSON.stringify(evidence, null, 2));

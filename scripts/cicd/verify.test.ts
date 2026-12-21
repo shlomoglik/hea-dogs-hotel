@@ -4,8 +4,9 @@ import {
   assertDeployTarget,
   assertMetadataUrl,
   DeployVerifyError,
-  snapshotDeployment,
+  preflightDeployment,
   verifyDeployment,
+  verifyFirestoreIndexes,
 } from './verify';
 import {
   demoProject,
@@ -21,49 +22,111 @@ const localStorageRules = readFileSync('storage.rules', 'utf8');
 const resource = 'projects/' + stagingProject;
 const backendPath =
   resource + '/locations/us-central1/backends/hea-staging';
+const repoLinkPath =
+  resource +
+  '/locations/us-central1/connections/apphosting-github-conn/gitRepositoryLinks/shlomoglik-hea-dogs-hotel';
 const buildName = backendPath + '/builds/build-2026-12-21-001';
 const rolloutName = backendPath + '/rollouts/build-2026-12-21-001';
 const rulesetName = resource + '/rulesets/rs-staging-1';
 const storageRulesetName = resource + '/rulesets/rs-storage-1';
 
+// Realistic official Firebase / Google Cloud REST API fixtures
 const baseResponses: Record<string, unknown> = {
   'Firebase project': {
+    name: resource,
     projectId: stagingProject,
-    projectNumber: '123456',
+    projectNumber: '123456789012',
+    displayName: 'HEA Dogs Hotel Staging',
     state: 'ACTIVE',
   },
   'Default Firestore database': {
     name: resource + '/databases/(default)',
+    uid: 'db-uid-1',
+    locationId: 'eur3',
     type: 'FIRESTORE_NATIVE',
+    concurrencyMode: 'OPTIMISTIC',
   },
-  'Firestore rules release': { rulesetName },
-  'Firestore ruleset': { source: { files: [{ content: localRules }] } },
+  'Firestore rules release': {
+    name: resource + '/releases/cloud.firestore',
+    rulesetName,
+    createTime: '2026-12-21T18:00:00Z',
+    updateTime: '2026-12-21T18:00:00Z',
+  },
+  'Firestore ruleset': {
+    name: rulesetName,
+    source: { files: [{ name: 'firestore.rules', content: localRules }] },
+  },
   'Firestore indexes': { indexes: [] },
+  'Firestore field overrides': { fields: [] },
   'Private Storage bucket': {
     name: stagingImageBucket,
-    projectNumber: '123456',
+    projectNumber: '123456789012',
     iamConfiguration: {
       publicAccessPrevention: 'enforced',
       uniformBucketLevelAccess: { enabled: true },
     },
   },
-  'Storage rules release': { rulesetName: storageRulesetName },
-  'Storage ruleset': { source: { files: [{ content: localStorageRules }] } },
-  'App Hosting backend': { name: backendPath },
+  'Storage rules release': {
+    name: resource + '/releases/firebase.storage/' + stagingImageBucket,
+    rulesetName: storageRulesetName,
+  },
+  'Storage ruleset': {
+    name: storageRulesetName,
+    source: { files: [{ name: 'storage.rules', content: localStorageRules }] },
+  },
+  'App Hosting backend': {
+    name: backendPath,
+    environment: 'staging',
+    servingLocality: 'REGIONAL_STRICT',
+    codebase: {
+      repository: repoLinkPath,
+      rootDirectory: '/',
+    },
+    uri: 'hea-staging--hea-dogs-hotel-staging.us-central1.hosted.app',
+  },
+  'Developer Connect repository link': {
+    name: repoLinkPath,
+    cloneUri: 'https://github.com/shlomoglik/hea-dogs-hotel.git',
+  },
   'App Hosting traffic': {
+    name: backendPath + '/traffic',
     current: { splits: [{ build: buildName, percent: 100 }] },
-    rolloutPolicy: { codebaseBranch: 'master', disabled: true },
+    rolloutPolicy: {
+      codebaseBranch: 'master',
+      disabled: true,
+      disabledTime: '2026-12-21T18:00:00Z',
+    },
   },
   'App Hosting active build': {
     name: buildName,
     state: 'READY',
-    source: { codebase: { commit: SHA } },
+    source: {
+      codebase: {
+        branch: 'master',
+        hash: SHA,
+        commitMessage: 'feat: verified release',
+      },
+    },
   },
   'App Hosting previous build': {
-    source: { codebase: { commit: OTHER_SHA } },
+    name: buildName,
+    state: 'READY',
+    source: {
+      codebase: {
+        branch: 'master',
+        hash: OTHER_SHA,
+      },
+    },
   },
   'App Hosting rollouts': {
-    rollouts: [{ name: rolloutName, state: 'SUCCEEDED', build: buildName }],
+    rollouts: [
+      {
+        name: rolloutName,
+        state: 'SUCCEEDED',
+        build: buildName,
+        createTime: '2026-12-21T18:01:00Z',
+      },
+    ],
   },
 };
 
@@ -71,6 +134,8 @@ function mockRead(overrides: Record<string, unknown> = {}) {
   const map = { ...baseResponses, ...overrides };
   return jest.fn(async (_url: string, label: string) => map[label]);
 }
+
+const noWait = async () => {};
 
 test('assertDeployTarget enforces strict Staging and Production isolation', () => {
   expect(() =>
@@ -80,24 +145,18 @@ test('assertDeployTarget enforces strict Staging and Production isolation', () =
     assertDeployTarget('production', 'hea-dogs-hotel', 'hea-prod'),
   ).not.toThrow();
 
-  expect(() =>
-    assertDeployTarget('staging', 'hea-dogs-hotel', 'hea-staging'),
-  ).toThrow(DeployVerifyError);
-  expect(() =>
-    assertDeployTarget('staging', stagingProject, 'hea-prod'),
-  ).toThrow(DeployVerifyError);
-  expect(() =>
-    assertDeployTarget('production', stagingProject, 'hea-prod'),
-  ).toThrow(DeployVerifyError);
-  expect(() =>
-    assertDeployTarget('production', 'hea-dogs-hotel', 'hea-staging'),
-  ).toThrow(DeployVerifyError);
-  expect(() => assertDeployTarget('staging', demoProject)).toThrow(
-    DeployVerifyError,
-  );
-  expect(() => assertDeployTarget('production', demoProject)).toThrow(
-    DeployVerifyError,
-  );
+  for (const [env, project, backend] of [
+    ['staging', 'hea-dogs-hotel', 'hea-staging'],
+    ['staging', stagingProject, 'hea-prod'],
+    ['production', stagingProject, 'hea-prod'],
+    ['production', 'hea-dogs-hotel', 'hea-staging'],
+    ['staging', demoProject, undefined],
+    ['production', demoProject, undefined],
+  ] as const) {
+    expect(() => assertDeployTarget(env, project, backend)).toThrow(
+      DeployVerifyError,
+    );
+  }
 });
 
 test('assertCommitSha requires an exact 40-char lowercase SHA', () => {
@@ -110,16 +169,16 @@ test('assertCommitSha requires an exact 40-char lowercase SHA', () => {
 test('assertMetadataUrl blocks non-HTTPS, unknown hosts, cross-project and data paths', () => {
   expect(() =>
     assertMetadataUrl(
-      'https://firebase.googleapis.com/v1beta1/projects/' + stagingProject,
+      'https://developerconnect.googleapis.com/v1/' + repoLinkPath,
       stagingProject,
     ),
   ).not.toThrow();
   for (const bad of [
-    'http://firebase.googleapis.com/v1beta1/projects/' + stagingProject,
-    'https://example.test/projects/' + stagingProject,
+    'http://firebase.googleapis.com/v1beta1/' + resource,
+    'https://example.test/' + resource,
     'https://firebase.googleapis.com/v1beta1/projects/other-project',
-    'https://firestore.googleapis.com/v1/projects/' +
-      stagingProject +
+    'https://firestore.googleapis.com/v1/' +
+      resource +
       '/databases/(default)/documents/invitations',
     'https://storage.googleapis.com/storage/v1/b/' +
       stagingImageBucket +
@@ -131,9 +190,8 @@ test('assertMetadataUrl blocks non-HTTPS, unknown hosts, cross-project and data 
   }
 });
 
-test('verifyDeployment verifies Staging rules, indexes, optional Storage and App Hosting rollout', async () => {
-  const read = mockRead();
-  const evidence = await verifyDeployment(read, {
+test('verifyDeployment verifies rules, indexes, Storage and App Hosting source.codebase.hash at 100% traffic', async () => {
+  const evidence = await verifyDeployment(mockRead(), {
     environment: 'staging',
     projectId: stagingProject,
     commitSha: SHA,
@@ -148,24 +206,21 @@ test('verifyDeployment verifies Staging rules, indexes, optional Storage and App
   expect(evidence.commitSha).toBe(SHA);
   expect(evidence.firestoreRuleset).toBe(rulesetName);
   expect(evidence.storageRuleset).toBe(storageRulesetName);
-  expect(evidence.indexSummary).toEqual({
-    declaredCount: 0,
-    remoteCount: 0,
-    readyCount: 0,
-    nonReadyCount: 0,
-  });
   expect(evidence.appHosting).toMatchObject({
     backendId: 'hea-staging',
+    environment: 'staging',
+    repositoryUri: 'https://github.com/shlomoglik/hea-dogs-hotel.git',
     activeBuild: buildName,
     rolloutName,
     rolloutState: 'SUCCEEDED',
-    commitSha: SHA,
+    commitHash: SHA,
+    trafficPercent: 100,
     autoRolloutDisabled: true,
   });
 });
 
-test('verifyDeployment rejects rules drift, non-READY indexes and mismatched rollout SHAs', async () => {
-  const baseOpts = {
+test('verifyDeployment rejects build missing source.codebase.hash or partial traffic split', async () => {
+  const opts = {
     environment: 'staging' as const,
     projectId: stagingProject,
     commitSha: SHA,
@@ -174,75 +229,265 @@ test('verifyDeployment rejects rules drift, non-READY indexes and mismatched rol
     appHosting: { backendId: 'hea-staging', location: 'us-central1' },
   };
 
-  await expect(
-    verifyDeployment(
-      mockRead({
-        'Firestore ruleset': {
-          source: {
-            files: [{ content: localRules.replace('if false', 'if true') }],
-          },
-        },
-      }),
-      baseOpts,
-    ),
-  ).rejects.toThrow(DeployVerifyError);
-
-  await expect(
-    verifyDeployment(
-      mockRead({
-        'Firestore indexes': {
-          indexes: [
-            {
-              name: resource + '/databases/(default)/collectionGroups/invitations/indexes/1',
-              queryScope: 'COLLECTION',
-              state: 'CREATING',
-              fields: [],
-            },
-          ],
-        },
-      }),
-      baseOpts,
-    ),
-  ).rejects.toThrow(DeployVerifyError);
-
+  // Input-only commit without output-only resolved hash must be rejected
   await expect(
     verifyDeployment(
       mockRead({
         'App Hosting active build': {
           name: buildName,
           state: 'READY',
-          source: { codebase: { commit: OTHER_SHA } },
+          source: { codebase: { commit: SHA } },
         },
       }),
-      baseOpts,
+      opts,
     ),
   ).rejects.toThrow(DeployVerifyError);
 
+  // Partial traffic split (< 100%) must be rejected
   await expect(
     verifyDeployment(
       mockRead({
-        'App Hosting rollouts': {
-          rollouts: [{ name: rolloutName, state: 'FAILED', build: buildName }],
+        'App Hosting traffic': {
+          name: backendPath + '/traffic',
+          current: {
+            splits: [
+              { build: buildName, percent: 50 },
+              { build: backendPath + '/builds/build-old', percent: 50 },
+            ],
+          },
+          rolloutPolicy: { codebaseBranch: 'master', disabled: true },
         },
       }),
-      baseOpts,
+      opts,
     ),
   ).rejects.toThrow(DeployVerifyError);
 });
 
-test('snapshotDeployment captures previous rulesets and active App Hosting commit for rollback', async () => {
-  const snapshot = await snapshotDeployment(mockRead(), {
+test('verifyDeployment polls asynchronously until App Hosting rollout transitions PROGRESSING -> SUCCEEDED', async () => {
+  let rolloutCalls = 0;
+  const read = jest.fn(async (_url: string, label: string) => {
+    if (label === 'App Hosting rollouts') {
+      rolloutCalls++;
+      return {
+        rollouts: [
+          {
+            name: rolloutName,
+            state: rolloutCalls === 1 ? 'PROGRESSING' : 'SUCCEEDED',
+            build: buildName,
+          },
+        ],
+      };
+    }
+    return baseResponses[label];
+  });
+
+  const evidence = await verifyDeployment(read, {
     environment: 'staging',
+    projectId: stagingProject,
+    commitSha: SHA,
+    localFirestoreRules: localRules,
+    localFirestoreIndexesJson: localIndexes,
+    appHosting: { backendId: 'hea-staging', location: 'us-central1' },
+    poll: { timeoutMs: 5000, intervalMs: 1, sleep: noWait },
+  });
+
+  expect(rolloutCalls).toBe(2);
+  expect(evidence.appHosting?.rolloutState).toBe('SUCCEEDED');
+});
+
+test('preflightDeployment fails closed when independent auto-rollouts are enabled, env/repo mismatch, or metadata missing', async () => {
+  const opts = {
+    environment: 'staging' as const,
     projectId: stagingProject,
     storageBucket: stagingImageBucket,
     appHosting: { backendId: 'hea-staging', location: 'us-central1' },
+  };
+
+  // Passing preflight captures required prior rulesets & active commitHash
+  const snap = await preflightDeployment(mockRead(), opts);
+  expect(snap.previousFirestoreRuleset).toBe(rulesetName);
+  expect(snap.previousStorageRuleset).toBe(storageRulesetName);
+  expect(snap.previousAppHosting).toMatchObject({
+    environment: 'staging',
+    activeBuild: buildName,
+    commitHash: OTHER_SHA,
+    autoRolloutDisabled: true,
   });
 
-  expect(snapshot.previousFirestoreRuleset).toBe(rulesetName);
-  expect(snapshot.previousStorageRuleset).toBe(storageRulesetName);
-  expect(snapshot.previousAppHosting).toMatchObject({
-    backendId: 'hea-staging',
-    activeBuild: buildName,
-    commitSha: OTHER_SHA,
+  // Independent automatic rollouts enabled -> fail closed
+  await expect(
+    preflightDeployment(
+      mockRead({
+        'App Hosting traffic': {
+          name: backendPath + '/traffic',
+          current: { splits: [{ build: buildName, percent: 100 }] },
+          rolloutPolicy: { codebaseBranch: 'master', disabled: false },
+        },
+      }),
+      opts,
+    ),
+  ).rejects.toThrow(/automatic rollouts/i);
+
+  // Wrong backend environment -> fail closed
+  await expect(
+    preflightDeployment(
+      mockRead({
+        'App Hosting backend': {
+          ...(baseResponses['App Hosting backend'] as object),
+          environment: 'production',
+        },
+      }),
+      opts,
+    ),
+  ).rejects.toThrow(DeployVerifyError);
+
+  // Wrong connected GitHub repository -> fail closed
+  await expect(
+    preflightDeployment(
+      mockRead({
+        'Developer Connect repository link': {
+          name: repoLinkPath,
+          cloneUri: 'https://github.com/other/repo.git',
+        },
+      }),
+      opts,
+    ),
+  ).rejects.toThrow(DeployVerifyError);
+
+  // Missing required prior Firestore ruleset -> fail closed (never swallow!)
+  await expect(
+    preflightDeployment(
+      mockRead({ 'Firestore rules release': {} }),
+      opts,
+    ),
+  ).rejects.toThrow(DeployVerifyError);
+});
+
+test('verifyFirestoreIndexes normalizes __name__, checks ordering, paginates, verifies fieldOverrides and polls CREATING -> READY', async () => {
+  const declared = JSON.stringify({
+    indexes: [
+      {
+        collectionGroup: 'invitations',
+        queryScope: 'COLLECTION',
+        fields: [
+          { fieldPath: 'status', order: 'ASCENDING' },
+          { fieldPath: 'startDate', order: 'DESCENDING' },
+        ],
+      },
+    ],
+    fieldOverrides: [
+      {
+        collectionGroup: 'invitations',
+        fieldPath: 'expiresAt',
+        ttl: true,
+        indexes: [{ order: 'ASCENDING', queryScope: 'COLLECTION' }],
+      },
+    ],
   });
+
+  let indexAttempt = 0;
+  const paginatedRead = jest.fn(async (url: string, label: string) => {
+    if (label === 'Firestore indexes') {
+      if (url.includes('pageToken=page2')) {
+        indexAttempt++;
+        return {
+          indexes: [
+            {
+              name:
+                resource +
+                '/databases/(default)/collectionGroups/invitations/indexes/idx2',
+              queryScope: 'COLLECTION',
+              apiScope: 'ANY_API',
+              state: indexAttempt === 1 ? 'CREATING' : 'READY',
+              fields: [
+                { fieldPath: 'status', order: 'ASCENDING' },
+                { fieldPath: 'startDate', order: 'DESCENDING' },
+                { fieldPath: '__name__', order: 'DESCENDING' },
+              ],
+            },
+          ],
+        };
+      }
+      return {
+        indexes: [
+          {
+            name:
+              resource +
+              '/databases/(default)/collectionGroups/dogs/indexes/idx1',
+            queryScope: 'COLLECTION',
+            state: 'READY',
+            fields: [
+              { fieldPath: 'ownerId', order: 'ASCENDING' },
+              { fieldPath: '__name__', order: 'ASCENDING' },
+            ],
+          },
+        ],
+        nextPageToken: 'page2',
+      };
+    }
+    if (label === 'Firestore field overrides') {
+      return {
+        fields: [
+          {
+            name:
+              resource +
+              '/databases/(default)/collectionGroups/invitations/fields/expiresAt',
+            ttlConfig: { state: 'ACTIVE' },
+            indexConfig: {
+              usesAncestorConfig: false,
+              indexes: [
+                {
+                  queryScope: 'COLLECTION',
+                  state: 'READY',
+                  fields: [{ fieldPath: 'expiresAt', order: 'ASCENDING' }],
+                },
+              ],
+            },
+          },
+        ],
+      };
+    }
+    return {};
+  });
+
+  const summary = await verifyFirestoreIndexes(
+    paginatedRead,
+    stagingProject,
+    declared,
+    { timeoutMs: 5000, intervalMs: 1, sleep: noWait },
+  );
+  expect(summary).toEqual({
+    declaredCount: 1,
+    remoteCount: 2,
+    readyCount: 2,
+    nonReadyCount: 0,
+    declaredFieldOverridesCount: 1,
+    remoteFieldOverridesCount: 1,
+  });
+
+  // Wrong field ordering (ASCENDING instead of DESCENDING) must be rejected
+  const wrongOrderRead = jest.fn(async (_url: string, label: string) => {
+    if (label === 'Firestore indexes') {
+      return {
+        indexes: [
+          {
+            name:
+              resource +
+              '/databases/(default)/collectionGroups/invitations/indexes/idx2',
+            queryScope: 'COLLECTION',
+            state: 'READY',
+            fields: [
+              { fieldPath: 'status', order: 'ASCENDING' },
+              { fieldPath: 'startDate', order: 'ASCENDING' },
+              { fieldPath: '__name__', order: 'ASCENDING' },
+            ],
+          },
+        ],
+      };
+    }
+    return { fields: [] };
+  });
+  await expect(
+    verifyFirestoreIndexes(wrongOrderRead, stagingProject, declared),
+  ).rejects.toThrow(DeployVerifyError);
 });

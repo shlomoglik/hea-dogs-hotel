@@ -15,6 +15,16 @@ on:
         required: false
         default: false
         type: boolean
+      allow_historical_rollback:
+        description: "Explicitly allow deploying an older master commit (rollback only)"
+        required: false
+        default: false
+        type: boolean
+      rollback_reason:
+        description: "Required audit note when allow_historical_rollback is true"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -28,6 +38,9 @@ jobs:
     name: Validate Staging release candidate
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.event == 'push' &&
@@ -36,6 +49,7 @@ jobs:
     outputs:
       target_sha: ${{ steps.resolve.outputs.target_sha }}
       deploy_storage_rules: ${{ steps.resolve.outputs.deploy_storage_rules }}
+      allow_historical_rollback: ${{ steps.resolve.outputs.allow_historical_rollback }}
       ci_run_url: ${{ steps.resolve.outputs.ci_run_url }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -43,7 +57,7 @@ jobs:
           ref: master
           fetch-depth: 0
           persist-credentials: false
-      - name: Verify exact master revision and passing CI
+      - name: Verify exact master revision, stale protection and passing CI
         id: resolve
         shell: bash
         env:
@@ -52,15 +66,19 @@ jobs:
           INPUT_SHA: ${{ github.event.inputs.commit_sha }}
           WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           INPUT_STORAGE: ${{ github.event.inputs.deploy_storage_rules }}
+          ALLOW_ROLLBACK: ${{ github.event.inputs.allow_historical_rollback }}
+          ROLLBACK_REASON: ${{ github.event.inputs.rollback_reason }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             TARGET_SHA="$INPUT_SHA"
             DEPLOY_STORAGE="${INPUT_STORAGE:-false}"
+            IS_ROLLBACK="${ALLOW_ROLLBACK:-false}"
           else
             TARGET_SHA="$WORKFLOW_RUN_SHA"
             DEPLOY_STORAGE="false"
+            IS_ROLLBACK="false"
           fi
 
           if ! printf '%s' "$TARGET_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
@@ -74,9 +92,17 @@ jobs:
           }
 
           MASTER_HEAD="$(git rev-parse origin/master)"
-          if [ "$EVENT_NAME" = "workflow_run" ] && [ "$TARGET_SHA" != "$MASTER_HEAD" ]; then
-            echo "::error::Stale revision $TARGET_SHA skipped because origin/master is now at $MASTER_HEAD."
-            exit 1
+          if [ "$TARGET_SHA" != "$MASTER_HEAD" ]; then
+            if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$IS_ROLLBACK" = "true" ]; then
+              if [ -z "$(printf '%s' "$ROLLBACK_REASON" | tr -d '[:space:]')" ]; then
+                echo "::error::Historical rollback requires a non-empty rollback_reason."
+                exit 1
+              fi
+              echo "::notice::Explicit historical rollback to $TARGET_SHA approved (master is $MASTER_HEAD)."
+            else
+              echo "::error::Stale revision $TARGET_SHA rejected because origin/master is now at $MASTER_HEAD. Use allow_historical_rollback=true with rollback_reason for an explicit rollback."
+              exit 1
+            fi
           fi
 
           CI_RUN_URL="$(gh api "repos/$REPO/actions/workflows/boarding.yml/runs?branch=master&head_sha=$TARGET_SHA&status=completed&per_page=20" \
@@ -88,6 +114,7 @@ jobs:
 
           echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
           echo "deploy_storage_rules=$DEPLOY_STORAGE" >> "$GITHUB_OUTPUT"
+          echo "allow_historical_rollback=$IS_ROLLBACK" >> "$GITHUB_OUTPUT"
           echo "ci_run_url=$CI_RUN_URL" >> "$GITHUB_OUTPUT"
 
   deploy-staging:
@@ -105,6 +132,7 @@ jobs:
       EXPECTED_BACKEND: "hea-staging"
       TARGET_SHA: ${{ needs.validate.outputs.target_sha }}
       DEPLOY_STORAGE_RULES: ${{ needs.validate.outputs.deploy_storage_rules }}
+      ALLOW_HISTORICAL_ROLLBACK: ${{ needs.validate.outputs.allow_historical_rollback }}
       CI_RUN_URL: ${{ needs.validate.outputs.ci_run_url }}
       STAGING_DEPLOY_ENABLED: ${{ vars.STAGING_DEPLOY_ENABLED }}
       STAGING_STORAGE_RULES_ENABLED: ${{ vars.STAGING_STORAGE_RULES_ENABLED }}
@@ -166,14 +194,22 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: steps.gate.outputs.proceed == 'true'
         with:
-          ref: ${{ needs.validate.outputs.target_sha }}
+          ref: master
+          fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify checked-out commit matches target SHA
+      - name: Revalidate exact revision against latest master before authentication
         if: steps.gate.outputs.proceed == 'true'
         shell: bash
         run: |
           set -euo pipefail
+          git merge-base --is-ancestor "$TARGET_SHA" origin/master
+          LATEST_MASTER="$(git rev-parse origin/master)"
+          if [ "$ALLOW_HISTORICAL_ROLLBACK" != "true" ] && [ "$TARGET_SHA" != "$LATEST_MASTER" ]; then
+            echo "::error::Candidate $TARGET_SHA became stale while waiting in queue (origin/master is now $LATEST_MASTER)."
+            exit 1
+          fi
+          git checkout --detach "$TARGET_SHA"
           test "$(git rev-parse HEAD)" = "$TARGET_SHA"
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -181,9 +217,9 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Install pinned dependencies
+      - name: Install pinned dependencies before cloud authentication
         if: steps.gate.outputs.proceed == 'true'
-        run: corepack yarn@1.22.22 install --frozen-lockfile --non-interactive
+        run: corepack yarn@1.22.22 install --frozen-lockfile --non-interactive --ignore-scripts
 
       - name: Authenticate to Google Cloud via Workload Identity Federation
         if: steps.gate.outputs.proceed == 'true'
@@ -192,9 +228,11 @@ jobs:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
           service_account: ${{ vars.GCP_DEPLOYER_SA }}
           create_credentials_file: true
+          cleanup_credentials: true
           token_format: access_token
 
-      - name: Capture pre-deployment metadata snapshot
+      - name: Preflight metadata check (auto-rollout disabled) and rollback snapshot
+        id: preflight
         if: steps.gate.outputs.proceed == 'true'
         shell: bash
         run: |
@@ -203,7 +241,7 @@ jobs:
           if [ "$DEPLOY_STORAGE_RULES" = "true" ] && [ "$STAGING_STORAGE_RULES_ENABLED" = "true" ]; then
             EXTRA_ARGS+=(--storage-bucket "hea-dogs-hotel-staging.firebasestorage.app")
           fi
-          npx tsx scripts/cicd/verify-deploy.ts snapshot \
+          npx tsx scripts/cicd/verify-deploy.ts preflight \
             --env staging \
             --project "$EXPECTED_PROJECT" \
             --backend "$EXPECTED_BACKEND" \
@@ -221,7 +259,7 @@ jobs:
             --project "$EXPECTED_PROJECT" \
             --non-interactive
 
-      - name: Deploy Firestore indexes to Staging
+      - name: Deploy Firestore indexes to Staging (non-destructive)
         if: steps.gate.outputs.proceed == 'true'
         shell: bash
         run: |
@@ -258,6 +296,7 @@ jobs:
             --project "$EXPECTED_PROJECT" \
             --sha "$TARGET_SHA" \
             --skip-apphosting \
+            --poll-timeout-ms 300000 \
             "${EXTRA_ARGS[@]}"
 
       - name: Roll out exact commit on existing Staging App Hosting backend
@@ -286,6 +325,7 @@ jobs:
             --sha "$TARGET_SHA" \
             --backend "$EXPECTED_BACKEND" \
             --location "$STAGING_APPHOSTING_LOCATION" \
+            --poll-timeout-ms 180000 \
             "${EXTRA_ARGS[@]}" \
             --out .local/staging-release-evidence.json
 
@@ -297,7 +337,29 @@ jobs:
             echo "- Passing CI: $CI_RUN_URL"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload Staging release evidence
+      - name: Verify artifacts contain no credentials before upload
+        if: always() && steps.gate.outputs.proceed == 'true' && steps.preflight.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in .local/staging-pre-deploy.json .local/staging-release-evidence.json; do
+            if [ -f "$f" ] && grep -Eq 'private_key|external_account|access_token|credential_source|Bearer ' "$f"; then
+              echo "::error::Refusing to upload artifact containing credential material: $f"
+              exit 1
+            fi
+          done
+
+      - name: Preserve pre-deployment rollback snapshot (even on later failure)
+        if: always() && steps.gate.outputs.proceed == 'true' && steps.preflight.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: staging-pre-deploy-${{ needs.validate.outputs.target_sha }}-${{ github.run_id }}
+          path: .local/staging-pre-deploy.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload verified Staging release evidence (success only)
         if: steps.gate.outputs.proceed == 'true' && success()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
