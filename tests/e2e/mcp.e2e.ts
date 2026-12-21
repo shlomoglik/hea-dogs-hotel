@@ -720,7 +720,7 @@ for (const lang of ['he', 'en'] as const) {
         await page.reload();
         await expect(page.getByLabel(t('dogName'))).toHaveValue(target.dogName);
         await expect(
-          page.getByRole('button', { name: t('dogBread') + ' ' + t('select') }),
+          page.getByRole('button', { name: t('dogBread') + ' ' + breed }),
         ).toContainText(breed);
         await expect(
           page.getByRole('button', { name: t('dogAge') + ':' }),
