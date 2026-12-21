@@ -1,0 +1,99 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.cover,
+.thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--mutedBorder);
+  background: var(--cream);
+}
+
+.cover {
+  aspect-ratio: 4 / 3;
+}
+
+.cover img,
+.thumb img,
+.skeleton {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.placeholder svg {
+  width: 42px;
+  height: 42px;
+}
+
+.coverLabel {
+  position: absolute;
+  inset-inline-start: 9px;
+  inset-block-start: 9px;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--green);
+  font-weight: 700;
+}
+
+.tools {
+  display: grid;
+  gap: 10px;
+}
+
+.uploads,
+.photoActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.uploads svg {
+  margin-inline-end: 6px;
+}
+
+.attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.attachments li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.thumb {
+  flex: 0 0 64px;
+  height: 48px;
+}
+
+@media (max-width: 640px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
