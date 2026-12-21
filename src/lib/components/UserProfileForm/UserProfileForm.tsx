@@ -1,6 +1,9 @@
+import { demoSignInMethods } from '@/lib/firebase/signInMethods';
+import SignInMethods from './SignInMethods';
 import { demoProject } from '@/lib/firebase/target';
 import ProfileAvatar from './ProfileAvatar';
 import Button from '@mui/material/Button';
+import Box from '@mui/material/Box';
 import { useState, type FormEvent } from 'react';
 import { useUserContext } from '@/lib/context/userContext';
 import { api } from '@/lib/boarding/client';
@@ -92,6 +95,11 @@ export default function UserProfileForm() {
           </Button>
         </FormActions>
       </form>
+      {demoSignInMethods && (
+        <Box sx={{ mt: 2.5 }}>
+          <SignInMethods />
+        </Box>
+      )}
     </div>
   );
 }

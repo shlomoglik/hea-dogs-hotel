@@ -2,7 +2,7 @@ import type { NextApiHandler, NextApiRequest } from 'next';
 import type { Firestore } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import admin from '../firebase/admin';
-import { roleFor } from '../firebase/target';
+import { demoProject, roleFor } from '../firebase/target';
 import { BoardingError, keySchema, type IRole } from '../boarding/model';
 
 export type IActor = { uid: string; email: string; name: string; role: IRole };
@@ -21,7 +21,12 @@ async function requireActor(
     throw new BoardingError('unauthorized', 401);
   });
   const { uid, email, name } = identity;
-  if (!keySchema.safeParse(uid).success)
+  if (
+    !keySchema.safeParse(uid).success ||
+    (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject &&
+      identity.firebase.sign_in_provider === 'google.com' &&
+      !identity.email_verified)
+  )
     throw new BoardingError('unauthorized', 401);
   const role = roleFor(uid, process.env);
   if (

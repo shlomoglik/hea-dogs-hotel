@@ -1,3 +1,7 @@
+# Demo sign-in methods · 2026-12-21 UTC
+
+[#57](https://github.com/shlomoglik/hea-dogs-hotel/issues/57) · `feature-google-email-link` from master `452103c`. Existing root password login is preserved. The branch adds Google and mailbox-link sign-in in the synthetic emulator, with UID-bound account-link completion and review instructions. See the [sign-in walkthrough, tests and hosted gate](docs/sign-in-methods.md). Hosted sign-in and external MCP OAuth stay separate.
+
 # Shared form controls · 2026-12-19
 
 [Draft PR #34](https://github.com/shlomoglik/hea-dogs-hotel/pull/34) · `feature-shared-form-controls` · [checks](https://github.com/shlomoglik/hea-dogs-hotel/pull/34/checks). Base master `8d317081e9b68e8c5f6f7f0b7ddca5635afe75b3`.
