@@ -30,30 +30,38 @@ export default function ProfileAvatar() {
   const file = useRef<HTMLInputElement>(null);
   const title = useId();
   const [confirm, setConfirm] = useState(false);
-  const [source, setSource] = useState<string>();
-  const [decodeError, setDecodeError] = useState(false);
+  const [preview, setPreview] = useState<{ base64: string; url?: string }>();
   const data = resource.data?.image;
   const base64 = data?.base64;
   const mime = data?.mime;
   const loading = !resource.data && !resource.error;
   const disabled = !resource.data || action.busy;
 
+  const current = base64 && preview?.base64 === base64 ? preview : undefined;
+  const source = current?.url;
+  const decodeError = !!current && !source;
+
   useEffect(() => {
-    setDecodeError(false);
-    setSource(undefined);
     if (!base64) return;
-    if (mime !== 'image/webp') {
-      setDecodeError(true);
-      return;
-    }
-    try {
-      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
-      setSource(url);
-      return () => URL.revokeObjectURL(url);
-    } catch {
-      setDecodeError(true);
-    }
+    let active = true;
+    let url: string | undefined;
+    queueMicrotask(() => {
+      if (!active) return;
+      try {
+        if (mime !== 'image/webp') throw new Error('Unexpected image format');
+        const bytes = Uint8Array.from(atob(base64), (char) =>
+          char.charCodeAt(0),
+        );
+        url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      } catch {
+        // Display the stable placeholder and the existing read error feedback.
+      }
+      setPreview({ base64, url });
+    });
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
   }, [base64, mime]);
 
   async function change(input: Change) {
@@ -99,7 +107,7 @@ export default function ProfileAvatar() {
                 width={88}
                 height={88}
                 unoptimized
-                onError={() => setDecodeError(true)}
+                onError={() => setPreview({ base64: data.base64 })}
               />
             ) : (
               <span role='img' aria-label={t('avatarEmpty')}>
