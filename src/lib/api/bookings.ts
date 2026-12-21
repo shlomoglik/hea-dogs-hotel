@@ -1,3 +1,4 @@
+import { queueManagerNotification } from './managerNotifications';
 import { FieldValue } from 'firebase-admin/firestore';
 import { agreementForSubmission } from './agreements';
 import { acceptance, language } from '../boarding/agreement';
@@ -80,6 +81,7 @@ export const editBooking = endpoint(
         dogs,
         history,
       });
+      queueManagerNotification(tx, ref, fields.status);
       signalBookingChange(tx, db, actor.uid, fields.status, old.status);
     });
     await email?.afterCommit();
@@ -145,6 +147,7 @@ export function changeStatus(asStaff: boolean) {
           revision: revision + 1,
           history: [...old.history, { at, status }],
         });
+        if (!asStaff) queueManagerNotification(tx, ref, status);
         signalBookingChange(tx, db, old.ownerId, status, old.status);
         tx.create(ref.collection('audit').doc(), {
           at,
