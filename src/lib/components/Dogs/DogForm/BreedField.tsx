@@ -1,3 +1,4 @@
+import ClickAwayListener from '@mui/material/ClickAwayListener';
 import Popper from '@mui/material/Popper';
 import IconButton from '@mui/material/IconButton';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
@@ -58,99 +59,101 @@ function BreedPhoto({ id, name }: { id: string; name: string }) {
     .replace('/', ' ')
     .toUpperCase();
   return (
-    <div
-      className={styles.photo}
-      onPointerLeave={() => {
-        if (
-          !panel.current?.contains(document.activeElement) &&
-          document.activeElement !== trigger.current
-        )
-          setAnchor(null);
-      }}
-      onBlur={(event) => {
-        if (
-          !event.currentTarget.contains(event.relatedTarget) &&
-          !panel.current?.contains(event.relatedTarget)
-        )
-          setAnchor(null);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && anchor) {
-          event.preventDefault();
-          event.stopPropagation();
-          dismiss();
-        }
-      }}
-    >
-      <Image
-        unoptimized
-        src={path}
-        alt=''
-        loading='lazy'
-        width={44}
-        height={44}
-        onError={() => setFailed(true)}
-      />
-      <IconButton
-        ref={trigger}
-        className={styles.creditButton}
-        type='button'
-        size='small'
-        aria-label={creditLabel}
-        aria-expanded={!!anchor}
-        aria-controls={anchor ? creditId : undefined}
-        onPointerEnter={(event) => {
-          if (event.pointerType === 'mouse') setAnchor(event.currentTarget);
+    <ClickAwayListener onClickAway={() => setAnchor(null)}>
+      <div
+        className={styles.photo}
+        onPointerLeave={() => {
+          if (
+            !panel.current?.contains(document.activeElement) &&
+            document.activeElement !== trigger.current
+          )
+            setAnchor(null);
         }}
-        onFocus={(event) => {
-          if (event.currentTarget.matches(':focus-visible'))
-            setAnchor(event.currentTarget);
+        onBlur={(event) => {
+          if (
+            !event.currentTarget.contains(event.relatedTarget) &&
+            !panel.current?.contains(event.relatedTarget)
+          )
+            setAnchor(null);
         }}
-        onClick={(event) => setAnchor(event.currentTarget)}
         onKeyDown={(event) => {
-          if (event.key === 'Tab' && !event.shiftKey && anchor) {
+          if (event.key === 'Escape' && anchor) {
             event.preventDefault();
-            panel.current?.querySelector('a')?.focus();
+            event.stopPropagation();
+            dismiss();
           }
         }}
       >
-        <InfoOutlined fontSize='inherit' />
-      </IconButton>
-      <Popper
-        open={!!anchor}
-        anchorEl={anchor}
-        container={() => anchor?.closest('[role="dialog"]') as HTMLElement}
-        placement={lang === 'he' ? 'bottom-start' : 'bottom-end'}
-        popperOptions={{ strategy: 'fixed' }}
-        modifiers={[{ name: 'preventOverflow', options: { padding: 12 } }]}
-        sx={{ zIndex: 1 }}
-      >
-        <div
-          ref={panel}
-          id={creditId}
-          role='group'
+        <Image
+          unoptimized
+          src={path}
+          alt=''
+          loading='lazy'
+          width={44}
+          height={44}
+          onError={() => setFailed(true)}
+        />
+        <IconButton
+          ref={trigger}
+          className={styles.creditButton}
+          type='button'
+          size='small'
           aria-label={creditLabel}
-          className={styles.creditPanel}
+          aria-expanded={!!anchor}
+          aria-controls={anchor ? creditId : undefined}
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse') setAnchor(event.currentTarget);
+          }}
+          onFocus={(event) => {
+            if (event.currentTarget.matches(':focus-visible'))
+              setAnchor(event.currentTarget);
+          }}
+          onClick={(event) => setAnchor(event.currentTarget)}
+          onKeyDown={(event) => {
+            if (event.key === 'Tab' && !event.shiftKey && anchor) {
+              event.preventDefault();
+              panel.current?.querySelector('a')?.focus();
+            }
+          }}
         >
-          <bdi>{source.author}</bdi>
-          {' · '}
-          <a href={source.sourceUrl} target='_blank' rel='noreferrer'>
-            {t('breedPhotoSource')}
-          </a>
-          {' · '}
-          <a
-            href={source.licenseUrl}
-            target='_blank'
-            rel='noreferrer'
-            dir='ltr'
+          <InfoOutlined fontSize='inherit' />
+        </IconButton>
+        <Popper
+          open={!!anchor}
+          anchorEl={anchor}
+          container={() => anchor?.closest('[role="dialog"]') as HTMLElement}
+          placement={lang === 'he' ? 'bottom-start' : 'bottom-end'}
+          popperOptions={{ strategy: 'fixed' }}
+          modifiers={[{ name: 'preventOverflow', options: { padding: 12 } }]}
+          sx={{ zIndex: 1 }}
+        >
+          <div
+            ref={panel}
+            id={creditId}
+            role='group'
+            aria-label={creditLabel}
+            className={styles.creditPanel}
           >
-            {license}
-          </a>
-          <br />
-          {t('breedPhotoChanges')}
-        </div>
-      </Popper>
-    </div>
+            <bdi>{source.author}</bdi>
+            {' · '}
+            <a href={source.sourceUrl} target='_blank' rel='noreferrer'>
+              {t('breedPhotoSource')}
+            </a>
+            {' · '}
+            <a
+              href={source.licenseUrl}
+              target='_blank'
+              rel='noreferrer'
+              dir='ltr'
+            >
+              {license}
+            </a>
+            <br />
+            {t('breedPhotoChanges')}
+          </div>
+        </Popper>
+      </div>
+    </ClickAwayListener>
   );
 }
 
