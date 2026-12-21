@@ -25,8 +25,10 @@ const backendPath =
 const repoLinkPath =
   resource +
   '/locations/us-central1/connections/apphosting-github-conn/gitRepositoryLinks/shlomoglik-hea-dogs-hotel';
-const buildName = backendPath + '/builds/build-2026-12-21-001';
-const rolloutName = backendPath + '/rollouts/build-2026-12-21-001';
+const buildName =
+  'projects/123456789012/locations/us-central1/backends/hea-staging/builds/build-2026-12-21-001';
+const rolloutName =
+  'projects/123456789012/locations/us-central1/backends/hea-staging/rollouts/build-2026-12-21-001';
 const rulesetName = resource + '/rulesets/rs-staging-1';
 const storageRulesetName = resource + '/rulesets/rs-storage-1';
 

@@ -154,7 +154,11 @@ export function assertCommitSha(sha: string) {
     );
 }
 
-export function assertMetadataUrl(url: string, projectId: string) {
+export function assertMetadataUrl(
+  url: string,
+  projectId: string,
+  projectNumber?: string,
+) {
   const parsed = new URL(url);
   if (parsed.protocol !== 'https:')
     throw new DeployVerifyError('Metadata requests must use HTTPS.');
@@ -162,10 +166,12 @@ export function assertMetadataUrl(url: string, projectId: string) {
     throw new DeployVerifyError(
       'Blocked unexpected metadata host: ' + parsed.hostname,
     );
-  if (
-    parsed.hostname !== 'storage.googleapis.com' &&
-    !parsed.pathname.includes('/projects/' + projectId)
-  )
+  const matchesProject =
+    parsed.pathname.includes('/projects/' + projectId) ||
+    Boolean(
+      projectNumber && parsed.pathname.includes('/projects/' + projectNumber),
+    );
+  if (parsed.hostname !== 'storage.googleapis.com' && !matchesProject)
     throw new DeployVerifyError(
       'Metadata request path is outside the target project.',
     );
@@ -686,9 +692,33 @@ function assertAutoRolloutsDisabled(
   };
 }
 
+function isProjectBuildRef(
+  buildRef: string,
+  projectId: string,
+  projectNumber: string,
+  location: string,
+  backendId: string,
+): boolean {
+  const suffix =
+    '/locations/' + location + '/backends/' + backendId + '/builds/';
+  for (const prefix of [
+    'projects/' + projectId + suffix,
+    'projects/' + projectNumber + suffix,
+  ]) {
+    if (
+      buildRef.startsWith(prefix) &&
+      /^[a-zA-Z0-9_-]+$/.test(buildRef.slice(prefix.length))
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export async function verifyAppHostingRollout(
   read: MetadataRead,
   projectId: string,
+  projectNumber: string,
   location: string,
   backendId: string,
   expectedSha: string,
@@ -696,20 +726,18 @@ export async function verifyAppHostingRollout(
   poll: PollOptions = {},
 ) {
   assertCommitSha(expectedSha);
-  const { base, expectedBackendName, environment, repositoryUri } =
-    await verifyBackendAndRepo(
-      read,
-      projectId,
-      location,
-      backendId,
-      expectedEnvironment,
-    );
+  const { base, environment, repositoryUri } = await verifyBackendAndRepo(
+    read,
+    projectId,
+    location,
+    backendId,
+    expectedEnvironment,
+  );
 
   const timeoutMs = poll.timeoutMs ?? 0;
   const intervalMs = poll.intervalMs ?? 5000;
   const sleep = poll.sleep ?? defaultSleep;
   const deadline = Date.now() + timeoutMs;
-  const buildPrefix = expectedBackendName + '/builds/';
 
   while (true) {
     const traffic = appHostingTrafficSchema.safeParse(
@@ -732,8 +760,13 @@ export async function verifyAppHostingRollout(
 
     if (
       !fullSplit ||
-      !fullSplit.build.startsWith(buildPrefix) ||
-      !/^[a-zA-Z0-9_-]+$/.test(fullSplit.build.slice(buildPrefix.length))
+      !isProjectBuildRef(
+        fullSplit.build,
+        projectId,
+        projectNumber,
+        location,
+        backendId,
+      )
     ) {
       if (Date.now() < deadline) {
         await sleep(intervalMs);
@@ -888,8 +921,9 @@ export async function verifyDeployment(
   );
   assertCommitSha(options.commitSha);
 
+  const state: { projectNumber?: string } = {};
   const checkedRead: MetadataRead = async (url, label) => {
-    assertMetadataUrl(url, options.projectId);
+    assertMetadataUrl(url, options.projectId, state.projectNumber);
     return read(url, label);
   };
 
@@ -897,6 +931,7 @@ export async function verifyDeployment(
     checkedRead,
     options.projectId,
   );
+  state.projectNumber = projectNumber;
 
   const firestoreRuleset = await verifyRulesMatch(
     checkedRead,
@@ -957,6 +992,7 @@ export async function verifyDeployment(
     appHostingEvidence = await verifyAppHostingRollout(
       checkedRead,
       options.projectId,
+      projectNumber,
       options.appHosting.location,
       options.appHosting.backendId,
       options.commitSha,
@@ -990,8 +1026,9 @@ export async function preflightDeployment(
     options.projectId,
     options.appHosting?.backendId,
   );
+  const state: { projectNumber?: string } = {};
   const checkedRead: MetadataRead = async (url, label) => {
-    assertMetadataUrl(url, options.projectId);
+    assertMetadataUrl(url, options.projectId, state.projectNumber);
     return read(url, label);
   };
 
@@ -999,6 +1036,7 @@ export async function preflightDeployment(
     checkedRead,
     options.projectId,
   );
+  state.projectNumber = projectNumber;
 
   const previousFirestoreRuleset = await readRulesetName(
     checkedRead,
@@ -1020,14 +1058,13 @@ export async function preflightDeployment(
   let previousAppHosting: PreDeploySnapshot['previousAppHosting'] = null;
   if (options.appHosting) {
     const { backendId, location } = options.appHosting;
-    const { base, expectedBackendName, environment, repositoryUri } =
-      await verifyBackendAndRepo(
-        checkedRead,
-        options.projectId,
-        location,
-        backendId,
-        options.environment,
-      );
+    const { base, environment, repositoryUri } = await verifyBackendAndRepo(
+      checkedRead,
+      options.projectId,
+      location,
+      backendId,
+      options.environment,
+    );
 
     const traffic = appHostingTrafficSchema.safeParse(
       await checkedRead(base + '/traffic', 'App Hosting traffic'),
@@ -1054,10 +1091,14 @@ export async function preflightDeployment(
     let commitHash: string | null = null;
 
     if (activeBuild) {
-      const buildPrefix = expectedBackendName + '/builds/';
       if (
-        !activeBuild.startsWith(buildPrefix) ||
-        !/^[a-zA-Z0-9_-]+$/.test(activeBuild.slice(buildPrefix.length))
+        !isProjectBuildRef(
+          activeBuild,
+          options.projectId,
+          projectNumber,
+          location,
+          backendId,
+        )
       )
         throw new DeployVerifyError(
           'Unexpected active App Hosting build reference during preflight.',

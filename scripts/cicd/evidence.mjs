@@ -97,17 +97,21 @@ export function validateStagingReleaseEvidence(rawJson, expectedSha) {
   }
   if (
     typeof ah.activeBuild !== 'string' ||
-    !/^projects\/hea-dogs-hotel-staging\/locations\/[a-z]+-[a-z]+[0-9]+\/backends\/hea-staging\/builds\/[a-zA-Z0-9_-]+$/.test(
-      ah.activeBuild,
-    )
+    !new RegExp(
+      '^projects/(hea-dogs-hotel-staging|' +
+        data.projectNumber +
+        ')/locations/[a-z]+-[a-z]+[0-9]+/backends/hea-staging/builds/[a-zA-Z0-9_-]+$',
+    ).test(ah.activeBuild)
   ) {
     throw new Error('Staging release evidence activeBuild is invalid.');
   }
   if (
     typeof ah.rolloutName !== 'string' ||
-    !/^projects\/hea-dogs-hotel-staging\/locations\/[a-z]+-[a-z]+[0-9]+\/backends\/hea-staging\/rollouts\/[a-zA-Z0-9_-]+$/.test(
-      ah.rolloutName,
-    )
+    !new RegExp(
+      '^projects/(hea-dogs-hotel-staging|' +
+        data.projectNumber +
+        ')/locations/[a-z]+-[a-z]+[0-9]+/backends/hea-staging/rollouts/[a-zA-Z0-9_-]+$',
+    ).test(ah.rolloutName)
   ) {
     throw new Error('Staging release evidence rolloutName is invalid.');
   }

@@ -1,6 +1,6 @@
 # Secure Staging and Production CI/CD Runbook
 
-**Current activation state:** GitHub Environments `staging` and `production` are configured on `shlomoglik/hea-dogs-hotel` with `master`-only branch policies, `can_admins_bypass: false`, `shlomoglik` as required reviewer on `production`, and **all deployment flags explicitly set to `false`** (`STAGING_DEPLOY_ENABLED=false`, `STAGING_STORAGE_RULES_ENABLED=false`, `PRODUCTION_DEPLOY_ENABLED=false`, `PRODUCTION_READINESS_APPROVED=false`). Google Cloud WIF infrastructure, IAM roles, and live deployments remain pending owner execution. No cloud deployment, IAM grant, billing change, live rule publication or Production cutover has been executed.
+**Current activation state:** Staging Google Cloud WIF/IAM (`hea-staging-deployer`, `heaStagingDeployer`, `heaStagingRepoLinkReader`, `github-staging`/`hea-dogs-hotel-staging` on project `hea-dogs-hotel-staging` / `509318076303`) and GitHub Environments `staging` and `production` are provisioned and verified, with **all deployment flags explicitly set to `false`** (`STAGING_DEPLOY_ENABLED=false`, `STAGING_STORAGE_RULES_ENABLED=false`, `PRODUCTION_DEPLOY_ENABLED=false`, `PRODUCTION_READINESS_APPROVED=false`). Production cloud infrastructure remains untouched. No live deployment, rule publication, auto-rollout change, or Production cutover has been executed.
 
 ## 1. CI/CD Architecture
 
@@ -61,7 +61,7 @@ Scope all bindings strictly to project `hea-dogs-hotel-staging` (no `roles/owner
 | WIF impersonation (on the SA only) | `roles/iam.workloadIdentityUser` bound only to the Staging WIF federated principal |
 | Project & API usage verification | `firebase.projects.get`, `resourcemanager.projects.get`, `serviceusage.services.get`, `serviceusage.services.use` |
 | Firestore rules compilation, publication & verification | `firebaserules.rulesets.test`, `firebaserules.rulesets.create`, `firebaserules.rulesets.get`, `firebaserules.releases.list`, `firebaserules.releases.get`, `firebaserules.releases.create`, `firebaserules.releases.update` |
-| Non-destructive Firestore indexes & field overrides | `datastore.databases.get`, `datastore.databases.getMetadata`, `datastore.indexes.list`, `datastore.indexes.get`, `datastore.indexes.create`, `datastore.indexes.update`, `datastore.fields.list`, `datastore.fields.get`, `datastore.fields.update` |
+| Non-destructive Firestore indexes & field overrides | `datastore.databases.get`, `datastore.databases.getMetadata`, `datastore.indexes.list`, `datastore.indexes.get`, `datastore.indexes.create`, `datastore.indexes.update`, `datastore.schemas.list`, `datastore.schemas.get`, `datastore.schemas.create`, `datastore.schemas.update` |
 | App Hosting rollout & verification | `firebaseapphosting.backends.get`, `firebaseapphosting.backends.list`, `firebaseapphosting.builds.create`, `firebaseapphosting.builds.get`, `firebaseapphosting.builds.list`, `firebaseapphosting.rollouts.create`, `firebaseapphosting.rollouts.get`, `firebaseapphosting.rollouts.list`, `firebaseapphosting.traffic.get`, `firebaseapphosting.operations.get` |
 | Developer Connect repo verification & commit lookup (scoped via IAM condition to exact `gitRepositoryLink`) | `developerconnect.gitRepositoryLinks.get`, `developerconnect.gitRepositoryLinks.fetchReadToken` |
 | Optional Storage rules (only if bucket approved; scoped to bucket only) | `storage.buckets.get` (via `roles/storage.bucketViewer` on `gs://hea-dogs-hotel-staging.firebasestorage.app`) + `firebasestorage.defaultBucket.get` for CLI default bucket lookup |
@@ -151,9 +151,10 @@ datastore.indexes.list,\
 datastore.indexes.get,\
 datastore.indexes.create,\
 datastore.indexes.update,\
-datastore.fields.list,\
-datastore.fields.get,\
-datastore.fields.update,\
+datastore.schemas.list,\
+datastore.schemas.get,\
+datastore.schemas.create,\
+datastore.schemas.update,\
 firebaseapphosting.backends.get,\
 firebaseapphosting.backends.list,\
 firebaseapphosting.builds.create,\
@@ -261,9 +262,10 @@ datastore.indexes.list,\
 datastore.indexes.get,\
 datastore.indexes.create,\
 datastore.indexes.update,\
-datastore.fields.list,\
-datastore.fields.get,\
-datastore.fields.update,\
+datastore.schemas.list,\
+datastore.schemas.get,\
+datastore.schemas.create,\
+datastore.schemas.update,\
 firebaseapphosting.backends.get,\
 firebaseapphosting.backends.list,\
 firebaseapphosting.builds.create,\

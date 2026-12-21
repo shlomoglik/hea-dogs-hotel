@@ -237,7 +237,7 @@ test('docs/cicd.md WIF bootstrap uses workflow_ref, event_name, immutable IDs an
   expect(doc).toContain('resourcemanager.projects.get');
   expect(doc).toContain('firebaserules.rulesets.test');
   expect(doc).toContain('firebaserules.releases.list');
-  expect(doc).toContain('datastore.fields.list');
+  expect(doc).toContain('datastore.schemas.list');
   expect(doc).toContain("expression=resource.name == '${STAGING_REPO_LINK}'");
   expect(doc).toContain("expression=resource.name == '${PROD_REPO_LINK}'");
 });

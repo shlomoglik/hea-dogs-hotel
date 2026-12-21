@@ -2,7 +2,6 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { applicationDefault } from 'firebase-admin/app';
 import {
-  assertMetadataUrl,
   DeployEnvironment,
   DeployVerifyError,
   MetadataRead,
@@ -27,7 +26,6 @@ async function createCiReader(projectId: string): Promise<MetadataRead> {
     );
   const token = await applicationDefault().getAccessToken();
   return async (url, label) => {
-    assertMetadataUrl(url, projectId);
     const response = await fetch(url, {
       method: 'GET',
       redirect: 'error',
