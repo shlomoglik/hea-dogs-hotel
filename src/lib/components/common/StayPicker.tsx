@@ -202,7 +202,7 @@ export default function StayPicker({
           {selected ? (
             <bdi>
               {day && !monthOnly
-                ? displayDay(selected, lang, !allowPast)
+                ? displayDay(selected, lang, true)
                 : selected}
             </bdi>
           ) : (
