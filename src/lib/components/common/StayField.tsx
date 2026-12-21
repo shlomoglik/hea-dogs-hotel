@@ -42,6 +42,7 @@ export function DateTimeField({
   error,
   required,
   allowPast = false,
+  maxDate,
   disabled,
   compactTime = false,
   invalid,
@@ -52,7 +53,7 @@ export function DateTimeField({
   opposite,
 }: {
   label: IKey;
-  kind: 'date' | 'time';
+  kind: 'date' | 'month' | 'time';
   title?: IKey;
   name?: string;
   value: string;
@@ -61,6 +62,7 @@ export function DateTimeField({
   error?: IKey;
   required?: boolean;
   allowPast?: boolean;
+  maxDate?: string;
   disabled?: boolean;
   compactTime?: boolean;
   invalid?: boolean;
@@ -73,21 +75,28 @@ export function DateTimeField({
   const { lang, t } = useLanguage();
   const id = useId();
   const errorId = error ? id + '-error' : undefined;
-  const day = kind === 'date';
+  const month = kind === 'month';
+  const day = kind !== 'time';
   const normalized = compactTime
     ? value.replace(/^(\d{2})(\d{2})$/, '$1:$2')
     : value;
   const canonical = day
-    ? calendarDate(value)
+    ? month
+      ? /^\d{4}-\d{2}$/.test(value) && calendarDate(value + '-01')
+        ? value
+        : null
+      : calendarDate(value)
     : compactTime && !/^\d{2}:\d{2}$/.test(normalized)
       ? null
       : clockTime(normalized);
   const [open, setOpen] = useState(false);
   const pickerTitle =
-    t(title ?? (day ? 'pickDate' : 'pickTime')) +
+    t(title ?? (month ? 'pickBirthMonth' : day ? 'pickDate' : 'pickTime')) +
     (title ? '' : ' · ' + t(label));
   const pickerProps = {
     day,
+    monthOnly: month,
+    maxDate,
     title: pickerTitle,
     allowPast,
     value: canonical,
@@ -121,7 +130,13 @@ export function DateTimeField({
             describedBy ?? [errorId, id + '-format'].filter(Boolean).join(' ')
           }
           aria-keyshortcuts='Alt+ArrowDown'
-          placeholder={t(day ? 'dayPlaceholder' : 'timePlaceholder')}
+          placeholder={t(
+            month
+              ? 'birthMonthFormat'
+              : day
+                ? 'dayPlaceholder'
+                : 'timePlaceholder',
+          )}
           onKeyDown={(e) => {
             if (e.key === 'ArrowDown' && e.altKey) {
               e.preventDefault();
@@ -134,7 +149,9 @@ export function DateTimeField({
         {canonical && (
           <span className='formattedStay' aria-hidden='true'>
             <bdi>
-              {day ? displayDay(canonical, lang, !allowPast) : canonical}
+              {day && !month
+                ? displayDay(canonical, lang, !allowPast)
+                : canonical}
             </bdi>
           </span>
         )}
@@ -150,7 +167,7 @@ export function DateTimeField({
         </IconButton>
       </div>
       <span className='stayHint' id={id + '-format'}>
-        {t(day ? 'dayFormat' : 'timeFormat')}
+        {t(month ? 'birthMonthFormat' : day ? 'dayFormat' : 'timeFormat')}
       </span>
       {error && (
         <div id={errorId}>

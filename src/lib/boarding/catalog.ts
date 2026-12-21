@@ -453,6 +453,8 @@ export const catalog = {
   chooseDogAge: words('Choose age', 'בחירת גיל'),
   ageMode: words('Age source', 'מקור הגיל'),
   ageBirthDate: words('Known birth date', 'תאריך לידה ידוע'),
+  pickBirthMonth: words('Choose month', 'בחירת חודש'),
+  birthMonthFormat: words('YYYY-MM', 'YYYY-MM'),
   ageBirthMonth: words('Known birth month and year', 'חודש ושנת לידה ידועים'),
   ageEstimate: words('Reported estimate', 'גיל משוער'),
   ageYears: words('Years', 'שנים'),
