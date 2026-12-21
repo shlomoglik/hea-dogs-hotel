@@ -1,3 +1,12 @@
+# Secure Staging and Production CI/CD · 2026-12-21 UTC
+
+Branch `feature-secure-cicd` from master `2330962`. Implements the owner-approved target CI/CD policy with all cloud deployments disabled by default until owner bootstrap:
+
+- **CI (`.github/workflows/boarding.yml`)**: Preserves PR checks, adds `push` on `master` so merged commits are tested before release, pins all actions to verified 40-char commit SHAs, keeps `contents: read` only (no cloud credentials, no `pull_request_target`).
+- **Staging (`.github/workflows/deploy-staging.yml`)**: Triggers on passing `Boarding checks` push on `master` or manual `workflow_dispatch` with exact 40-char `commit_sha`. Enforces `environment: staging`, serialized `concurrency`, stale-revision protection, keyless WIF (`hea-staging-deployer`), scoped deploys (`--only firestore:rules`, `--only firestore:indexes`, opt-in `--only storage`), exact `--git-commit` App Hosting rollout on `hea-staging`, metadata-only pre-deploy snapshot and post-deploy verification (`scripts/cicd/verify-deploy.ts`), and `staging-release-evidence-<sha>` artifact. Safely disabled until `STAGING_DEPLOY_ENABLED=true`.
+- **Production (`.github/workflows/deploy-production.yml`)**: Manual `workflow_dispatch` only with exact `commit_sha`, pre-approval `verify-candidate` job checking CI + Staging evidence before approval, `environment: production` reviewer gate before `id-token: write` and isolated `hea-production-deployer` WIF auth. Blocked by design until keyless Production runtime support (`src/lib/firebase/target.ts`, `src/lib/firebase/admin.ts`), `apphosting.production.yaml`, backup/cutover gates, and `PRODUCTION_DEPLOY_ENABLED=true` are completed and approved.
+- **Docs & tests**: Added `docs/cicd.md` runbook, updated `docs/staging.md` and `docs/cutover.md`, added `scripts/cicd/verify.test.ts` and `scripts/cicd/workflows.test.ts`. Local checks passed: `type-check`, `lint`, `npm test -- --runInBand` (23 suites, 171 tests), `migration:dry-run`, `build`. Playwright Chromium not installed locally; full browser/emulator checks run in PR CI (`Boarding checks`).
+
 # Staging feature readiness · 2026-12-21 UTC
 
 #12 and #57 · Branch `feature-staging-image-auth-readiness` on master `8bf9e3a`. #56 and #59 are merged. Staging-only photo and sign-in opt-ins and metadata preflight are under verification. Default App Hosting flags stay unset. See the [Staging checklist](docs/staging.md#private-images-and-additional-sign-in-methods). Hosted settings, runtime IAM and rollout remain separately gated.

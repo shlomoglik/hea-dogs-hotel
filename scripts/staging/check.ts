@@ -56,7 +56,7 @@ type IRead = (url: string, label: string) => Promise<unknown>;
 
 // Ignore indentation and explanatory comment lines. Do not accept additional
 // files, conditions or grants as equivalent to the checked-in rules.
-function canonical(source: string) {
+export function canonicalRules(source: string) {
   return source.replace(/^\s*\/\/[^\n]*/gm, '').replace(/\s/g, '');
 }
 
@@ -90,7 +90,8 @@ async function verifyRules(read: IRead, localRules: string, storage = false) {
     .safeParse(deployed);
   if (
     !files.success ||
-    canonical(files.data.source.files[0].content) !== canonical(localRules)
+    canonicalRules(files.data.source.files[0].content) !==
+      canonicalRules(localRules)
   )
     throw new StagingError(
       'Published ' +
