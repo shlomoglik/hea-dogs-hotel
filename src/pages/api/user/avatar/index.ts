@@ -1,3 +1,4 @@
+import { readPrivateImage } from '@/lib/api/privateImageStorage';
 import { endpoint, empty } from '@/lib/api/endpoint';
 import { requirePrivateImageEmulator } from '@/lib/api/privateImage';
 import { workspace } from '@/lib/api/records';
@@ -12,7 +13,14 @@ export default endpoint('GET', 'signedIn', empty, async ({ db, actor }) => {
   const image: PrivateImage | null = record.exists
     ? {
         mime: 'image/webp',
-        base64: Buffer.from(record.get('bytes')).toString('base64'),
+        base64: (record.get('id')
+          ? await readPrivateImage(
+              actor.uid,
+              { kind: 'avatar' },
+              record.get('id'),
+            )
+          : Buffer.from(record.get('bytes'))
+        ).toString('base64'),
       }
     : null;
   return { image };

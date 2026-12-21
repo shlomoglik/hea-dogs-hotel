@@ -20,6 +20,8 @@ const env = {
   FIREBASE_ADMIN_CLIENT_EMAIL: '',
   FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
   FIRESTORE_EMULATOR_HOST: '127.0.0.1:8180',
+  FIREBASE_STORAGE_EMULATOR_HOST: '',
+  STORAGE_EMULATOR_HOST: '',
   GCLOUD_PROJECT: project,
   GOOGLE_CLOUD_PROJECT: project,
   NEXT_TELEMETRY_DISABLED: '1',
@@ -36,6 +38,7 @@ const { emulators } = JSON.parse(readFileSync('firebase.json', 'utf8'));
 for (const [service, port] of [
   ['auth', 9099],
   ['firestore', 8180],
+  ['storage', 9199],
 ]) {
   if (
     emulators[service]?.host !== '127.0.0.1' ||
@@ -56,12 +59,14 @@ else if (which === 'test' || which === 'dev' || which === 'mcp') {
   // Let the emulator suite provide its own host variables to the child process.
   delete env.FIREBASE_AUTH_EMULATOR_HOST;
   delete env.FIRESTORE_EMULATOR_HOST;
+  delete env.FIREBASE_STORAGE_EMULATOR_HOST;
+  delete env.STORAGE_EMULATOR_HOST;
   run('firebase', [
     'emulators:exec',
     '--project',
     project,
     '--only',
-    'auth,firestore',
+    which === 'mcp' ? 'auth,firestore' : 'auth,firestore,storage',
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
       : which === 'mcp'

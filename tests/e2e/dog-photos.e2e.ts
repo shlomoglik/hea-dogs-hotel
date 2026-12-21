@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { readPrivateImage } from '../../src/lib/api/privateImageStorage';
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 import admin from '../../src/lib/firebase/admin';
@@ -26,8 +28,11 @@ test('private photos validate, replace and remove atomically for the dog owner',
   const url = '/api/dogs/' + dogId + '/photos';
   const read = (id?: string) =>
     request.get(url + (id ? '?id=' + id : ''), { headers });
-  const change = (data: unknown) =>
-    request.post(url + '/update', { headers, data });
+  const change = (data: unknown, key = randomUUID()) =>
+    request.post(url + '/update', {
+      headers: { ...headers, 'Idempotency-Key': key },
+      data,
+    });
   const original = await sharp({
     create: { width: 32, height: 24, channels: 3, background: 'green' },
   })
@@ -79,7 +84,14 @@ test('private photos validate, replace and remove atomically for the dog owner',
     ).status(),
   ).toBe(400);
   expect(await (await read()).json()).toEqual({ primary: null, items: [] });
-  const first = await change({ action: 'add', primary: true, image });
+  const key = randomUUID();
+  const intent = { action: 'add', primary: true, image };
+  const [first, retry] = await Promise.all([
+    change(intent, key),
+    change(intent, key),
+  ]);
+  expect(await retry.json()).toEqual(await first.json());
+  expect((await change({ ...intent, primary: false }, key)).status()).toBe(409);
   expect(first.ok()).toBe(true);
   const { primary: originalId } = await first.json();
   const downloaded = await read(originalId);
@@ -100,11 +112,26 @@ test('private photos validate, replace and remove atomically for the dog owner',
   ).json();
   expect(attachment.items).toHaveLength(2);
   const second = attachment.items[1].id;
-  const replacement = await (
-    await change({ action: 'add', primary: true, image })
-  ).json();
+  const competing = await Promise.all([
+    change({ action: 'add', primary: true, image }),
+    change({ action: 'add', primary: true, image }),
+  ]);
+  expect(competing.map((response) => response.status())).toEqual([200, 200]);
+  const primaries = await Promise.all(
+    competing.map(async (response) => (await response.json()).primary),
+  );
+  expect(new Set(primaries).size).toBe(2);
+  const replacement = await (await read()).json();
+  const superseded = primaries.find((id) => id !== replacement.primary);
+  await expect(
+    readPrivateImage(uid, { kind: 'dog', dogId }, superseded),
+  ).rejects.toMatchObject({ code: 404 });
   expect(replacement.items).toHaveLength(2);
   expect((await read(originalId)).status()).toBe(404);
+  await expect(
+    readPrivateImage(uid, { kind: 'dog', dogId }, originalId),
+  ).rejects.toMatchObject({ code: 404 });
+  expect((await ref.get()).data()).toEqual(replacement);
   expect((await ref.collection('images').doc(originalId).get()).exists).toBe(
     false,
   );
