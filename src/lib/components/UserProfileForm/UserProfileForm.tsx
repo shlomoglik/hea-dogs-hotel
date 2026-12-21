@@ -1,3 +1,5 @@
+import { demoSignInMethods } from '@/lib/firebase/signInMethods';
+import SignInMethods from './SignInMethods';
 import { demoProject } from '@/lib/firebase/target';
 import ProfileAvatar from './ProfileAvatar';
 import Button from '@mui/material/Button';
@@ -92,6 +94,11 @@ export default function UserProfileForm() {
           </Button>
         </FormActions>
       </form>
+      {demoSignInMethods && (
+        <div className='stack'>
+          <SignInMethods />
+        </div>
+      )}
     </div>
   );
 }

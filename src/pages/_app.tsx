@@ -1,3 +1,4 @@
+import { demoSignInMethods } from '@/lib/firebase/signInMethods';
 import { clientAuth } from '@/lib/firebase';
 import type { AppProps } from 'next/app';
 import { useMemo, useState, type PropsWithChildren } from 'react';
@@ -60,6 +61,7 @@ function Account({ user, children }: PropsWithChildren<{ user: User }>) {
 }
 function Shell({ children }: PropsWithChildren) {
   const { lang } = useLanguage();
+  const { pathname } = useRouter();
   const { loading, failed, user } = useAuth();
   const theme = useMemo(
     () =>
@@ -99,6 +101,8 @@ function Shell({ children }: PropsWithChildren) {
               retry={() => window.location.reload()}
             />
           </main>
+        ) : demoSignInMethods && pathname === '/auth/email' ? (
+          children
         ) : user ? (
           <Account key={user.uid} user={user}>
             {children}
