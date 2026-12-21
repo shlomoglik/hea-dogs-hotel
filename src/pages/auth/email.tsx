@@ -18,7 +18,10 @@ export default function EmailLinkPage() {
   const router = useRouter();
   const [error, setError] = useState<IKey>();
   const [busy, setBusy] = useState(false);
-  const intent = typeof router.query.link === 'string' ? router.query.link : '';
+  const intent =
+    typeof router.query.heaLinkIntent === 'string'
+      ? router.query.heaLinkIntent
+      : '';
 
   if (!demoSignInMethods) return <Problem code='unavailable' />;
 

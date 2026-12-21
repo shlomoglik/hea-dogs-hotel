@@ -62,7 +62,7 @@ export default function SignInMethods() {
           </div>
         )}
         <Problem code={action.error} />
-        {sent && <p aria-live='polite'>{t('emailLinkSent')}</p>}
+        {sent && <p aria-live='polite'>{t('accountEmailLinkSent')}</p>}
       </div>
     </Panel>
   );

@@ -336,6 +336,10 @@ export const catalog = {
     'The email link could not be sent. Try again shortly.',
     'לא ניתן היה לשלוח קישור. נסו שוב בעוד רגע.',
   ),
+  accountEmailLinkSent: words(
+    'Open the link in this browser while signed in to this account.',
+    'פתחו את הקישור בדפדפן הזה כשאתם מחוברים לחשבון הזה.',
+  ),
   finishEmailLink: words('Complete email sign-in', 'השלמת הכניסה במייל'),
   confirmLinkEmail: words('Enter the address that received the link.', 'הזינו את הכתובת שאליה נשלח הקישור.'),
   emailLinkInvalid: words(
@@ -343,8 +347,8 @@ export const catalog = {
     'לא ניתן להשתמש בקישור. בדקו את הכתובת או בקשו קישור חדש.',
   ),
   emailLinkWrongSession: words(
-    'Sign out before using a sign-in link, or reopen an account link in the session that requested it.',
-    'התנתקו לפני שימוש בקישור כניסה, או פתחו קישור לחיבור החשבון באותו חיבור שבו ביקשתם אותו.',
+    'Sign out before using a sign-in link, or reopen an account link in the same signed-in browser.',
+    'התנתקו לפני שימוש בקישור כניסה, או פתחו קישור לחיבור החשבון באותו דפדפן שבו אתם מחוברים.',
   ),
   googleBlocked: words(
     'Allow the Google pop-up and try again, or sign in by email.',
@@ -352,8 +356,8 @@ export const catalog = {
   ),
   googleClosed: words('Google sign-in was cancelled.', 'הכניסה עם Google בוטלה.'),
   providerRecovery: words(
-    'Google sign-in could not finish. Use your usual sign-in method, then review Sign-in methods in your profile.',
-    'לא ניתן היה להשלים את הכניסה עם Google. היכנסו בדרך הרגילה, ואז פתחו את דרכי הכניסה בפרופיל.',
+    'Google sign-in could not finish. Use your usual sign-in method, then review Sign-in methods in your profile. If you use an email link, open it in another tab and keep this tab open.',
+    'לא ניתן היה להשלים את הכניסה עם Google. היכנסו בדרך הרגילה, ואז פתחו את דרכי הכניסה בפרופיל. אם אתם משתמשים בקישור במייל, פתחו אותו בכרטיסייה נוספת והשאירו את הכרטיסייה הזו פתוחה.',
   ),
   signInMethods: words('Sign-in methods', 'דרכי כניסה'),
   googleLinked: words('Google is connected', 'חשבון Google מחובר'),

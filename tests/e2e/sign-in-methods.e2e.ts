@@ -1,16 +1,61 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import {
   test,
   expect,
   type Page,
   type APIRequestContext,
+  type Browser,
 } from '@playwright/test';
 import { hotelDay, moveDay, type ILocale } from '../../src/lib/boarding/dates';
+import sharp from 'sharp';
 import admin from '../../src/lib/firebase/admin';
 import { assertIsolated } from '../isolated';
 import { capture, labels, open, seed, token } from './helpers';
 
 assertIsolated();
 const accounts = admin.auth();
+const exec = promisify(execFile);
+
+async function openSignIn(browser: Browser, lang: ILocale, mobile: boolean) {
+  const views = await open(browser, lang, mobile);
+  // The Firebase popup resolver loads Google's public iframe library even
+  // with the Auth emulator. Keep every identity operation on loopback.
+  await views.context.route('https://apis.google.com/**', async (route) => {
+    const request = route.request();
+    const { pathname } = new URL(request.url());
+    if (
+      request.method() !== 'GET' ||
+      request.resourceType() !== 'script' ||
+      !(
+        pathname === '/js/api.js' ||
+        /^\/_\/scs\/(?:abc|apps)-static\/_\/js\//.test(pathname)
+      )
+    )
+      return route.abort();
+    // Fetch public scripts with system CA trust. No browser headers, cookies,
+    // tokens or redirect targets are forwarded.
+    const { stdout } = await exec(
+      'curl',
+      [
+        '--proto',
+        '=https',
+        '--fail',
+        '--silent',
+        '--show-error',
+        '--max-time',
+        '20',
+        request.url(),
+      ],
+      { maxBuffer: 2 * 1024 * 1024 },
+    );
+    await route.fulfill({
+      contentType: 'application/javascript',
+      body: stdout,
+    });
+  });
+  return views;
+}
 
 async function emailLink(
   request: APIRequestContext,
@@ -27,7 +72,7 @@ async function emailLink(
       entry.email === email &&
       new URL(entry.oobLink).searchParams
         .get('continueUrl')
-        ?.includes('?link=') === intent,
+        ?.includes('?heaLinkIntent=') === intent,
   );
   if (!item) throw new Error('Expected a synthetic sign-in link');
   expect(new URL(item.oobLink).origin).toBe('http://127.0.0.1:9099');
@@ -138,6 +183,8 @@ async function saveWorkspace(
     headers,
     data: {
       dogIds: ids,
+      ownerName: 'Demo Edited Name',
+      phone: '0500000000',
       startDate: moveDay(hotelDay(), 5),
       endDate: moveDay(hotelDay(), 7),
       notes: 'Synthetic stay',
@@ -154,7 +201,7 @@ for (const lang of ['he', 'en'] as const) {
     async ({ browser, request }) => {
       const t = labels(lang);
       const email = 'demo-sign-in-' + lang + '@example.test';
-      const { page, context, failures } = await open(
+      const { page, context, failures } = await openSignIn(
         browser,
         lang,
         lang === 'he',
@@ -178,10 +225,11 @@ for (const lang of ['he', 'en'] as const) {
         const booking = await saveWorkspace(request, await original);
         const canonical = (await accounts.getUserByEmail(email)).uid;
         const profile = admin.firestore().doc('workspace/' + canonical);
-        const pixels = Buffer.from(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j0l8AAAAASUVORK5CYII=',
-          'base64',
-        );
+        const pixels = await sharp({
+          create: { width: 8, height: 8, channels: 3, background: '#145744' },
+        })
+          .webp()
+          .toBuffer();
         // The avatar is stored independently of Auth provider metadata.
         await profile
           .collection('privateImages')
@@ -199,7 +247,7 @@ for (const lang of ['he', 'en'] as const) {
           });
           await expect(page.getByText(t('googleLinked'))).toBeVisible();
           await settings.click();
-          await expect(page.getByText(t('emailLinkSent'))).toBeVisible();
+          await expect(page.getByText(t('accountEmailLinkSent'))).toBeVisible();
           const accountLink = await emailLink(request, email, true);
           await completeEmail(
             page,
@@ -280,8 +328,8 @@ test('verified staff UID survives both methods and a wrong account cannot consum
   const uid = 'demo-manager';
   const { email } = await seed(uid);
   await accounts.updateUser(uid, { emailVerified: true });
-  const { page, context } = await open(browser, 'en', false);
-  const other = await open(browser, 'en', false);
+  const { page, context } = await openSignIn(browser, 'en', false);
+  const other = await openSignIn(browser, 'en', false);
   const t = labels('en');
   const stranger = 'demo-link-stranger@example.test';
   try {
@@ -325,7 +373,7 @@ test('unverified Google collision leaves the original provider and UID intact', 
   const uid = 'demo-google-collision';
   const { email } = await seed(uid);
   await accounts.updateUser(uid, { emailVerified: true });
-  const { page, context } = await open(browser, 'en', false);
+  const { page, context } = await openSignIn(browser, 'en', false);
   const t = labels('en');
   try {
     const chooser = await googlePopup(page, 'en');
@@ -349,6 +397,132 @@ test('unverified Google collision leaves the original provider and UID intact', 
     ]);
     const headers = { Authorization: 'Bearer ' + (await token(uid)) };
     expect((await page.request.get('/api/user', { headers })).ok()).toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+test('concurrent first sign-ins resolve to the same UID', async ({
+  browser,
+  request,
+}) => {
+  const email = 'demo-sign-in-race@example.test';
+  const mail = await openSignIn(browser, 'en', false);
+  const googleView = await openSignIn(browser, 'en', false);
+  try {
+    await requestEmail(mail.page, 'en', email);
+    const link = await emailLink(request, email);
+    const chooser = await googlePopup(googleView.page, 'en');
+    await chooser.locator('#add-account-button').click();
+    await chooser.locator('#email-input').fill(email);
+    await chooser.locator('#display-name-input').fill('Synthetic Google Race');
+    const [mailActor, googleActor] = await Promise.all([
+      session(mail.page),
+      session(googleView.page),
+      completeEmail(mail.page, 'en', link, email),
+      chooser.locator('#sign-in').click(),
+    ]);
+    const original = (await accounts.getUserByEmail(email)).uid;
+    for (const actor of [mailActor, googleActor]) {
+      const verified = await accounts.verifyIdToken(
+        actor.Authorization.slice('Bearer '.length),
+      );
+      expect(verified.uid).toBe(original);
+    }
+    expect(
+      (await accounts.listUsers()).users.filter((user) => user.email === email),
+    ).toHaveLength(1);
+  } finally {
+    await mail.context.close();
+    await googleView.context.close();
+  }
+});
+
+test('a verified provider conflict can be recovered from the original account', async ({
+  browser,
+}) => {
+  const uid = 'demo-google-recovery';
+  const { email } = await seed(uid);
+  await accounts.updateUser(uid, { emailVerified: true });
+  const { page, context } = await openSignIn(browser, 'en', false);
+  const t = labels('en');
+  try {
+    await page.route(
+      'http://127.0.0.1:9099/**/accounts:signInWithIdp?**',
+      async (route) => {
+        const input = route.request().postDataJSON() as { requestUri: string };
+        const proof = new URL(input.requestUri).searchParams.get('id_token');
+        if (!proof) throw new Error('Expected synthetic Google proof');
+        // The emulator auto-connects verified same-email Google accounts.
+        // Simulate Firebase's documented conflict reply once; linking itself
+        // still uses the SDK and the real emulator.
+        await route.fulfill({
+          json: {
+            needConfirmation: true,
+            email,
+            providerId: 'google.com',
+            oauthIdToken: proof,
+          },
+        });
+      },
+      { times: 1 },
+    );
+    await google(page, 'en', email, false);
+    await expect(page.getByText(t('providerRecovery'))).toBeVisible();
+    await requestEmail(page, 'en', email);
+    const mailTab = await context.newPage();
+    await completeEmail(
+      mailTab,
+      'en',
+      await emailLink(mailTab.request, email),
+      email,
+    );
+    await expect(
+      page.getByRole('heading', { name: t('home'), exact: true }),
+    ).toBeVisible();
+    await mailTab.close();
+    await page
+      .getByRole('navigation')
+      .getByRole('link', { name: t('profile') })
+      .click();
+    const link = page.getByRole('button', { name: t('linkGoogle') });
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(page.getByText(t('googleLinked'))).toBeVisible();
+    const saved = await accounts.getUserByEmail(email);
+    expect(saved.uid).toBe(uid);
+    expect(
+      saved.providerData.map(({ providerId }) => providerId).sort(),
+    ).toEqual(['google.com', 'password']);
+  } finally {
+    await context.close();
+  }
+});
+
+test('a blocked or cancelled Google popup leaves email and password sign-in available', async ({
+  browser,
+}) => {
+  const { page, context } = await openSignIn(browser, 'en', false);
+  const t = labels('en');
+  try {
+    await page.evaluate(() => {
+      const openPopup = window.open;
+      window.open = () => {
+        window.open = openPopup;
+        return null;
+      };
+    });
+    await page.getByRole('button', { name: t('continueGoogle') }).click();
+    await expect(page.getByText(t('googleBlocked'))).toBeVisible();
+    const chooser = await googlePopup(page, 'en');
+    await chooser.close();
+    await expect(page.getByText(t('googleClosed'))).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: t('signin'), exact: true }),
+    ).toBeEnabled();
+    await expect(
+      page.getByRole('button', { name: t('useEmailLink') }),
+    ).toBeEnabled();
   } finally {
     await context.close();
   }

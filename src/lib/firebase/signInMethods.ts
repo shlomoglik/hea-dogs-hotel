@@ -39,15 +39,15 @@ export async function sendAccountEmailLink(user: User) {
   if (!user.email || !user.emailVerified || clientAuth().currentUser !== user)
     throw new Error('Verified account required');
   const intent = crypto.randomUUID();
-  sessionStorage.setItem(linkIntentKey, user.uid + ':' + intent);
+  localStorage.setItem(linkIntentKey, user.uid + ':' + intent);
   try {
     await sendSignInLinkToEmail(clientAuth(), user.email, {
-      url: window.location.origin + '/auth/email?link=' + intent,
+      url: window.location.origin + '/auth/email?heaLinkIntent=' + intent,
       handleCodeInApp: true,
     });
   } catch (error) {
-    if (sessionStorage.getItem(linkIntentKey) === user.uid + ':' + intent)
-      sessionStorage.removeItem(linkIntentKey);
+    if (localStorage.getItem(linkIntentKey) === user.uid + ':' + intent)
+      localStorage.removeItem(linkIntentKey);
     throw error;
   }
 }
@@ -64,7 +64,7 @@ export async function completeAccountEmailLink(
     !user.emailVerified ||
     !sameEmail(email, user.email) ||
     clientAuth().currentUser !== user ||
-    sessionStorage.getItem(linkIntentKey) !== user.uid + ':' + intent
+    localStorage.getItem(linkIntentKey) !== user.uid + ':' + intent
   )
     throw new Error('Verified account required');
 
@@ -74,10 +74,11 @@ export async function completeAccountEmailLink(
   } else {
     await linkWithCredential(user, credential);
   }
-  sessionStorage.removeItem(linkIntentKey);
+  if (localStorage.getItem(linkIntentKey) === user.uid + ':' + intent)
+    localStorage.removeItem(linkIntentKey);
 }
 
-export function isEmailForAccount(user: User, email: string) {
+function isEmailForAccount(user: User, email: string) {
   return !!user.email && sameEmail(user.email, email);
 }
 
