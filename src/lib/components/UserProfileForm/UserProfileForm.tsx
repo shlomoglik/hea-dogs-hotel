@@ -1,3 +1,5 @@
+import { demoProject } from '@/lib/firebase/target';
+import ProfileAvatar from './ProfileAvatar';
 import Button from '@mui/material/Button';
 import { useState, type FormEvent } from 'react';
 import { useUserContext } from '@/lib/context/userContext';
@@ -77,6 +79,9 @@ export default function UserProfileForm() {
   return (
     <div className='narrow'>
       <Heading title='profile' />
+      {process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject && (
+        <ProfileAvatar key={user.uid} />
+      )}
       <form className='stack' noValidate onSubmit={submit}>
         <Panel title='contact'>
           <ContactFields profile={initial} />

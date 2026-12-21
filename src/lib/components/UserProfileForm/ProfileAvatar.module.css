@@ -1,0 +1,44 @@
+.section {
+  margin-block-end: 20px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.frame {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--cream);
+  color: var(--green);
+  outline: 1px solid var(--mutedBorder);
+}
+
+.frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.frame svg {
+  width: 36px;
+  height: 36px;
+}
+
+.controls {
+  display: grid;
+  gap: 7px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
