@@ -460,9 +460,11 @@ test('MCP dog writes require separate grants and reject unowned, stale or invali
     options(['dogs:create']),
   );
   const creator = await connect(createGrant);
-  const editor = await connect(
-    await adapter.authorize(identity, options(['dogs:update'])),
+  const updateGrant = await adapter.authorize(
+    identity,
+    options(['dogs:update']),
   );
+  const editor = await connect(updateGrant);
   expect(await creator.names()).toEqual([createDog]);
   expect(await editor.names()).toEqual([updateDog]);
   for (const sdk of [draftClient, editor])
@@ -536,7 +538,7 @@ test('MCP dog writes require separate grants and reject unowned, stale or invali
   expect(await httpStatus(createGrant, undefined, write)).toBe(401);
   expect(
     await httpStatus(
-      createGrant,
+      updateGrant,
       undefined,
       JSON.stringify({
         jsonrpc: '2.0',
@@ -593,6 +595,21 @@ test('MCP dog writes require separate grants and reject unowned, stale or invali
     ageEvidence: olderAge,
     care: 'Private care',
     revision: 2,
+  });
+  const newAge = { kind: 'birth-month', month: '2024-02' };
+  const ageEdit = {
+    dogId: own.dogId,
+    revision: 2,
+    idempotencyKey: randomUUID(),
+    ageDeclaration: newAge,
+  };
+  const updated = await freshEditor.call(updateDog, ageEdit);
+  expect(updated).toEqual({ id: own.dogId, revision: 3 });
+  expect(await freshEditor.call(updateDog, ageEdit)).toEqual(updated);
+  expect((await legacy.get()).data()).toMatchObject({
+    dogBread: '  Legacy Type  ',
+    ageEvidence: { ...newAge, version: 1 },
+    revision: 3,
   });
 });
 
