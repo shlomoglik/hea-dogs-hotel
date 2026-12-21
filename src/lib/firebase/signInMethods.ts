@@ -6,11 +6,8 @@ import {
   sendSignInLinkToEmail,
   type User,
 } from 'firebase/auth';
-import { demoProject } from './target';
+import { signInMethodsEnabled, stagingSignInOrigin } from './featureFlags';
 import { clientAuth } from './index';
-
-export const demoSignInMethods =
-  process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject;
 
 const linkIntentKey = 'hea.email-link-account';
 const sameEmail = (left: string, right: string) =>
@@ -22,12 +19,16 @@ export function authCode(error: unknown) {
     : undefined;
 }
 
-function assertDemo() {
-  if (!demoSignInMethods) throw new Error('Demo sign-in methods unavailable');
+export function assertSignInOrigin() {
+  if (
+    !signInMethodsEnabled ||
+    (stagingSignInOrigin && window.location.origin !== stagingSignInOrigin)
+  )
+    throw new Error('Sign-in methods unavailable for this origin');
 }
 
 export async function sendEmailLink(email: string) {
-  assertDemo();
+  assertSignInOrigin();
   await sendSignInLinkToEmail(clientAuth(), email, {
     url: window.location.origin + '/auth/email',
     handleCodeInApp: true,
@@ -35,7 +36,7 @@ export async function sendEmailLink(email: string) {
 }
 
 export async function sendAccountEmailLink(user: User) {
-  assertDemo();
+  assertSignInOrigin();
   if (!user.email || !user.emailVerified || clientAuth().currentUser !== user)
     throw new Error('Verified account required');
   const intent = crypto.randomUUID();
@@ -58,7 +59,7 @@ export async function completeAccountEmailLink(
   href: string,
   intent: string,
 ) {
-  assertDemo();
+  assertSignInOrigin();
   if (
     !user?.email ||
     !user.emailVerified ||
@@ -127,7 +128,7 @@ export function canRecoverGoogle(user: User) {
 }
 
 export async function linkRecoveredGoogle(user: User) {
-  assertDemo();
+  assertSignInOrigin();
   const recovery = pendingGoogle;
   if (!recovery || !canRecoverGoogle(user) || clientAuth().currentUser !== user)
     throw new Error('Verified account required');

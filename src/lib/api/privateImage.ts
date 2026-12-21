@@ -5,7 +5,7 @@ import {
   privateImageMaxBytes,
   privateImageTypes,
 } from '../boarding/privateImage';
-import { serverTarget } from '../firebase/target';
+import { photoBucket, serverTarget } from '../firebase/target';
 
 export function requirePrivateImageEmulator() {
   if (
@@ -13,6 +13,18 @@ export function requirePrivateImageEmulator() {
       .mode !== 'emulator'
   )
     throw new BoardingError('unavailable', 503);
+}
+
+export function privateImageBucket() {
+  try {
+    return photoBucket(
+      process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+      process.env.NEXT_PUBLIC_HEA_STAGING_PHOTOS,
+      process.env,
+    );
+  } catch {
+    throw new BoardingError('unavailable', 503);
+  }
 }
 
 export const photoInput = z.strictObject({

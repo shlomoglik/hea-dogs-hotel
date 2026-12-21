@@ -5,7 +5,7 @@ import { demoProject } from '../firebase/target';
 import { BoardingError, keySchema } from '../boarding/model';
 import {
   photoInput,
-  requirePrivateImageEmulator,
+  privateImageBucket,
   sanitizePrivateImage,
 } from './privateImage';
 
@@ -14,13 +14,7 @@ export const demoImageBucket = demoProject + '.appspot.com';
 export type ImageScope = { kind: 'avatar' } | { kind: 'dog'; dogId: string };
 
 function privateImageFile(ownerUid: string, scope: ImageScope, id: string) {
-  requirePrivateImageEmulator();
-  if (
-    process.env.FIREBASE_STORAGE_EMULATOR_HOST !== '127.0.0.1:9199' ||
-    (process.env.STORAGE_EMULATOR_HOST &&
-      process.env.STORAGE_EMULATOR_HOST !== 'http://127.0.0.1:9199')
-  )
-    throw new BoardingError('unavailable', 503);
+  const bucket = privateImageBucket();
   if (
     !keySchema.safeParse(ownerUid).success ||
     !z.uuid().safeParse(id).success ||
@@ -30,7 +24,7 @@ function privateImageFile(ownerUid: string, scope: ImageScope, id: string) {
   const folder = scope.kind === 'avatar' ? 'avatar' : 'dogs/' + scope.dogId;
   return admin
     .storage()
-    .bucket(demoImageBucket)
+    .bucket(bucket)
     .file('workspace/' + ownerUid + '/' + folder + '/' + id + '.webp');
 }
 

@@ -1,3 +1,4 @@
+import { signInMethodsEnabled } from '@/lib/firebase/featureFlags';
 import { useState, type FormEvent } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -7,7 +8,7 @@ import { useLanguage } from '@/lib/context/userContext';
 import { clientAuth } from '@/lib/firebase';
 import {
   completeAccountEmailLink,
-  demoSignInMethods,
+  assertSignInOrigin,
 } from '@/lib/firebase/signInMethods';
 import { AuthCard } from '@/lib/components/LoginModal/LoginModal';
 import { Field, Problem } from '@/lib/components/common/Boarding';
@@ -23,7 +24,7 @@ export default function EmailLinkPage() {
       ? router.query.heaLinkIntent
       : '';
 
-  if (!demoSignInMethods) return <Problem code='unavailable' />;
+  if (!signInMethodsEnabled) return <Problem code='unavailable' />;
 
   async function complete(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,6 +36,7 @@ export default function EmailLinkPage() {
     if (!intent && auth.currentUser) return setError('emailLinkWrongSession');
     setBusy(true);
     try {
+      assertSignInOrigin();
       if (intent) {
         await completeAccountEmailLink(auth.currentUser, email, href, intent);
       } else {

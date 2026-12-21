@@ -181,3 +181,70 @@ test('A rule mismatch or out-of-scope reference blocks startup without following
     checkStaging(fixture({ 'Firestore ruleset': permissive }), local),
   ).rejects.toThrow(StagingError);
 });
+
+test('Opted-in Staging checks provider, domain, exact bucket and exact Storage rules', async () => {
+  const bucket = id + '.firebasestorage.app';
+  const domain = 'demo--' + id + '.us-central1.hosted.app';
+  const storageRules = readFileSync('storage.rules', 'utf8');
+  const bucketMetadata = {
+    name: bucket,
+    projectNumber: '1234',
+    location: 'EUROPE-WEST4',
+    storageClass: 'STANDARD',
+    iamConfiguration: {
+      publicAccessPrevention: 'enforced',
+      uniformBucketLevelAccess: { enabled: true },
+    },
+  };
+  const responses: Record<string, unknown> = {
+    ...defaults,
+    'Authentication settings': {
+      signIn: {
+        email: { enabled: true, passwordRequired: false },
+        allowDuplicateEmails: false,
+      },
+      authorizedDomains: [domain],
+    },
+    'Google provider': { enabled: true },
+    'Private Storage bucket': bucketMetadata,
+    'Storage rules release': { rulesetName: rulesName },
+    'Storage ruleset': { source: { files: [{ content: storageRules }] } },
+  };
+  const read = (override: Record<string, unknown> = {}) =>
+    jest.fn(async (url: string, label: string) => {
+      if (label === 'Private Storage bucket')
+        expect(new URL(url).pathname).toBe('/storage/v1/b/' + bucket);
+      if (label === 'Storage rules release')
+        expect(new URL(url).pathname).toBe(
+          '/v1/' + resource + '/releases/firebase.storage/' + bucket,
+        );
+      expect(new URL(url).pathname).not.toMatch(
+        /documents|accounts|users|\/o\//,
+      );
+      return { ...responses, ...override }[label];
+    });
+  const features = { origin: 'https://' + domain, storageRules };
+  await expect(
+    checkStaging(read(), local, undefined, features),
+  ).resolves.toBeDefined();
+  for (const override of [
+    {
+      'Authentication settings': {
+        ...(responses['Authentication settings'] as object),
+        authorizedDomains: [],
+      },
+    },
+    { 'Google provider': { enabled: false } },
+    { 'Private Storage bucket': { ...bucketMetadata, projectNumber: '999' } },
+    {
+      'Storage ruleset': {
+        source: {
+          files: [{ content: storageRules.replace('if false', 'if true') }],
+        },
+      },
+    },
+  ])
+    await expect(
+      checkStaging(read(override), local, undefined, features),
+    ).rejects.toThrow(StagingError);
+});

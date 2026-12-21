@@ -1,4 +1,4 @@
-import { demoSignInMethods } from '@/lib/firebase/signInMethods';
+import { signInMethodsEnabled } from '@/lib/firebase/featureFlags';
 import { clientAuth } from '@/lib/firebase';
 import type { AppProps } from 'next/app';
 import { useMemo, useState, type PropsWithChildren } from 'react';
@@ -101,7 +101,7 @@ function Shell({ children }: PropsWithChildren) {
               retry={() => window.location.reload()}
             />
           </main>
-        ) : demoSignInMethods && pathname === '/auth/email' ? (
+        ) : signInMethodsEnabled && pathname === '/auth/email' ? (
           children
         ) : user ? (
           <Account key={user.uid} user={user}>

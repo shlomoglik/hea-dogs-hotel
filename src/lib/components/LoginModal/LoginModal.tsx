@@ -1,3 +1,4 @@
+import { signInMethodsEnabled } from '@/lib/firebase/featureFlags';
 import { useState, type FormEvent, type PropsWithChildren } from 'react';
 import {
   createUserWithEmailAndPassword,
@@ -10,7 +11,7 @@ import Button from '@mui/material/Button';
 import { useLanguage } from '@/lib/context/userContext';
 import {
   authCode,
-  demoSignInMethods,
+  assertSignInOrigin,
   rememberGoogleCollision,
   sendEmailLink,
 } from '@/lib/firebase/signInMethods';
@@ -45,6 +46,7 @@ export function LoginModal() {
     setBusy(true);
     setError(undefined);
     try {
+      assertSignInOrigin();
       const result = await signInWithPopup(
         clientAuth(),
         new GoogleAuthProvider(),
@@ -153,7 +155,7 @@ export function LoginModal() {
                   : 'signin',
           )}
         </Button>
-        {demoSignInMethods && !signup && (
+        {signInMethodsEnabled && !signup && (
           <>
             <Button
               type='button'

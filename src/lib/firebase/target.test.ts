@@ -1,3 +1,4 @@
+import { photoBucket, stagingFeatureSettings } from './target';
 import {
   roleFor,
   reviewerIds,
@@ -121,4 +122,38 @@ test('Staging shares no staff or administrator grants with another project', () 
     ['old-owner'],
   );
   expect(reviewerIds({ ...stage, ADMIN_UIDS: 'old-owner' })).toEqual([]);
+});
+
+test('Staging private images require the same explicitly pinned build and runtime bucket', () => {
+  const runtime = { HEA_RUNTIME_PROJECT: stagingProject };
+  const bucket = stagingProject + '.firebasestorage.app';
+  expect(
+    photoBucket(stagingProject, bucket, {
+      ...runtime,
+      HEA_STAGING_PHOTO_BUCKET: bucket,
+    }),
+  ).toBe(bucket);
+  for (const override of [
+    {},
+    { HEA_STAGING_PHOTO_BUCKET: 'other-bucket' },
+    {
+      HEA_STAGING_PHOTO_BUCKET: bucket,
+      STORAGE_EMULATOR_HOST: 'http://127.0.0.1:9199',
+    },
+  ])
+    expect(() =>
+      photoBucket(stagingProject, bucket, { ...runtime, ...override }),
+    ).toThrow();
+  expect(() =>
+    photoBucket('legacy', bucket, { HEA_STAGING_PHOTO_BUCKET: bucket }),
+  ).toThrow();
+  expect(
+    browserSettings({ ...runtime, HEA_STAGING_PHOTO_BUCKET: bucket }),
+  ).toEqual({});
+  expect(() => browserSettings({ HEA_STAGING_PHOTO_BUCKET: bucket })).toThrow();
+  expect(() =>
+    stagingFeatureSettings({
+      HEA_STAGING_SIGN_IN_ORIGIN: 'https://demo--other.us-central1.hosted.app',
+    }),
+  ).toThrow();
 });

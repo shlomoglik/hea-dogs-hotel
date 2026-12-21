@@ -1,6 +1,6 @@
-import { demoSignInMethods } from '@/lib/firebase/signInMethods';
+import { signInMethodsEnabled } from '@/lib/firebase/featureFlags';
 import SignInMethods from './SignInMethods';
-import { demoProject } from '@/lib/firebase/target';
+import { privatePhotosEnabled } from '@/lib/firebase/featureFlags';
 import ProfileAvatar from './ProfileAvatar';
 import Button from '@mui/material/Button';
 import Box from '@mui/material/Box';
@@ -82,7 +82,7 @@ export default function UserProfileForm() {
   return (
     <div className='narrow'>
       <Heading title='profile' />
-      {process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject && (
+      {privatePhotosEnabled && (
         <ProfileAvatar key={user.uid} />
       )}
       <form className='stack' noValidate onSubmit={submit}>
@@ -95,7 +95,7 @@ export default function UserProfileForm() {
           </Button>
         </FormActions>
       </form>
-      {demoSignInMethods && (
+      {signInMethodsEnabled && (
         <Box sx={{ mt: 2.5 }}>
           <SignInMethods />
         </Box>

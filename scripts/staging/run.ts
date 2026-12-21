@@ -3,7 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { applicationDefault } from 'firebase-admin/app';
-import { stagingProject as project } from '../../src/lib/firebase/target';
+import {
+  stagingFeatureSettings,
+  stagingProject as project,
+} from '../../src/lib/firebase/target';
 import { assertLocalAdc, checkStaging, StagingError } from './check';
 
 async function run() {
@@ -12,7 +15,10 @@ async function run() {
     throw new StagingError(
       'Use npm run check:staging or npm run dev:staging without arguments.',
     );
+  const { bucket, origin } = stagingFeatureSettings(process.env);
   if (
+    process.env.FIREBASE_STORAGE_EMULATOR_HOST ||
+    process.env.STORAGE_EMULATOR_HOST ||
     process.env.FIREBASE_AUTH_EMULATOR_HOST ||
     process.env.FIRESTORE_EMULATOR_HOST
   )
@@ -69,6 +75,10 @@ async function run() {
     },
     readFileSync('firestore.rules', 'utf8'),
     process.env.HEA_STAGING_WEB_APP_ID,
+    {
+      origin,
+      storageRules: bucket ? readFileSync('storage.rules', 'utf8') : undefined,
+    },
   );
   console.log(
     project +
@@ -77,6 +87,14 @@ async function run() {
   if (!localhost)
     console.warn(
       'localhost is absent from authorized domains. See docs/staging.md before using redirect flows.',
+    );
+  if (bucket)
+    console.log(
+      'Storage metadata and rules match. Runtime IAM proof remains separate.',
+    );
+  if (origin)
+    console.log(
+      'Google, email-link and authorized hosted origin metadata verified.',
     );
   if (action === 'check') return;
   const result = spawnSync(
@@ -95,6 +113,8 @@ async function run() {
         ...process.env,
         ...web,
         HEA_BUILD_PROJECT: project,
+        HEA_STAGING_PHOTO_BUCKET: '',
+        HEA_STAGING_SIGN_IN_ORIGIN: '',
         HEA_RUNTIME_PROJECT: project,
         FIREBASE_WEBAPP_CONFIG: JSON.stringify({
           projectId: project,

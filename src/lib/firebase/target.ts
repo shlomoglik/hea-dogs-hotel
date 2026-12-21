@@ -1,4 +1,5 @@
 export const stagingProject = 'hea-dogs-hotel-staging';
+export const stagingImageBucket = stagingProject + '.firebasestorage.app';
 export const demoProject = 'demo-hea-boarding';
 type IEnv = Record<string, string | undefined>;
 
@@ -41,6 +42,8 @@ function assertStaging(env: IEnv) {
     projects.some((id) => id && id !== stagingProject) ||
     env.FIREBASE_AUTH_EMULATOR_HOST ||
     env.FIRESTORE_EMULATOR_HOST ||
+    env.FIREBASE_STORAGE_EMULATOR_HOST ||
+    env.STORAGE_EMULATOR_HOST ||
     (env.K_SERVICE && env.GOOGLE_APPLICATION_CREDENTIALS) ||
     env.FIREBASE_ADMIN_CLIENT_EMAIL ||
     env.FIREBASE_ADMIN_PRIVATE_KEY
@@ -48,8 +51,35 @@ function assertStaging(env: IEnv) {
     throw new Error('Conflicting Firebase Staging configuration');
 }
 
+export function stagingFeatureSettings(env: IEnv) {
+  const bucket = env.HEA_STAGING_PHOTO_BUCKET || '';
+  const origin = env.HEA_STAGING_SIGN_IN_ORIGIN || '';
+  if (bucket && bucket !== stagingImageBucket)
+    throw new Error('Wrong Staging photo bucket');
+  if (
+    origin &&
+    !/^https:\/\/[a-z0-9-]+--hea-dogs-hotel-staging\.[a-z0-9-]+\.hosted\.app$/.test(
+      origin,
+    )
+  )
+    throw new Error('Expected the exact Staging App Hosting HTTPS origin');
+  return { bucket, origin };
+}
+
 export function browserSettings(env: IEnv): Record<string, string> {
   if (!env.HEA_BUILD_PROJECT) {
+    if (
+      env.HEA_STAGING_SIGN_IN_ORIGIN ||
+      (env.HEA_STAGING_PHOTO_BUCKET &&
+        env.HEA_RUNTIME_PROJECT !== stagingProject)
+    )
+      throw new Error(
+        'Staging feature opt-ins require the Staging build target',
+      );
+    if (env.HEA_STAGING_PHOTO_BUCKET) {
+      assertStaging(env);
+      stagingFeatureSettings(env);
+    }
     if (
       env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === stagingProject ||
       (env.FIREBASE_WEBAPP_CONFIG &&
@@ -67,7 +97,12 @@ export function browserSettings(env: IEnv): Record<string, string> {
     if (env[name] && env[name] !== value)
       throw new Error('Mismatched Staging browser settings');
   }
-  return web;
+  const { bucket, origin } = stagingFeatureSettings(env);
+  return {
+    ...web,
+    ...(bucket ? { NEXT_PUBLIC_HEA_STAGING_PHOTOS: bucket } : {}),
+    ...(origin ? { NEXT_PUBLIC_HEA_STAGING_SIGN_IN_ORIGIN: origin } : {}),
+  };
 }
 
 // The API and the private projection used by Firestore rules must agree.
@@ -123,4 +158,26 @@ export function serverTarget(projectId: string | undefined, env: IEnv) {
     return { projectId, mode: 'emulator' } as const;
   }
   return { projectId, mode: 'legacy' } as const;
+}
+
+export function photoBucket(
+  projectId: string | undefined,
+  compiledBucket: string | undefined,
+  env: IEnv,
+) {
+  const { mode } = serverTarget(projectId, env);
+  if (
+    mode === 'emulator' &&
+    env.FIREBASE_STORAGE_EMULATOR_HOST === '127.0.0.1:9199' &&
+    (!env.STORAGE_EMULATOR_HOST ||
+      env.STORAGE_EMULATOR_HOST === 'http://127.0.0.1:9199')
+  )
+    return demoProject + '.appspot.com';
+  if (
+    mode === 'staging' &&
+    compiledBucket === stagingImageBucket &&
+    env.HEA_STAGING_PHOTO_BUCKET === stagingImageBucket
+  )
+    return stagingImageBucket;
+  throw new Error('Private image Storage is unavailable');
 }
