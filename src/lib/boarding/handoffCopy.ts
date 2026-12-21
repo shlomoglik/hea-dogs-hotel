@@ -1,6 +1,16 @@
 import type { ILocale } from './dates';
 
 const messages = {
+  'find-next': ['Find next regular time', 'חיפוש השעה הרגילה הבאה'],
+  'no-next': [
+    'No reliable regular time found in the 14-day search.',
+    'לא נמצאה שעה רגילה שאפשר להציע בטווח החיפוש של 14 ימים.',
+  ],
+  'suggestion-only': [
+    'Suggested reception time. Subject to booking approval.',
+    'שעת קבלה מוצעת, בכפוף לאישור ההזמנה.',
+  ],
+  'use-next': ['Use suggested date and time', 'בחירת התאריך והשעה המוצעים'],
   closed: [
     'Closed for handoffs on this date.',
     'סגור לקבלה ולאיסוף בתאריך זה.',

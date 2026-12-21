@@ -9,6 +9,7 @@ import type { IKey } from '@/lib/boarding/catalog';
 import { Problem } from './Boarding';
 import StayPicker from './StayPicker';
 import HandoffPicker from './HandoffPicker';
+import type { HandoffSlot } from '@/lib/boarding/nextHandoff';
 import type { Handoff } from '@/lib/boarding/handoffAvailability';
 
 const actions = {
@@ -26,6 +27,8 @@ type IStayField = {
   error?: IKey;
   handoff?: Handoff;
   forDate?: string;
+  forTime?: string;
+  opposite?: { date: string; time: string; apply: (slot: HandoffSlot) => void };
 };
 
 export function DateTimeField({
@@ -45,6 +48,8 @@ export function DateTimeField({
   describedBy,
   handoff,
   forDate,
+  forTime,
+  opposite,
 }: {
   label: IKey;
   kind: 'date' | 'time';
@@ -62,6 +67,8 @@ export function DateTimeField({
   describedBy?: string;
   handoff?: Handoff;
   forDate?: string;
+  forTime?: string;
+  opposite?: { date: string; time: string; apply: (slot: HandoffSlot) => void };
 }) {
   const { lang, t } = useLanguage();
   const id = useId();
@@ -152,7 +159,21 @@ export function DateTimeField({
       )}
       {open &&
         (handoff && (day || forDate) ? (
-          <HandoffPicker {...pickerProps} handoff={handoff} forDate={forDate} />
+          <HandoffPicker
+            {...pickerProps}
+            handoff={handoff}
+            forDate={forDate}
+            forTime={forTime}
+            opposite={
+              opposite && {
+                ...opposite,
+                apply: (slot) => {
+                  opposite.apply(slot);
+                  setOpen(false);
+                },
+              }
+            }
+          />
         ) : (
           <StayPicker {...pickerProps} chooseDateFirst={!!handoff} />
         ))}

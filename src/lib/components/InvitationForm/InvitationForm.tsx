@@ -154,39 +154,51 @@ export default function InvitationForm({
         <Panel title='stayDates'>
           <div className='fields'>
             {(['startDate', 'sHour', 'endDate', 'eHour'] as const).map(
-              (key) => (
-                <StayField
-                  key={key}
-                  label={key}
-                  error={invalidField === key ? action.error : undefined}
-                  value={entered[key]}
-                  handoff={
-                    key === 'startDate' || key === 'sHour'
-                      ? 'arrival'
-                      : 'pickup'
-                  }
-                  forDate={
-                    key === 'sHour'
-                      ? (calendarDate(entered.startDate) ?? undefined)
-                      : key === 'eHour'
-                        ? (calendarDate(entered.endDate) ?? undefined)
+              (key) => {
+                const arrival = key === 'startDate' || key === 'sHour';
+                const updateDates = (next: typeof entered) => {
+                  if (invalidField)
+                    action.setError(
+                      dateError(stayValues(next), hotelDay()) ?? undefined,
+                    );
+                  setEntered(next);
+                };
+                return (
+                  <StayField
+                    key={key}
+                    label={key}
+                    error={invalidField === key ? action.error : undefined}
+                    value={entered[key]}
+                    handoff={arrival ? 'arrival' : 'pickup'}
+                    forTime={arrival ? dates.sHour : dates.eHour}
+                    opposite={{
+                      date: arrival ? dates.endDate : dates.startDate,
+                      time: arrival ? dates.eHour : dates.sHour,
+                      apply: ({ date, time }) =>
+                        updateDates(
+                          arrival
+                            ? { ...entered, startDate: date, sHour: time }
+                            : { ...entered, endDate: date, eHour: time },
+                        ),
+                    }}
+                    forDate={
+                      key === 'sHour'
+                        ? (calendarDate(entered.startDate) ?? undefined)
+                        : key === 'eHour'
+                          ? (calendarDate(entered.endDate) ?? undefined)
+                          : undefined
+                    }
+                    reference={
+                      key === 'endDate'
+                        ? (calendarDate(entered.startDate) ?? undefined)
                         : undefined
-                  }
-                  reference={
-                    key === 'endDate'
-                      ? (calendarDate(entered.startDate) ?? undefined)
-                      : undefined
-                  }
-                  onChange={(value) => {
-                    const next = { ...entered, [key]: value };
-                    if (invalidField)
-                      action.setError(
-                        dateError(stayValues(next), hotelDay()) ?? undefined,
-                      );
-                    setEntered(next);
-                  }}
-                />
-              ),
+                    }
+                    onChange={(value) =>
+                      updateDates({ ...entered, [key]: value })
+                    }
+                  />
+                );
+              },
             )}
           </div>
           <p>{t('localTime')}</p>
