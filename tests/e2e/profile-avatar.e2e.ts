@@ -1,3 +1,4 @@
+import { readPrivateImage } from '../../src/lib/api/privateImageStorage';
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 import admin from '../../src/lib/firebase/admin';
@@ -140,6 +141,18 @@ for (const [lang, mobile] of [
             })
           ).json(),
         ).toEqual({ image: null });
+        const persisted = (await privateImages.doc('avatar').get()).data();
+        expect(persisted).toEqual({
+          id: expect.any(String),
+          size: expect.any(Number),
+          width: expect.any(Number),
+          height: expect.any(Number),
+        });
+        expect(
+          (
+            await readPrivateImage(uid, { kind: 'avatar' }, persisted!.id)
+          ).toString('base64'),
+        ).toBe(image.base64);
         await capture(page, lang + '-private-profile-avatar', true);
 
         await panel.getByRole('button', { name: t('avatarRemove') }).click();
@@ -150,6 +163,9 @@ for (const [lang, mobile] of [
         await dialog.getByRole('button', { name: t('confirmAction') }).click();
         await expect(empty).toBeVisible();
         expect((await privateImages.get()).empty).toBe(true);
+        await expect(
+          readPrivateImage(uid, { kind: 'avatar' }, persisted!.id),
+        ).rejects.toMatchObject({ code: 404 });
         await page.reload();
         await expect(empty).toBeVisible();
         expect(failures).toEqual([]);

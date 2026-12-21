@@ -1,3 +1,7 @@
+import {
+  publishImageChange,
+  recoverStoppedImageWrites,
+} from '../../src/lib/api/imagePublication';
 import { test, expect } from '@playwright/test';
 import sharp from 'sharp';
 import {
@@ -87,4 +91,58 @@ test('private storage keeps derivatives isolated and denies direct client access
       removePrivateImage(owner, dog, gallery.id),
     ]);
   }
+});
+
+test('failed publication and stopped-writer recovery preserve the active image', async () => {
+  const uid = 'demo-image-compensation';
+  const scope = { kind: 'avatar' } as const;
+  const ref = admin
+    .firestore()
+    .doc('workspace/' + uid + '/privateImages/avatar');
+  const input = {
+    mime: 'image/jpeg',
+    base64: (
+      await sharp({
+        create: { width: 8, height: 6, channels: 3, background: '#145744' },
+      })
+        .jpeg()
+        .toBuffer()
+    ).toString('base64'),
+  } as const;
+  const active = await stagePrivateImage(uid, scope, input);
+  await ref.set(active);
+  let failedId = '';
+  await expect(
+    publishImageChange(
+      ref,
+      uid,
+      scope,
+      input,
+      { key: undefined, payload: input },
+      async (tx, upload) => {
+        failedId = upload!.id;
+        // A create on the existing manifest fails at commit.
+        tx.create(ref, upload!);
+        return { result: {} };
+      },
+    ),
+  ).rejects.toThrow();
+  await expect(readPrivateImage(uid, scope, failedId)).rejects.toMatchObject({
+    code: 404,
+  });
+  const orphan = await stagePrivateImage(uid, scope, input);
+  await ref
+    .collection('objectCleanup')
+    .doc(orphan.id)
+    .create({ state: 'pending' });
+  await recoverStoppedImageWrites(ref, uid, scope);
+  await expect(readPrivateImage(uid, scope, orphan.id)).rejects.toMatchObject({
+    code: 404,
+  });
+  expect((await ref.get()).data()).toEqual(active);
+  expect(
+    (await readPrivateImage(uid, scope, active.id)).length,
+  ).toBeGreaterThan(0);
+  await removePrivateImage(uid, scope, active.id);
+  await ref.delete();
 });

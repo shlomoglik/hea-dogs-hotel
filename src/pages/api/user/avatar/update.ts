@@ -1,9 +1,9 @@
+import { publishImageChange } from '@/lib/api/imagePublication';
 import { z } from 'zod';
 import { endpoint } from '@/lib/api/endpoint';
 import {
   photoInput,
   requirePrivateImageEmulator,
-  sanitizePrivateImage,
 } from '@/lib/api/privateImage';
 import { workspace } from '@/lib/api/records';
 import { BoardingError } from '@/lib/boarding/model';
@@ -25,11 +25,18 @@ export default endpoint(
     const ref = workspace(db, actor.uid)
       .collection('privateImages')
       .doc('avatar');
-    if (input.action === 'remove') await ref.delete();
-    else {
-      const { bytes } = await sanitizePrivateImage(input.image);
-      await ref.set({ bytes });
-    }
-    return { saved: true };
+    return publishImageChange(
+      ref,
+      actor.uid,
+      { kind: 'avatar' },
+      input.action === 'replace' ? input.image : undefined,
+      { key: request.headers['idempotency-key'], payload: input },
+      async (tx, image) => {
+        const previous = await tx.get(ref);
+        if (image) tx.set(ref, image);
+        else tx.delete(ref);
+        return { result: { saved: true }, retired: previous.get('id') };
+      },
+    );
   },
 );

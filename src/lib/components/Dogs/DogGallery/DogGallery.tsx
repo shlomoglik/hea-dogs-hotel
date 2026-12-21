@@ -110,7 +110,13 @@ export default function DogGallery({ dogId }: { dogId: string }) {
   const primary = gallery?.primary;
   const busy = !gallery || action.busy;
   async function change(change: Change) {
-    await api<Gallery>(user, path + '/update', 'POST', change);
+    await api<Gallery>(
+      user,
+      path + '/update',
+      'POST',
+      change,
+      crypto.randomUUID(),
+    );
     setRemove(undefined);
     await resource.refresh();
   }

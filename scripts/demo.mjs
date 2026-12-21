@@ -66,7 +66,7 @@ else if (which === 'test' || which === 'dev' || which === 'mcp') {
     '--project',
     project,
     '--only',
-    which === 'test' ? 'auth,firestore,storage' : 'auth,firestore',
+    which === 'mcp' ? 'auth,firestore' : 'auth,firestore,storage',
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
       : which === 'mcp'

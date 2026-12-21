@@ -65,7 +65,7 @@ export default function ProfileAvatar() {
   }, [base64, mime]);
 
   async function change(input: Change) {
-    await api(user, path + '/update', 'POST', input);
+    await api(user, path + '/update', 'POST', input, crypto.randomUUID());
     setConfirm(false);
     await resource.refresh();
   }

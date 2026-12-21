@@ -11,7 +11,7 @@ import {
 
 export const demoImageBucket = demoProject + '.appspot.com';
 
-type ImageScope = { kind: 'avatar' } | { kind: 'dog'; dogId: string };
+export type ImageScope = { kind: 'avatar' } | { kind: 'dog'; dogId: string };
 
 function privateImageFile(ownerUid: string, scope: ImageScope, id: string) {
   requirePrivateImageEmulator();
@@ -40,8 +40,8 @@ export async function stagePrivateImage(
   ownerUid: string,
   scope: ImageScope,
   input: z.output<typeof photoInput>,
+  id: string = randomUUID(),
 ) {
-  const id = randomUUID();
   const file = privateImageFile(ownerUid, scope, id);
   const { bytes, width, height } = await sanitizePrivateImage(input);
   await file.save(bytes, {
