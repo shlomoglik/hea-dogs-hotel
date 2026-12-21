@@ -1,50 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import sharp from 'sharp';
 import { z } from 'zod';
 import type { ICustomerContext } from './endpoint';
 import { dogsFor } from './records';
 import { BoardingError } from '../boarding/model';
-import { serverTarget } from '../firebase/target';
-
-export const photoInput = z.strictObject({
-  mime: z.enum(['image/jpeg', 'image/png', 'image/webp']),
-  base64: z
-    .string()
-    .min(4)
-    .max(699052)
-    .regex(/^[A-Za-z0-9+/]+={0,2}$/),
-});
-
-async function sanitize(input: z.output<typeof photoInput>) {
-  const bytes = Buffer.from(input.base64, 'base64');
-  if (bytes.length > 512 * 1024 || bytes.toString('base64') !== input.base64)
-    throw new BoardingError('invalid');
-  try {
-    const image = sharp(bytes, {
-      limitInputPixels: 12_000_000,
-      failOn: 'warning',
-    });
-    const info = await image.metadata();
-    if ('image/' + info.format !== input.mime || (info.pages ?? 1) !== 1)
-      throw new Error('Unsupported image');
-    const result = await image
-      .rotate()
-      .resize(1024, 1024, {
-        fit: 'inside',
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 75 })
-      .toBuffer({ resolveWithObject: true });
-    if (result.data.length > 384 * 1024) throw new Error('Image too large');
-    return {
-      bytes: result.data,
-      width: result.info.width,
-      height: result.info.height,
-    };
-  } catch {
-    throw new BoardingError('invalid');
-  }
-}
+import {
+  photoInput,
+  requirePrivateImageEmulator,
+  sanitizePrivateImage,
+} from './privateImage';
 
 export const mutatePhoto = z.discriminatedUnion('action', [
   z.strictObject({
@@ -67,11 +30,7 @@ const gallerySchema = z.strictObject({
 const emptyGallery = { primary: null, items: [] };
 
 function refs({ db, actor }: ICustomerContext, dogId: string) {
-  if (
-    serverTarget(process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID, process.env)
-      .mode !== 'emulator'
-  )
-    throw new BoardingError('unavailable', 503);
+  requirePrivateImageEmulator();
   const dog = dogsFor(db, actor.uid).doc(dogId);
   return { dog, gallery: dog.collection('privatePhotos').doc('gallery') };
 }
@@ -110,7 +69,8 @@ export async function changeDogPhotos(
 ) {
   const { dog, gallery } = refs(context, dogId);
   if (!(await dog.get()).exists) throw new BoardingError('invalidDog', 404);
-  const upload = input.action === 'add' ? await sanitize(input.image) : null;
+  const upload =
+    input.action === 'add' ? await sanitizePrivateImage(input.image) : null;
   const imageId = randomUUID();
   const images = gallery.collection('images');
   return context.db.runTransaction(async (tx) => {
