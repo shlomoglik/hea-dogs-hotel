@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -44,12 +44,18 @@ async function verified(uid: string) {
   return token(uid);
 }
 
-const options = () => ({
+const options = (
+  permissions: (typeof scopes)[number][] = [
+    'bookings:read',
+    'dogs:read',
+    'drafts:create',
+  ],
+) => ({
   consent: true,
   issuer,
   clientId: client,
   resource: adapter.resource,
-  scopes,
+  scopes: permissions,
 });
 async function connect(grant: string) {
   const sdk = new Client({ name: client, version: '1.0.0' });
@@ -435,4 +441,347 @@ for (const lang of ['he', 'en'] as const) {
       },
     );
   }
+}
+
+const createDog = 'create_dog';
+const updateDog = 'update_dog';
+
+test('MCP dog writes require separate grants and reject unowned, stale or invalid changes', async ({
+  request,
+}) => {
+  const {
+    uid,
+    sdk: draftClient,
+    identity,
+  } = await fixture(request, 'dog-auth');
+  const other = await fixture(request, 'dog-other');
+  const createGrant = await adapter.authorize(
+    identity,
+    options(['dogs:create']),
+  );
+  const creator = await connect(createGrant);
+  const updateGrant = await adapter.authorize(
+    identity,
+    options(['dogs:update']),
+  );
+  const editor = await connect(updateGrant);
+  expect(await creator.names()).toEqual([createDog]);
+  expect(await editor.names()).toEqual([updateDog]);
+  for (const sdk of [draftClient, editor])
+    expect(await sdk.call(createDog, {}, true)).toEqual({ error: 'forbidden' });
+  for (const sdk of [draftClient, creator])
+    expect(await sdk.call(updateDog, {}, true)).toEqual({ error: 'forbidden' });
+  expect(await creator.call('list_my_dogs', {}, true)).toEqual({
+    error: 'forbidden',
+  });
+
+  const input = {
+    idempotencyKey: randomUUID(),
+    dogName: 'Demo Puppy',
+    dogBread: 'Mixed breed',
+    breedSelection: { origin: 'catalog', id: 'mixed' },
+    dogGender: 'Female',
+    ageDeclaration: { kind: 'reported', years: 0, months: 4 },
+  };
+  for (const extra of [
+    { uid: other.uid },
+    { photo: 'fixture' },
+    { care: 'unsupported field' },
+    { idempotencyKey: 'not-a-uuid' },
+    { breedSelection: { origin: 'catalog', id: 'unknown' } },
+    { breedSelection: { origin: 'manual' }, dogBread: '1234' },
+    { ageDeclaration: { kind: 'birth-date', date: '9999-01-01' } },
+    { ageDeclaration: { ...input.ageDeclaration, asOf: '2024-02-29' } },
+  ]) {
+    expect(await creator.call(createDog, { ...input, ...extra }, true)).toEqual(
+      {
+        error: 'invalid',
+      },
+    );
+  }
+  const intent = {
+    dogId: other.input.dogIds[0],
+    revision: 1,
+    dogName: 'Unauthorised change',
+    idempotencyKey: randomUUID(),
+  };
+  expect(await editor.call(updateDog, intent, true)).toEqual({
+    error: 'invalidDog',
+  });
+  const own = {
+    ...intent,
+    dogId: (await draftClient.call('list_my_dogs')).dogs[0].id,
+  };
+  expect(await editor.call(updateDog, { ...own, revision: 0 }, true)).toEqual({
+    error: 'conflict',
+  });
+  for (const extra of [
+    { dogBread: 'Missing breed origin' },
+    { breedSelection: { origin: 'manual' } },
+    { ageEvidence: { kind: 'reported' } },
+    { dogAge: '4' },
+    { dogName: undefined },
+  ]) {
+    expect(await editor.call(updateDog, { ...own, ...extra }, true)).toEqual({
+      error: 'invalid',
+    });
+  }
+  const write = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: { name: createDog, arguments: input },
+  });
+  expect(await httpStatus(undefined, undefined, write)).toBe(401);
+  expect(await httpStatus('x'.repeat(43), undefined, write)).toBe(401);
+  now += 5 * 60 * 1000;
+  expect(await httpStatus(createGrant, undefined, write)).toBe(401);
+  expect(
+    await httpStatus(
+      updateGrant,
+      undefined,
+      JSON.stringify({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'tools/call',
+        params: { name: updateDog, arguments: own },
+      }),
+    ),
+  ).toBe(401);
+  expect(
+    (
+      await db
+        .doc('workspace/' + uid)
+        .collection('dogs')
+        .get()
+    ).size,
+  ).toBe(1);
+  expect(
+    (
+      await db
+        .doc('workspace/' + uid)
+        .collection('dogSaveReceipts')
+        .get()
+    ).empty,
+  ).toBe(true);
+  expect(
+    log.every(
+      (entry) => entry.target !== own.dogId && entry.target !== intent.dogId,
+    ),
+  ).toBe(true);
+
+  // Model an older server-recorded anchor on a pre-existing dog. A name-only
+  // edit must preserve it, even though a fresh declaration would use today.
+  const olderAge = {
+    kind: 'reported',
+    version: 1,
+    asOf: moveDay(hotelDay(), -40),
+    years: 3,
+    months: 0,
+  };
+  const legacy = db.doc('workspace/' + uid + '/dogs/' + own.dogId);
+  await legacy.update({ ageEvidence: olderAge, dogBread: '  Legacy Type  ' });
+  const freshEditor = await connect(
+    await adapter.authorize(identity, options(['dogs:update'])),
+  );
+  expect(
+    await freshEditor.call(updateDog, {
+      ...own,
+      dogName: 'Still the same dog',
+    }),
+  ).toEqual({ id: own.dogId, revision: 2 });
+  expect((await legacy.get()).data()).toMatchObject({
+    dogBread: '  Legacy Type  ',
+    ageEvidence: olderAge,
+    care: 'Private care',
+    revision: 2,
+  });
+  const newAge = { kind: 'birth-month', month: '2024-02' };
+  const ageEdit = {
+    dogId: own.dogId,
+    revision: 2,
+    idempotencyKey: randomUUID(),
+    ageDeclaration: newAge,
+  };
+  const updated = await freshEditor.call(updateDog, ageEdit);
+  expect(updated).toEqual({ id: own.dogId, revision: 3 });
+  expect(await freshEditor.call(updateDog, ageEdit)).toEqual(updated);
+  expect((await legacy.get()).data()).toMatchObject({
+    dogBread: '  Legacy Type  ',
+    ageEvidence: { ...newAge, version: 1 },
+    revision: 3,
+  });
+});
+
+for (const lang of ['he', 'en'] as const) {
+  test(
+    'MCP dog changes reopen in HEA without duplicate writes · ' + lang,
+    async ({ browser, request }) => {
+      const uid = 'demo-mcp-dog-' + lang;
+      owners.add(uid);
+      const identity = await verified(uid);
+      const grant = await adapter.authorize(
+        identity,
+        options(['dogs:create', 'dogs:update']),
+      );
+      const sdk = await connect(grant);
+      const t = labels(lang);
+      const input = {
+        idempotencyKey: randomUUID(),
+        dogName: 'Demo Puppy',
+        dogBread: lang === 'he' ? 'מעורב' : 'Mixed breed',
+        breedSelection: { origin: 'catalog', id: 'mixed' },
+        dogGender: 'Female',
+        ageDeclaration: { kind: 'reported', years: 0, months: 4 },
+      };
+      const [created, replay] = await Promise.all([
+        sdk.call(createDog, input),
+        sdk.call(createDog, input),
+      ]);
+      expect(created).toEqual({ id: expect.any(String), revision: 1 });
+      expect(replay).toEqual(created);
+      expect(
+        await sdk.call(createDog, { ...input, dogName: 'Changed' }, true),
+      ).toEqual({
+        error: 'conflict',
+      });
+
+      const headers = { Authorization: 'Bearer ' + identity };
+      const list = async () => {
+        const result = await request.get('/api/dogs', { headers });
+        expect(result.ok()).toBe(true);
+        const [dog, ...others] = await result.json();
+        expect(others).toEqual([]);
+        return dog;
+      };
+      const initial = await list();
+      expect(initial).toMatchObject({
+        id: created.id,
+        dogName: input.dogName,
+        breedSelection: input.breedSelection,
+        revision: 1,
+        ageEvidence: { ...input.ageDeclaration, version: 1, asOf: hotelDay() },
+      });
+
+      const { context, page, failures } = await open(
+        browser,
+        lang,
+        lang === 'he',
+      );
+      const breed =
+        lang === 'he' ? 'טיפוס אחו סינתטי' : 'Synthetic Meadow Type';
+      const suggestion = createHash('sha256')
+        .update(breed.toLowerCase())
+        .digest('hex');
+      try {
+        await login(page, lang, uid);
+        await page
+          .getByRole('navigation')
+          .getByRole('link', { name: t('dogs') })
+          .click();
+        await page.getByRole('link', { name: /Demo Puppy/ }).click();
+        await expect(page.getByLabel(t('dogName'))).toHaveValue(input.dogName);
+        await expect(
+          page.getByRole('button', { name: t('dogAge') + ':' }),
+        ).toContainText('4');
+        const target = {
+          dogId: created.id,
+          revision: 1,
+          idempotencyKey: randomUUID(),
+          dogName: 'Demo Meadow',
+          dogBread: breed,
+          breedSelection: { origin: 'manual' },
+        };
+        const [changed, repeated] = await Promise.all([
+          sdk.call(updateDog, target),
+          sdk.call(updateDog, target),
+        ]);
+        expect(changed).toEqual({ id: created.id, revision: 2 });
+        expect(repeated).toEqual(changed);
+        expect(
+          await sdk.call(updateDog, { ...target, dogName: 'Different' }, true),
+        ).toEqual({
+          error: 'conflict',
+        });
+        expect(await list()).toMatchObject({
+          revision: 2,
+          dogName: target.dogName,
+          dogBread: breed,
+          breedSelection: target.breedSelection,
+          ageEvidence: initial.ageEvidence,
+        });
+        expect(
+          (await db.doc('breedSuggestions/' + suggestion).get()).data(),
+        ).toEqual({
+          name: breed.toLowerCase(),
+          count: 1,
+          status: 'pending',
+        });
+        await page.reload();
+        await expect(page.getByLabel(t('dogName'))).toHaveValue(target.dogName);
+        await expect(
+          page.getByRole('button', { name: t('dogBread') + ' ' + breed }),
+        ).toContainText(breed);
+        await expect(
+          page.getByRole('button', { name: t('dogAge') + ':' }),
+        ).toContainText('4');
+        await capture(page, lang + '-mcp-dog-profile', true);
+
+        await page.getByLabel(t('dogName')).fill('Demo Meadow HEA');
+        const saved = page.waitForResponse('**/api/dogs/update');
+        await page
+          .getByRole('button', { name: t('save'), exact: true })
+          .click();
+        expect((await saved).ok()).toBe(true);
+        await expect(
+          page.getByRole('link', { name: /Demo Meadow HEA/ }),
+        ).toBeVisible();
+        expect(await sdk.call(updateDog, target)).toEqual(changed);
+        expect(await sdk.call(createDog, input)).toEqual(created);
+        expect(await list()).toMatchObject({
+          revision: 3,
+          dogName: 'Demo Meadow HEA',
+          dogBread: breed,
+          ageEvidence: initial.ageEvidence,
+        });
+
+        const dogLog = log.filter(
+          (event) => event.action === createDog || event.action === updateDog,
+        );
+        expect(dogLog.map((event) => event.outcome).sort()).toEqual([
+          'conflict',
+          'conflict',
+          'created',
+          'replayed',
+          'replayed',
+          'replayed',
+          'replayed',
+          'updated',
+        ]);
+        expect(
+          dogLog.every(
+            (event) =>
+              event.actor === uid &&
+              event.client === client &&
+              event.target === null &&
+              event.revision === null,
+          ),
+        ).toBe(true);
+        const entries = JSON.stringify(dogLog);
+        for (const secret of [
+          grant,
+          identity,
+          created.id,
+          input.dogName,
+          breed,
+          target.idempotencyKey,
+        ])
+          expect(entries).not.toContain(secret);
+        expect(failures).toEqual([]);
+      } finally {
+        await context.close();
+        await db.doc('breedSuggestions/' + suggestion).delete();
+      }
+    },
+  );
 }

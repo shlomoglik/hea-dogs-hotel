@@ -12,11 +12,40 @@ import {
   ownBookingStatus,
   saveNewBooking,
 } from '../../src/lib/api/customerBookings';
+import {
+  createOwnDogs,
+  dogCreateInput,
+  dogUpdateTarget,
+  updateOwnDog,
+} from '../../src/lib/api/customerDogs';
+import { dogProfileWriteSchema } from '../../src/lib/boarding/dogProfileWrite';
 import { BoardingError, keySchema } from '../../src/lib/boarding/model';
 import type { IGrant } from './grants';
 
 const booking = z.strictObject({ id: keySchema });
 const empty = z.strictObject({});
+const dogDetails = dogProfileWriteSchema
+  .pick({
+    dogName: true,
+    dogGender: true,
+    dogBread: true,
+    breedSelection: true,
+    ageDeclaration: true,
+  })
+  .required({ breedSelection: true, ageDeclaration: true });
+const createDog = dogDetails.extend({ idempotencyKey: z.uuid() });
+const updateDog = dogDetails
+  .partial()
+  .extend({ ...dogUpdateTarget, idempotencyKey: z.uuid() })
+  .refine(
+    ({ dogBread, breedSelection }) =>
+      (dogBread === undefined) === (breedSelection === undefined),
+  )
+  .refine(({ dogName, dogGender, dogBread, ageDeclaration }) =>
+    [dogName, dogGender, dogBread, ageDeclaration].some(
+      (value) => value !== undefined,
+    ),
+  );
 const definitions = [
   {
     name: 'booking_status',
@@ -36,6 +65,20 @@ const definitions = [
       'Save a draft for your dogs using your saved contact. Reuse the same idempotencyKey for retries. Review and submit, including any required agreement, in HEA.',
     scope: 'drafts:create',
     schema: draftInput,
+  },
+  {
+    name: 'create_dog',
+    description:
+      'Create one dog in your HEA account. Supply the breed selection and a known birth date, birth month, or reported age. Use the same UUID idempotencyKey for retries.',
+    scope: 'dogs:create',
+    schema: createDog,
+  },
+  {
+    name: 'update_dog',
+    description:
+      'Update selected fields on one of your dogs at its known revision. Omit age and breed to keep them. To change breed, supply both its label and selection. Use the same UUID idempotencyKey for retries.',
+    scope: 'dogs:update',
+    schema: updateDog,
   },
 ] as const;
 type IAction =
@@ -70,14 +113,14 @@ export function createTools(
     grant.scopes.includes(item.scope),
   );
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
-    tools: allowed.map(({ name, description, schema }) => ({
+    tools: allowed.map(({ name, description, schema, scope }) => ({
       name,
       description,
       inputSchema: z.toJSONSchema(schema, {
         io: 'input',
       }) as Tool['inputSchema'],
       annotations: {
-        readOnlyHint: name !== 'create_booking_draft',
+        readOnlyHint: scope.endsWith(':read'),
         destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
@@ -118,6 +161,26 @@ export function createTools(
           const result = await ownBookingStatus(ctx, booking.parse(input).id);
           record('read', result.id, result.revision);
           return output({ ...result, url: url(result.id) });
+        }
+        case 'create_dog': {
+          const { idempotencyKey, ...dog } = createDog.parse(input);
+          const { replay, result } = await createOwnDogs(
+            ctx,
+            [dogCreateInput.parse(dog)],
+            idempotencyKey,
+          );
+          record(replay ? 'replayed' : 'created');
+          return output({ id: result.ids[0], revision: 1 });
+        }
+        case 'update_dog': {
+          const { idempotencyKey, ...change } = updateDog.parse(input);
+          const { replay, result } = await updateOwnDog(
+            ctx,
+            change,
+            idempotencyKey,
+          );
+          record(replay ? 'replayed' : 'updated');
+          return output({ id: result.id, revision: change.revision + 1 });
         }
         case 'create_booking_draft': {
           const result = await saveNewBooking(ctx, {
