@@ -1,4 +1,4 @@
-# A local assistant can prepare a draft
+# Local assistant tools for dogs and booking drafts
 
 [Issue #16](https://github.com/shlomoglik/hea-dogs-hotel/issues/16) · [Compatibility research #18](https://github.com/shlomoglik/hea-dogs-hotel/issues/18) · [Architecture proposal #19](https://github.com/shlomoglik/hea-dogs-hotel/pull/19)
 
@@ -13,7 +13,7 @@ npm run build:demo
 npm run test:mcp
 ```
 
-The second command starts Auth on 127.0.0.1:9099, Firestore on 127.0.0.1:8180 and the HEA demo on 127.0.0.1:3300. It also runs in the full `npm run test:emulator` suite. The browser signs in at `/`, reopens the assisted draft from the bookings list, checks its exact link and follows that link independently. Inspect `.local/screenshots/{he,en}-{desktop,mobile}-assisted-draft.png`. All data and agreement copies are synthetic.
+The second command starts Auth on 127.0.0.1:9099, Firestore on 127.0.0.1:8180 and the HEA demo on 127.0.0.1:3300. It also runs in the full `npm run test:emulator` suite. The browser signs in at `/`, reopens the assisted draft from the bookings list, checks its exact link and follows that link independently. The dog tests open a profile created through MCP, reload after an MCP edit and save another edit through HEA. Inspect `.local/screenshots/{he,en}-{desktop,mobile}-assisted-draft.png` and `.local/screenshots/{he,en}-mcp-dog-profile.png`. All data and agreement copies are synthetic.
 
 ## Capabilities
 
@@ -22,6 +22,8 @@ The second command starts Auth on 127.0.0.1:9099, Firestore on 127.0.0.1:8180 an
 | `bookings:read` | `booking_status` | Own booking ID, current status, revision and authenticated HEA link |
 | `dogs:read` | `list_my_dogs` | Own dog IDs and names only |
 | `drafts:create` | `create_booking_draft` | One saved draft ID and link. No status read on retry without read scope |
+| `dogs:create` | `create_dog` | One saved dog ID and its initial revision |
+| `dogs:update` | `update_dog` | An owned dog ID and the revision committed by that operation |
 
 A trusted HEA test harness supplies a verified synthetic customer identity and explicit connection consent to the [link service](../scripts/mcp/grants.ts) in process. The MCP endpoint accepts a separate, random, short-lived bearer grant. It never accepts a Firebase token. Grants are held by digest, bound to the fixture issuer, client, resource, scopes and account, rechecked against current account status, revocable and discarded on shutdown. The fixture client is fixed at issue time. There is no HTTP grant endpoint. This demonstrates resource-side checks only.
 
@@ -31,8 +33,12 @@ HEA and the adapter call [the same commands](../src/lib/api/customerBookings.ts)
 
 For one intent, reuse an `idempotencyKey` of 8–128 letters, digits, underscores or hyphens. A receipt keyed by client and key in the customer's workspace is committed atomically with the draft. It stores a fingerprint and the booking ID. Matching retries return the same link, even after the customer submits, without changing the stay. Reusing a key with different input returns `conflict`. A different customer has a separate namespace. There is no time-based eviction in this disposable harness.
 
-The audit sink receives a timestamp, actor, client, allowlisted action, target, revision and outcome. Unknown tool names, denied targets, tokens, contact information, notes, dog names and payloads are excluded. The tests capture events in memory. No external log service is configured.
+Both adapters call the same [dog commands](../src/lib/api/customerDogs.ts) and owner-scoped transaction. Dog creation accepts one name, gender, breed label and selection, and structured age declaration. Use a matching localized catalog label and ID, or explicit manual origin. Manual entries use HEA’s existing private suggestion rules. An update requires the dog ID and last known revision, with one or more supported fields. A breed change requires both label and selection. An omitted age or breed stays exactly as saved. The server supplies the Jerusalem anchor date for an explicit reported age. Care, photos and legacy age text remain editable through their existing HEA workflows.
+
+Use a UUID `idempotencyKey` for each dog write and reuse it for retries of that intent. A matching receipt returns the original mutation result even after a subsequent edit. An update with an old revision and a new key conflicts. The read-only dog list still returns IDs and names; take the revision from a successful dog write or the existing authenticated HEA response. Receipts are private and scoped to the account and operation.
+
+The audit sink receives a timestamp, actor, client, allowlisted action and outcome. Booking audit uses its existing target and revision; dog writes leave those fields empty. Unknown tool names, denied targets, tokens, contact information, notes, dog names and payloads are excluded. The tests capture events in memory. No external log service is configured.
 
 ## What remains gated
 
-No external account linking, hosted OAuth authorization server, VS Code or ChatGPT integration, public URL, deployed transport, or live consent flow has been verified. A separate review must confirm client interoperability, authorization, identity verification, revocation, transport versions, grants and audit retention before exposing any endpoint. Real first-time customers must register, verify their contact and approve the connection in HEA. Dog changes, submission, signing, staff actions, outbound messages and payments are outside this first adapter.
+No external account linking, hosted OAuth authorization server, VS Code or ChatGPT integration, public URL, deployed transport, or live consent flow has been verified. A separate review must confirm client interoperability, authorization, identity verification, revocation, transport versions, grants and audit retention before exposing any endpoint. Real first-time customers must register, verify their contact and approve the connection in HEA. Booking submission, signing, dog deletion, staff actions, outbound messages and payments stay outside this adapter.
