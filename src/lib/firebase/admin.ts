@@ -5,6 +5,7 @@ import {
   initializeApp,
 } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getStorage } from 'firebase-admin/storage';
 import { getFirestore } from 'firebase-admin/firestore';
 import { serverTarget } from './target';
 
@@ -41,6 +42,7 @@ function app() {
 
 const admin = {
   auth: () => getAuth(app()),
+  storage: () => getStorage(app()),
   firestore: () => getFirestore(app()),
 };
 export default admin;
