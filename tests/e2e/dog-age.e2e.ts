@@ -40,9 +40,11 @@ for (const lang of ['he', 'en'] as const) {
         await page.getByRole('option', { name: t(key), exact: true }).click();
       };
       await mode('ageBirthDate');
-      await dialog.getByLabel(t('ageBirthDate')).fill('9999-12-01');
+      await dialog
+        .getByLabel(t('ageBirthDate'), { exact: true })
+        .fill('9999-12-01');
       await expect(apply).toBeDisabled();
-      const birthDate = dialog.getByLabel(t('ageBirthDate'));
+      const birthDate = dialog.getByLabel(t('ageBirthDate'), { exact: true });
       await birthDate.fill('29/02/2024');
       const dateTitle = t('pickDate') + ' · ' + t('ageBirthDate');
       const dateTrigger = dialog.getByRole('button', { name: dateTitle });
@@ -57,7 +59,7 @@ for (const lang of ['he', 'en'] as const) {
       await expect(birthDate).toHaveValue('29/02/2024');
       await expect(apply).toBeEnabled();
       await mode('ageBirthMonth');
-      const birthMonth = dialog.getByLabel(t('ageBirthMonth'));
+      const birthMonth = dialog.getByLabel(t('ageBirthMonth'), { exact: true });
       await birthMonth.fill('2024-02');
       const monthTitle = t('pickBirthMonth') + ' · ' + t('ageBirthMonth');
       const monthTrigger = dialog.getByRole('button', { name: monthTitle });

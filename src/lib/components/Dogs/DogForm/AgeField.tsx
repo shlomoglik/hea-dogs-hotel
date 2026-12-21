@@ -122,6 +122,7 @@ export default function AgeField({
               label='ageBirthDate'
               kind='date'
               allowPast
+              autoFocus
               maxDate={today}
               value={date}
               onChange={setDate}
@@ -132,6 +133,7 @@ export default function AgeField({
               label='ageBirthMonth'
               kind='month'
               allowPast
+              autoFocus
               maxDate={today}
               value={month}
               onChange={setMonth}

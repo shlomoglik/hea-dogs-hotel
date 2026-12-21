@@ -43,6 +43,7 @@ export function DateTimeField({
   required,
   allowPast = false,
   maxDate,
+  autoFocus,
   disabled,
   compactTime = false,
   invalid,
@@ -63,6 +64,7 @@ export function DateTimeField({
   required?: boolean;
   allowPast?: boolean;
   maxDate?: string;
+  autoFocus?: boolean;
   disabled?: boolean;
   compactTime?: boolean;
   invalid?: boolean;
@@ -119,6 +121,7 @@ export function DateTimeField({
           name={name}
           dir='ltr'
           autoComplete='off'
+          autoFocus={autoFocus}
           type='text'
           value={value}
           required={required}
