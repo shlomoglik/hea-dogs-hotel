@@ -134,11 +134,24 @@ test('Missing Web Apps and ambiguous or mismatched selections never fall back', 
     ),
   ).rejects.toThrow(StagingError);
 });
-test('Email links, missing password authentication and the wrong default database block startup', async () => {
+test('Local email authentication accepts either password setting but requires enabled email', async () => {
+  for (const accepted of [
+    { enabled: true, passwordRequired: true },
+    { enabled: true, passwordRequired: false },
+    { enabled: true },
+  ])
+    await expect(
+      checkStaging(
+        fixture({ 'Authentication settings': { signIn: { email: accepted } } }),
+        local,
+      ),
+    ).resolves.toMatchObject({ localhost: false });
   for (const wrong of [
     { enabled: false, passwordRequired: true },
-    { enabled: true, passwordRequired: false },
+    { enabled: false },
     {},
+    { enabled: true, passwordRequired: 'false' },
+    { enabled: true, passwordRequired: null },
   ])
     await expect(
       checkStaging(
