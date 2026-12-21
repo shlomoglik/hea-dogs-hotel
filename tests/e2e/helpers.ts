@@ -100,3 +100,11 @@ export async function selectMixedBreed(page: Page, lang: ILocale) {
     .getByRole('button', { name: lang === 'he' ? 'מעורב' : 'Mixed breed', exact: true })
     .click();
 }
+
+export async function enterDogAge(page: Page, lang: ILocale, years: string) {
+  const t = labels(lang);
+  await page.getByRole('button', { name: t('dogAge') + ':', exact: false }).click();
+  const dialog = page.getByRole('dialog', { name: t('chooseDogAge') });
+  await dialog.getByLabel(t('ageYears')).fill(years);
+  await dialog.getByRole('button', { name: t('applyChoice') }).click();
+}

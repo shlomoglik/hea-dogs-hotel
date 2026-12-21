@@ -1,3 +1,4 @@
+import { dogAgeLabel } from '@/lib/boarding/dogAgeDisplay';
 import Link from 'next/link';
 import AddRounded from '@mui/icons-material/AddRounded';
 import PetsRounded from '@mui/icons-material/PetsRounded';
@@ -7,7 +8,7 @@ import { useUserContext, useLanguage } from '@/lib/context/userContext';
 import { Heading, Loaded, PrimaryLink, Detail } from '../common/Boarding';
 
 export function DogList({ dogs }: { dogs: IDog[] }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   return dogs.length ? (
     <div className='cards'>
       {dogs.map((dog) => (
@@ -18,7 +19,7 @@ export function DogList({ dogs }: { dogs: IDog[] }) {
           <div>
             <b dir='auto'>{dog.dogName}</b>
             <p dir='auto'>
-              {dog.dogBread} · {dog.dogAge}
+              {dog.dogBread} · {dogAgeLabel(dog, lang)}
             </p>
           </div>
         </Link>
@@ -33,12 +34,12 @@ export function DogList({ dogs }: { dogs: IDog[] }) {
   );
 }
 export function DogDetails({ dog }: { dog: IDog }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   return (
     <article className='care'>
       <h3 dir='auto'>{dog.dogName}</h3>
       <p dir='auto'>
-        {[dog.dogBread, dog.dogAge, dog.dogGender && t(dog.dogGender)]
+        {[dog.dogBread, dogAgeLabel(dog, lang), dog.dogGender && t(dog.dogGender)]
           .filter(Boolean)
           .join(' · ')}
       </p>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { capture, labels, login, open, selectMixedBreed } from './helpers';
+import { capture, labels, login, open, selectMixedBreed, enterDogAge } from './helpers';
 import { genders } from '../../src/lib/boarding/model';
 
 for (const lang of ['he', 'en'] as const)
@@ -17,7 +17,7 @@ for (const lang of ['he', 'en'] as const)
           .click();
         await page.getByLabel(t('dogName')).fill('Sage');
         await selectMixedBreed(page, lang);
-        await page.getByLabel(t('dogAge')).fill('4');
+        await enterDogAge(page, lang, '4');
         const choice = page.getByRole('combobox', {
           name: t('dogGender'),
           exact: true,
@@ -117,7 +117,7 @@ for (const lang of ['he', 'en'] as const)
         await expect(page.locator('input[name=dogBread]')).toHaveValue(
           lang === 'he' ? 'מעורב' : 'Mixed breed',
         );
-        await expect(page.getByLabel(other('dogAge'))).toHaveValue('4');
+        await expect(page.getByRole('button', { name: other('dogAge') + ':' })).toContainText('4');
         await expect(page.getByLabel(other('care'))).toHaveValue(note);
         await page.getByRole('button', { name: other('language') }).click();
 
