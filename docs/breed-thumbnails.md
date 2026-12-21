@@ -1,6 +1,6 @@
 # Offline breed thumbnails
 
-This release stores **74 breed photos and 232 placeholders across the 306 catalog entries**. The source files were checked on 20 December 2026. The release lives under `src/lib/boarding/data/breed-thumbnails`, outside the served public directory. The customer picker uses these local files with visible attribution and uses the HEA mark as its fallback.
+This release stores **74 breed photos and 232 placeholders across the 306 catalog entries**. The source files were checked on 20 December 2026. The release lives under `src/lib/boarding/data/breed-thumbnails`, outside the served public directory. The customer picker uses these local files with an adjacent attribution control and uses the HEA mark as its fallback.
 
 | Result | Breeds |
 | --- | ---: |
@@ -18,7 +18,7 @@ The validator accepts clear own-work credits, an attributable author, the Common
 
 The bundled release contains 52 BY-SA 3.0, 15 BY-SA 4.0, 5 BY 4.0 and 2 BY 3.0 thumbnails. Each manifest row records the author as plain text, the exact license version by URL, the Commons source page, the original file URL and SHA-1, and the derivative filename, SHA-256 and changes. Original bytes were checked against Commons before resizing. The 74 WebP files total 716,334 bytes. Each fits within 240 × 240 and uses at most 17,478 bytes in this release. The pipeline strips metadata and does not retain the originals in the bundle.
 
-The picker displays the author, links to the original and license, and the resize and conversion notice next to the image. Render all imported strings as text. Keep the license and credit with any redistributed files. Recheck flagged files before activating a release. If reuse rights change or a file is challenged, remove that asset from the view and review the release explicitly. Use `/hea.svg` when a verified local file cannot be read.
+The labelled information button next to each credited thumbnail reveals the author, links to the original and versioned license, and the full modification notice. The disclosure opens on hover, keyboard focus or tap. Tab from its button to the links, and press Escape to dismiss. The links and the breed selection are separate controls. Render all imported strings as text. Keep the license and credit with any redistributed files. Recheck flagged files before activating a release. If reuse rights change or a file is challenged, remove that asset from the view and review the release explicitly. Use `/hea.svg` when a verified local file cannot be read.
 
 ## Repeat and validate
 
