@@ -112,9 +112,20 @@ test('private photos validate, replace and remove atomically for the dog owner',
   ).json();
   expect(attachment.items).toHaveLength(2);
   const second = attachment.items[1].id;
-  const replacement = await (
-    await change({ action: 'add', primary: true, image })
-  ).json();
+  const competing = await Promise.all([
+    change({ action: 'add', primary: true, image }),
+    change({ action: 'add', primary: true, image }),
+  ]);
+  expect(competing.map((response) => response.status())).toEqual([200, 200]);
+  const primaries = await Promise.all(
+    competing.map(async (response) => (await response.json()).primary),
+  );
+  expect(new Set(primaries).size).toBe(2);
+  const replacement = await (await read()).json();
+  const superseded = primaries.find((id) => id !== replacement.primary);
+  await expect(
+    readPrivateImage(uid, { kind: 'dog', dogId }, superseded),
+  ).rejects.toMatchObject({ code: 404 });
   expect(replacement.items).toHaveLength(2);
   expect((await read(originalId)).status()).toBe(404);
   await expect(

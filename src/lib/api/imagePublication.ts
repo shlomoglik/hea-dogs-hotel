@@ -11,6 +11,24 @@ import {
 
 type Upload = Awaited<ReturnType<typeof stagePrivateImage>>;
 
+async function cleanImageObjects(
+  manifest: DocumentReference,
+  uid: string,
+  scope: ImageScope,
+) {
+  const retired = await manifest
+    .collection('objectCleanup')
+    .where('state', '==', 'delete')
+    .limit(8)
+    .get();
+  await Promise.all(
+    retired.docs.map(async (entry) => {
+      await removePrivateImage(uid, scope, entry.id);
+      await entry.ref.delete();
+    }),
+  );
+}
+
 // Each manifest owns its journal. An entry is removed in the same commit
 // that publishes its object. A retired ID can never be published again.
 export async function publishImageChange<T>(
@@ -83,24 +101,6 @@ export async function publishImageChange<T>(
   } finally {
     await cleanImageObjects(manifest, uid, scope).catch(() => undefined);
   }
-}
-
-export async function cleanImageObjects(
-  manifest: DocumentReference,
-  uid: string,
-  scope: ImageScope,
-) {
-  const retired = await manifest
-    .collection('objectCleanup')
-    .where('state', '==', 'delete')
-    .limit(8)
-    .get();
-  await Promise.all(
-    retired.docs.map(async (entry) => {
-      await removePrivateImage(uid, scope, entry.id);
-      await entry.ref.delete();
-    }),
-  );
 }
 
 // Run only with all image writers stopped. A pending upload can still be
