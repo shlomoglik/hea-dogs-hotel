@@ -196,9 +196,9 @@ for (const [lang, mobile] of [
             if (new URL(entry.url()).pathname === apiURL) calls++;
           });
           await outsider.page.goto(dogURL);
-          await expect(outsider.page.getByRole('alert')).toContainText(
-            t('notFound'),
-          );
+          await expect(
+            outsider.page.getByText(t('notFound'), { exact: true }),
+          ).toBeVisible();
           await expect(
             outsider.page.getByRole('heading', { name: t('dogPhotos') }),
           ).toHaveCount(0);
