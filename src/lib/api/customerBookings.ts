@@ -1,3 +1,4 @@
+import { queueManagerNotification } from './managerNotifications';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { signalBookingChange } from './bookingSignals';
@@ -161,6 +162,7 @@ export async function saveNewBooking(
         revision: 1,
       });
     tx.create(ref, booking);
+    queueManagerNotification(tx, ref, booking.status);
     signalBookingChange(tx, db, actor.uid, booking.status);
     if (retry)
       tx.create(retry.receipt, {
