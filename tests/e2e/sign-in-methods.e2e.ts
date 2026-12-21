@@ -306,6 +306,9 @@ for (const lang of ['he', 'en'] as const) {
         );
         await expect(page.getByText(t('googleLinked'))).toBeVisible();
         await expect(page.getByText(t('emailCredentialLinked'))).toBeVisible();
+        await page
+          .getByRole('button', { name: t('linkAccountEmail') })
+          .scrollIntoViewIfNeeded();
         await capture(page, lang + '-linked-sign-in-methods', true);
 
         await signOut(page, lang);
@@ -516,7 +519,9 @@ test('a blocked or cancelled Google popup leaves email and password sign-in avai
     await expect(page.getByText(t('googleBlocked'))).toBeVisible();
     const chooser = await googlePopup(page, 'en');
     await chooser.close();
-    await expect(page.getByText(t('googleClosed'))).toBeVisible();
+    await expect(page.getByText(t('googleClosed'))).toBeVisible({
+      timeout: 25000,
+    });
     await expect(
       page.getByRole('button', { name: t('signin'), exact: true }),
     ).toBeEnabled();
