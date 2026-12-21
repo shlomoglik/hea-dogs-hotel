@@ -47,6 +47,7 @@ firebase-export-*/
 service-account*.json
 application_default_credentials.json
 client_secret*.json
+gha-creds-*.json
 playwright-report/
 test-results/
 .local/

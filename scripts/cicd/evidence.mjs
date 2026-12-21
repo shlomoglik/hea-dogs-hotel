@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SHA_REGEX = /^[0-9a-f]{40}$/;
@@ -134,14 +135,30 @@ export function validateStagingReleaseEvidence(rawJson, expectedSha) {
 }
 
 export function assertArtifactClean(content, filePath, workspaceDir, credsPath) {
-  if (
-    workspaceDir &&
-    credsPath &&
-    credsPath.startsWith(workspaceDir)
-  ) {
-    throw new Error(
-      'Temporary credential file must not reside inside GITHUB_WORKSPACE.',
-    );
+  if (workspaceDir) {
+    const absWorkspace = resolve(workspaceDir);
+    if (credsPath) {
+      const absCreds = resolve(credsPath);
+      if (
+        absCreds === absWorkspace ||
+        absCreds.startsWith(absWorkspace + sep)
+      ) {
+        throw new Error(
+          'Temporary credential file must be relocated outside GITHUB_WORKSPACE.',
+        );
+      }
+    }
+    if (existsSync(absWorkspace)) {
+      const stray = readdirSync(absWorkspace).find((name) =>
+        /^gha-creds-.*\.json$/.test(name),
+      );
+      if (stray) {
+        throw new Error(
+          'Stray temporary credential file remains in GITHUB_WORKSPACE: ' +
+            stray,
+        );
+      }
+    }
   }
   if (CREDENTIAL_PATTERN.test(content)) {
     throw new Error(

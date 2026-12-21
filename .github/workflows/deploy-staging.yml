@@ -231,6 +231,27 @@ jobs:
           cleanup_credentials: true
           token_format: access_token
 
+      - name: Relocate temporary WIF credentials outside workspace
+        if: steps.gate.outputs.proceed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ ! -f "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
+            echo "::error::Expected temporary WIF credentials file from google-github-actions/auth."
+            exit 1
+          fi
+          CRED_DIR="$RUNNER_TEMP/hea-gcp-auth"
+          CRED_FILE="$CRED_DIR/wif-creds.json"
+          mkdir -p "$CRED_DIR"
+          chmod 700 "$CRED_DIR"
+          mv "$GOOGLE_APPLICATION_CREDENTIALS" "$CRED_FILE"
+          chmod 600 "$CRED_FILE"
+          {
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$CRED_FILE"
+            echo "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=$CRED_FILE"
+            echo "GOOGLE_GHA_CREDS_PATH=$CRED_FILE"
+          } >> "$GITHUB_ENV"
+
       - name: Preflight metadata check (auto-rollout disabled) and rollback snapshot
         id: preflight
         if: steps.gate.outputs.proceed == 'true'
@@ -376,3 +397,9 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 90
+
+      - name: Clean up temporary WIF credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "${RUNNER_TEMP:-/tmp}/hea-gcp-auth" "${GITHUB_WORKSPACE:-.}"/gha-creds-*.json

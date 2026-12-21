@@ -1,4 +1,11 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -299,27 +306,52 @@ test('scripts/cicd/evidence.mjs validates Staging release evidence contents and 
   }
 });
 
-test('scripts/cicd/evidence.mjs scan-artifacts fails on credential leaks or workspace-resident credentials', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'hea-scan-'));
-  try {
-    const clean = join(dir, 'clean.json');
-    writeFileSync(clean, JSON.stringify({ projectId: 'hea-dogs-hotel-staging' }), 'utf8');
-    expect(
-      spawnSync(
-        process.execPath,
-        ['scripts/cicd/evidence.mjs', 'scan-artifacts', clean],
-        {
-          encoding: 'utf8',
-          env: {
-            ...process.env,
-            GITHUB_WORKSPACE: '/work/repo',
-            GOOGLE_APPLICATION_CREDENTIALS: '/tmp/runner/wif.json',
-          },
-        },
-      ).status,
-    ).toBe(0);
+test('deploy-staging.yml and deploy-production.yml relocate google-github-actions/auth gha-creds-*.json outside workspace and clean up with always()', () => {
+  expect(readFileSync('.gitignore', 'utf8')).toContain('gha-creds-*.json');
+  for (const [file, jobName] of [
+    ['deploy-staging.yml', 'deploy-staging'],
+    ['deploy-production.yml', 'promote-production'],
+  ] as const) {
+    const { doc } = loadWorkflow(file);
+    const steps = doc.jobs[jobName].steps ?? [];
+    const authIdx = steps.findIndex((s) =>
+      s.uses?.startsWith('google-github-actions/auth@'),
+    );
+    expect(authIdx).toBeGreaterThan(-1);
+    const relocate = steps[authIdx + 1];
+    expect(relocate.name).toContain('Relocate temporary WIF credentials');
+    expect(relocate.run).toContain('RUNNER_TEMP/hea-gcp-auth');
+    expect(relocate.run).toContain('GOOGLE_APPLICATION_CREDENTIALS=$CRED_FILE');
+    expect(relocate.run).toContain(
+      'CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=$CRED_FILE',
+    );
+    expect(relocate.run).toContain('GOOGLE_GHA_CREDS_PATH=$CRED_FILE');
 
-    // Credential file inside GITHUB_WORKSPACE must fail scan
+    const cleanup = steps[steps.length - 1];
+    expect(cleanup.name).toContain('Clean up temporary WIF credentials');
+    expect(cleanup.if).toBe('always()');
+    expect(cleanup.run).toContain('hea-gcp-auth');
+    expect(cleanup.run).toContain('gha-creds-*.json');
+  }
+});
+
+test('scripts/cicd/evidence.mjs reproduces google-github-actions/auth gha-creds-*.json lifecycle and rejects leaks or stray files', () => {
+  const root = mkdtempSync(join(tmpdir(), 'hea-scan-'));
+  const workspace = join(root, 'workspace');
+  const runnerTemp = join(root, 'runner-temp');
+  mkdirSync(workspace, { recursive: true });
+  mkdirSync(runnerTemp, { recursive: true });
+  try {
+    const clean = join(workspace, 'staging-release-evidence.json');
+    writeFileSync(
+      clean,
+      JSON.stringify({ projectId: 'hea-dogs-hotel-staging' }),
+      'utf8',
+    );
+
+    // 1. Reproduce google-github-actions/auth default: gha-creds-*.json inside GITHUB_WORKSPACE
+    const ghaCreds = join(workspace, 'gha-creds-9f8e7d6c5b4a.json');
+    writeFileSync(ghaCreds, '{"type":"external_account"}', 'utf8');
     expect(
       spawnSync(
         process.execPath,
@@ -328,31 +360,76 @@ test('scripts/cicd/evidence.mjs scan-artifacts fails on credential leaks or work
           encoding: 'utf8',
           env: {
             ...process.env,
-            GITHUB_WORKSPACE: '/work/repo',
-            GOOGLE_APPLICATION_CREDENTIALS: '/work/repo/.local/wif.json',
+            GITHUB_WORKSPACE: workspace,
+            GOOGLE_APPLICATION_CREDENTIALS: ghaCreds,
           },
         },
       ).status,
     ).not.toBe(0);
 
-    // Credential material in artifact must fail scan
+    // 2. Relocate outside GITHUB_WORKSPACE into RUNNER_TEMP/hea-gcp-auth/wif-creds.json -> scan passes
+    const relocatedDir = join(runnerTemp, 'hea-gcp-auth');
+    const relocatedFile = join(relocatedDir, 'wif-creds.json');
+    mkdirSync(relocatedDir, { recursive: true });
+    renameSync(ghaCreds, relocatedFile);
+    expect(
+      spawnSync(
+        process.execPath,
+        ['scripts/cicd/evidence.mjs', 'scan-artifacts', clean],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GITHUB_WORKSPACE: workspace,
+            GOOGLE_APPLICATION_CREDENTIALS: relocatedFile,
+          },
+        },
+      ).status,
+    ).toBe(0);
+
+    // 3. Stray gha-creds-*.json left behind in workspace must still fail scan even if env var moved
+    writeFileSync(ghaCreds, '{"type":"external_account"}', 'utf8');
+    expect(
+      spawnSync(
+        process.execPath,
+        ['scripts/cicd/evidence.mjs', 'scan-artifacts', clean],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GITHUB_WORKSPACE: workspace,
+            GOOGLE_APPLICATION_CREDENTIALS: relocatedFile,
+          },
+        },
+      ).status,
+    ).not.toBe(0);
+    rmSync(ghaCreds);
+
+    // 4. Credential material inside artifact must fail scan
     for (const leak of [
       '{"type":"external_account"}',
       '{"private_key":"synthetic"}',
       '{"access_token":"synthetic"}',
       '{"header":"Bearer ya29.synthetic"}',
     ]) {
-      const dirty = join(dir, 'dirty.json');
+      const dirty = join(workspace, 'dirty.json');
       writeFileSync(dirty, leak, 'utf8');
       expect(
         spawnSync(
           process.execPath,
           ['scripts/cicd/evidence.mjs', 'scan-artifacts', dirty],
-          { encoding: 'utf8' },
+          {
+            encoding: 'utf8',
+            env: {
+              ...process.env,
+              GITHUB_WORKSPACE: workspace,
+              GOOGLE_APPLICATION_CREDENTIALS: relocatedFile,
+            },
+          },
         ).status,
       ).not.toBe(0);
     }
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
   }
 });
