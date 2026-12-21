@@ -1,0 +1,385 @@
+name: Promote Production
+on:
+  workflow_dispatch:
+    inputs:
+      commit_sha:
+        description: "Exact 40-character master commit SHA that passed CI and Staging verification"
+        required: true
+        type: string
+      allow_historical_rollback:
+        description: "Explicitly allow promoting an older Staging-verified master commit (rollback only)"
+        required: false
+        default: false
+        type: boolean
+      rollback_reason:
+        description: "Required audit note when allow_historical_rollback is true"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  verify-candidate:
+    name: Verify Production release candidate and Staging evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      target_sha: ${{ steps.check.outputs.target_sha }}
+      allow_historical_rollback: ${{ steps.check.outputs.allow_historical_rollback }}
+      ci_run_url: ${{ steps.check.outputs.ci_run_url }}
+      staging_run_url: ${{ steps.check.outputs.staging_run_url }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - name: Validate master commit, stale protection, CI pass and Staging evidence contents
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.inputs.commit_sha }}
+          ALLOW_ROLLBACK: ${{ github.event.inputs.allow_historical_rollback }}
+          ROLLBACK_REASON: ${{ github.event.inputs.rollback_reason }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          IS_ROLLBACK="${ALLOW_ROLLBACK:-false}"
+          if ! printf '%s' "$TARGET_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::commit_sha must be an exact 40-character lowercase SHA."
+            exit 1
+          fi
+
+          git merge-base --is-ancestor "$TARGET_SHA" origin/master || {
+            echo "::error::Commit $TARGET_SHA does not originate from origin/master."
+            exit 1
+          }
+
+          MASTER_HEAD="$(git rev-parse origin/master)"
+          if [ "$TARGET_SHA" != "$MASTER_HEAD" ]; then
+            if [ "$IS_ROLLBACK" = "true" ]; then
+              if [ -z "$(printf '%s' "$ROLLBACK_REASON" | tr -d '[:space:]')" ]; then
+                echo "::error::Historical Production rollback requires a non-empty rollback_reason."
+                exit 1
+              fi
+            else
+              echo "::error::Candidate $TARGET_SHA is behind origin/master ($MASTER_HEAD). Use allow_historical_rollback=true with rollback_reason for an explicit rollback."
+              exit 1
+            fi
+          fi
+
+          CI_RUN_URL="$(gh api "repos/$REPO/actions/workflows/boarding.yml/runs?branch=master&head_sha=$TARGET_SHA&status=completed&per_page=20" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" and .event == "push" and .repository.id == 888471015 and .head_repository.id == 888471015)] | first | .html_url // ""')"
+          if [ -z "$CI_RUN_URL" ]; then
+            echo "::error::No passing push Boarding checks run found on master for $TARGET_SHA."
+            exit 1
+          fi
+
+          STAGING_RUN_ID="$(gh api "repos/$REPO/actions/workflows/deploy-staging.yml/runs?branch=master&status=completed&per_page=50" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "master" and .repository.id == 888471015 and .head_repository.id == 888471015 and (.event == "workflow_run" or .event == "workflow_dispatch"))] | map(.id) | .[]' | while read -r run_id; do
+              has_artifact="$(gh api "repos/$REPO/actions/runs/$run_id/artifacts" \
+                --jq "[.artifacts[] | select(.name == \"staging-release-evidence-$TARGET_SHA\" and .expired == false)] | length")"
+              if [ "${has_artifact:-0}" -gt 0 ]; then
+                echo "$run_id"
+                break
+              fi
+            done)"
+
+          if [ -z "$STAGING_RUN_ID" ]; then
+            echo "::error::No verified Staging release evidence artifact (staging-release-evidence-$TARGET_SHA) from an authorized master run found for $TARGET_SHA."
+            exit 1
+          fi
+
+          rm -rf .local/staging-evidence
+          mkdir -p .local/staging-evidence
+          gh run download "$STAGING_RUN_ID" \
+            --repo "$REPO" \
+            --name "staging-release-evidence-$TARGET_SHA" \
+            --dir .local/staging-evidence
+
+          node scripts/cicd/evidence.mjs validate-staging \
+            --sha "$TARGET_SHA" \
+            --file .local/staging-evidence/staging-release-evidence.json
+
+          STAGING_RUN_URL="https://github.com/$REPO/actions/runs/$STAGING_RUN_ID"
+          COMMIT_SUBJECT="$(git show -s --format='%s' "$TARGET_SHA")"
+          COMMIT_DATE="$(git show -s --format='%cI' "$TARGET_SHA")"
+
+          {
+            echo "### Production promotion candidate awaiting owner approval"
+            echo "- Commit SHA: \`$TARGET_SHA\`"
+            echo "- Commit subject: $COMMIT_SUBJECT"
+            echo "- Commit date: \`$COMMIT_DATE\`"
+            echo "- Passing CI run: $CI_RUN_URL"
+            echo "- Verified Staging deployment: $STAGING_RUN_URL"
+            echo "- Evidence artifact: \`staging-release-evidence-$TARGET_SHA\`"
+            echo "- Reviewer gate: GitHub Environment \`production\` required reviewer approval must be granted before cloud authentication."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          echo "target_sha=$TARGET_SHA" >> "$GITHUB_OUTPUT"
+          echo "allow_historical_rollback=$IS_ROLLBACK" >> "$GITHUB_OUTPUT"
+          echo "ci_run_url=$CI_RUN_URL" >> "$GITHUB_OUTPUT"
+          echo "staging_run_url=$STAGING_RUN_URL" >> "$GITHUB_OUTPUT"
+
+  promote-production:
+    name: Promote verified revision to Production
+    needs: [verify-candidate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      FIREBASE_CLI_DISABLE_UPDATE_CHECK: "true"
+      TARGET_SHA: ${{ needs.verify-candidate.outputs.target_sha }}
+      ALLOW_HISTORICAL_ROLLBACK: ${{ needs.verify-candidate.outputs.allow_historical_rollback }}
+      CI_RUN_URL: ${{ needs.verify-candidate.outputs.ci_run_url }}
+      STAGING_RUN_URL: ${{ needs.verify-candidate.outputs.staging_run_url }}
+      PRODUCTION_DEPLOY_ENABLED: ${{ vars.PRODUCTION_DEPLOY_ENABLED }}
+      PRODUCTION_READINESS_APPROVED: ${{ vars.PRODUCTION_READINESS_APPROVED }}
+      PRODUCTION_PROJECT_ID: ${{ vars.PRODUCTION_PROJECT_ID }}
+      PRODUCTION_APPHOSTING_BACKEND: ${{ vars.PRODUCTION_APPHOSTING_BACKEND }}
+      PRODUCTION_APPHOSTING_LOCATION: ${{ vars.PRODUCTION_APPHOSTING_LOCATION }}
+      GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      GCP_DEPLOYER_SA: ${{ vars.GCP_DEPLOYER_SA }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: master
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Enforce Production release gate, runtime compatibility and isolation checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$TARGET_SHA" origin/master
+          LATEST_MASTER="$(git rev-parse origin/master)"
+          if [ "$ALLOW_HISTORICAL_ROLLBACK" != "true" ] && [ "$TARGET_SHA" != "$LATEST_MASTER" ]; then
+            echo "::error::Candidate $TARGET_SHA became stale before Production promotion (origin/master is now $LATEST_MASTER)."
+            exit 1
+          fi
+          git checkout --detach "$TARGET_SHA"
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+
+          if [ "$PRODUCTION_DEPLOY_ENABLED" != "true" ] || [ "$PRODUCTION_READINESS_APPROVED" != "true" ]; then
+            echo "::error::Production promotion is disabled. Complete the Production readiness, backup, rollback and compatibility checklist in docs/cicd.md and set both PRODUCTION_DEPLOY_ENABLED=true and PRODUCTION_READINESS_APPROVED=true."
+            exit 1
+          fi
+
+          if [ ! -f apphosting.production.yaml ]; then
+            echo "::error::Production promotion is blocked: apphosting.production.yaml is missing."
+            exit 1
+          fi
+
+          if ! grep -Eq "mode:\s*'production'" src/lib/firebase/target.ts; then
+            echo "::error::Production promotion is blocked: src/lib/firebase/target.ts does not implement keyless Production runtime mode yet."
+            exit 1
+          fi
+
+          for var_name in PRODUCTION_PROJECT_ID PRODUCTION_APPHOSTING_BACKEND PRODUCTION_APPHOSTING_LOCATION GCP_WIF_PROVIDER GCP_DEPLOYER_SA; do
+            if [ -z "${!var_name:-}" ]; then
+              echo "::error::Missing required production environment variable: $var_name"
+              exit 1
+            fi
+          done
+
+          if [ "$PRODUCTION_PROJECT_ID" = "hea-dogs-hotel-staging" ] || [ "$PRODUCTION_PROJECT_ID" = "demo-hea-boarding" ]; then
+            echo "::error::PRODUCTION_PROJECT_ID must not target Staging or demo."
+            exit 1
+          fi
+
+          if ! grep -Fq "$PRODUCTION_PROJECT_ID" apphosting.production.yaml; then
+            echo "::error::apphosting.production.yaml must explicitly pin PRODUCTION_PROJECT_ID."
+            exit 1
+          fi
+
+          if [ "$PRODUCTION_APPHOSTING_BACKEND" = "hea-staging" ]; then
+            echo "::error::PRODUCTION_APPHOSTING_BACKEND must not target the Staging backend."
+            exit 1
+          fi
+
+          EXPECTED_SA="hea-production-deployer@${PRODUCTION_PROJECT_ID}.iam.gserviceaccount.com"
+          if [ "$GCP_DEPLOYER_SA" != "$EXPECTED_SA" ]; then
+            echo "::error::GCP_DEPLOYER_SA must be $EXPECTED_SA (isolated from Staging)."
+            exit 1
+          fi
+
+          if ! printf '%s' "$GCP_WIF_PROVIDER" | grep -Eq '^projects/[0-9]+/locations/global/workloadIdentityPools/[a-z0-9-]+/providers/[a-z0-9-]+$'; then
+            echo "::error::GCP_WIF_PROVIDER format is invalid."
+            exit 1
+          fi
+
+          if ! printf '%s' "$PRODUCTION_APPHOSTING_LOCATION" | grep -Eq '^[a-z]+-[a-z]+[0-9]+$'; then
+            echo "::error::PRODUCTION_APPHOSTING_LOCATION must be a valid Google Cloud region."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install pinned dependencies before cloud authentication
+        run: corepack yarn@1.22.22 install --frozen-lockfile --non-interactive --ignore-scripts
+
+      - name: Authenticate to Production via isolated Workload Identity Federation
+        uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SA }}
+          create_credentials_file: true
+          cleanup_credentials: true
+          token_format: access_token
+
+      - name: Relocate temporary WIF credentials outside workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${GOOGLE_APPLICATION_CREDENTIALS:-}" ] || [ ! -f "$GOOGLE_APPLICATION_CREDENTIALS" ]; then
+            echo "::error::Expected temporary WIF credentials file from google-github-actions/auth."
+            exit 1
+          fi
+          CRED_DIR="$RUNNER_TEMP/hea-gcp-auth"
+          CRED_FILE="$CRED_DIR/wif-creds.json"
+          mkdir -p "$CRED_DIR"
+          chmod 700 "$CRED_DIR"
+          mv "$GOOGLE_APPLICATION_CREDENTIALS" "$CRED_FILE"
+          chmod 600 "$CRED_FILE"
+          {
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$CRED_FILE"
+            echo "CLOUDSDK_AUTH_CREDENTIAL_FILE_OVERRIDE=$CRED_FILE"
+            echo "GOOGLE_GHA_CREDS_PATH=$CRED_FILE"
+          } >> "$GITHUB_ENV"
+
+      - name: Preflight Production metadata check (auto-rollout disabled) and rollback snapshot
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx tsx scripts/cicd/verify-deploy.ts preflight \
+            --env production \
+            --project "$PRODUCTION_PROJECT_ID" \
+            --backend "$PRODUCTION_APPHOSTING_BACKEND" \
+            --location "$PRODUCTION_APPHOSTING_LOCATION" \
+            --out .local/production-pre-deploy.json
+
+      - name: Deploy Firestore security rules to Production
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_modules/.bin/firebase deploy \
+            --only firestore:rules \
+            --project "$PRODUCTION_PROJECT_ID" \
+            --non-interactive
+
+      - name: Deploy Firestore indexes to Production (non-destructive)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_modules/.bin/firebase deploy \
+            --only firestore:indexes \
+            --project "$PRODUCTION_PROJECT_ID" \
+            --non-interactive
+
+      - name: Verify Production rules and index readiness before App Hosting rollout
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx tsx scripts/cicd/verify-deploy.ts verify \
+            --env production \
+            --project "$PRODUCTION_PROJECT_ID" \
+            --sha "$TARGET_SHA" \
+            --skip-apphosting \
+            --poll-timeout-ms 300000
+
+      - name: Roll out exact approved commit on Production App Hosting backend
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_modules/.bin/firebase apphosting:rollouts:create "$PRODUCTION_APPHOSTING_BACKEND" \
+            --project "$PRODUCTION_PROJECT_ID" \
+            --git-commit "$TARGET_SHA" \
+            --force \
+            --non-interactive
+
+      - name: Verify Production deployment metadata and rollout
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx tsx scripts/cicd/verify-deploy.ts verify \
+            --env production \
+            --project "$PRODUCTION_PROJECT_ID" \
+            --sha "$TARGET_SHA" \
+            --backend "$PRODUCTION_APPHOSTING_BACKEND" \
+            --location "$PRODUCTION_APPHOSTING_LOCATION" \
+            --poll-timeout-ms 180000 \
+            --out .local/production-release-evidence.json
+
+          {
+            echo "### Production promotion verified"
+            echo "- Project: \`$PRODUCTION_PROJECT_ID\`"
+            echo "- Backend: \`$PRODUCTION_APPHOSTING_BACKEND\` (\`$PRODUCTION_APPHOSTING_LOCATION\`)"
+            echo "- Commit: \`$TARGET_SHA\`"
+            echo "- Passing CI: $CI_RUN_URL"
+            echo "- Staging evidence: $STAGING_RUN_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Verify artifacts contain no credentials before upload
+        id: scan-artifacts
+        if: always() && steps.preflight.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILES=()
+          for f in .local/production-pre-deploy.json .local/production-release-evidence.json; do
+            if [ -f "$f" ]; then
+              FILES+=("$f")
+            fi
+          done
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "::error::No expected artifact files found to scan."
+            exit 1
+          fi
+          node scripts/cicd/evidence.mjs scan-artifacts "${FILES[@]}"
+
+      - name: Preserve Production pre-deployment rollback snapshot (even on later failure)
+        if: always() && steps.preflight.outcome == 'success' && steps.scan-artifacts.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-pre-deploy-${{ needs.verify-candidate.outputs.target_sha }}-${{ github.run_id }}
+          path: .local/production-pre-deploy.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Upload verified Production release evidence (success only)
+        if: success() && steps.scan-artifacts.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-release-evidence-${{ needs.verify-candidate.outputs.target_sha }}
+          path: |
+            .local/production-pre-deploy.json
+            .local/production-release-evidence.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Clean up temporary WIF credentials
+        if: always()
+        shell: bash
+        run: |
+          rm -rf "${RUNNER_TEMP:-/tmp}/hea-gcp-auth" "${GITHUB_WORKSPACE:-.}"/gha-creds-*.json

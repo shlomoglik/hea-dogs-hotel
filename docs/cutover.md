@@ -1,6 +1,6 @@
 # Staging, backup, cutover and rollback
 
-**Current decision** · The owner's existing booking system remains authoritative. Only disposable local emulators have been exercised. There is no approval for a live or staging deployment, production login, real export, import, publication, permission change, outbound message, cutover or merge. The following release procedure describes the gates for a separately authorized operator.
+**Current decision** · The owner's existing booking system remains authoritative. Only disposable local emulators have been exercised. The owner has approved the target CI/CD policy documented in [docs/cicd.md](cicd.md) (automatic Staging after CI on `master`, owner-approved Production promotion, keyless WIF), but all cloud deployment workflows remain disabled until owner bootstrap and Production readiness gates are completed. There is no approval for a live or staging deployment, production login, real export, import, publication, permission change, outbound message, cutover or merge. The following release procedure describes the gates for a separately authorized operator.
 
 ## Rehearse locally now
 
