@@ -362,11 +362,9 @@ async function listAllPaginated<T>(
         label + ' exceeded maximum pagination limit (' + MAX_PAGES + ').',
       );
     const sep = baseUrl.includes('?') ? '&' : '?';
-    const url =
-      baseUrl +
-      sep +
-      'pageSize=200' +
-      (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : '');
+    const url = pageToken
+      ? baseUrl + sep + 'pageToken=' + encodeURIComponent(pageToken)
+      : baseUrl;
     const raw = await read(url, label);
     const page = z
       .object({
