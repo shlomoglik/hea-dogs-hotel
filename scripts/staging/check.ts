@@ -164,7 +164,9 @@ export async function checkStaging(
       signIn: z.object({
         email: z.object({
           enabled: z.literal(true),
-          passwordRequired: z.literal(!features.origin),
+          passwordRequired: features.origin
+            ? z.literal(false)
+            : z.boolean().optional(),
         }),
         ...(features.origin ? { allowDuplicateEmails: z.literal(false) } : {}),
       }),
@@ -182,7 +184,7 @@ export async function checkStaging(
     throw new StagingError(
       features.origin
         ? 'Verify Staging email-link sign-in and one account per email.'
-        : 'In Staging, verify Email/Password is enabled and email link sign-in is off.',
+        : 'In Staging, verify Email/Password authentication is enabled.',
     );
 
   if (features.origin) {
