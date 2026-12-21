@@ -26,13 +26,14 @@ test('only committed submissions reach the opted-in manager fake inbox', async (
   const oldPrefs = db.collection('managerNotificationPreferences');
   const fixtures = [uid, managerId, staffId].map((uid) => oldPrefs.doc(uid));
   const before = await db.getAll(...fixtures);
+  const jobIds = new Set<string>();
   const jobFor = (id: string) => {
     const path = 'workspace/' + uid + '/invitations/' + id;
+    const idForJob = createHash('sha256').update(path).digest('hex');
+    jobIds.add(idForJob);
     return {
       booking: db.doc(path),
-      job: db
-        .collection('managerNotificationJobs')
-        .doc(createHash('sha256').update(path).digest('hex')),
+      job: db.collection('managerNotificationJobs').doc(idForJob),
     };
   };
 
@@ -191,6 +192,12 @@ test('only committed submissions reach the opted-in manager fake inbox', async (
       true,
     );
   } finally {
+    await Promise.all([
+      db.recursiveDelete(db.collection('workspace').doc(uid)),
+      ...[...jobIds].map((id) =>
+        db.recursiveDelete(db.collection('managerNotificationJobs').doc(id)),
+      ),
+    ]);
     for (const prior of before) {
       if (prior.exists) await prior.ref.set(prior.data()!);
       else await prior.ref.delete();

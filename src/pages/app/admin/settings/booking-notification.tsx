@@ -17,7 +17,7 @@ export default function BookingNotification() {
   return (
     <div className='narrow'>
       <Link href='/app/admin/invitations'>{t('requests')}</Link>
-      <Heading title='snapshot' />
+      <Heading title='details' />
       <Loaded resource={resource}>
         {(booking) => (
           <article className='panel stack'>
