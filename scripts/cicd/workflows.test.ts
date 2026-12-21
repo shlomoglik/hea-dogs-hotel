@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { parse } from 'yaml';
 
 interface WorkflowStep {
@@ -129,7 +132,7 @@ test('deploy-staging.yml enforces actions:read isolation, stale/rollback guards,
   );
   expect(preDeployUpload?.if).toContain('always()');
   expect(evidenceUpload?.if).toContain('success()');
-  expect(raw).toContain('Refusing to upload artifact containing credential material');
+  expect(raw).toContain('node scripts/cicd/evidence.mjs scan-artifacts');
 });
 
 test('deploy-production.yml enforces actions:read isolation, reviewer gate, readiness checks and separate Production identity', () => {
@@ -152,6 +155,11 @@ test('deploy-production.yml enforces actions:read isolation, reviewer gate, read
   });
 
   expect(raw).toContain('staging-release-evidence-');
+  expect(raw).toContain('repository.id == 888471015');
+  expect(raw).toContain('head_repository.id == 888471015');
+  expect(raw).toContain('head_branch == "master"');
+  expect(raw).toContain('gh run download');
+  expect(raw).toContain('node scripts/cicd/evidence.mjs validate-staging');
   expect(raw).toContain('PRODUCTION_DEPLOY_ENABLED');
   expect(raw).toContain('PRODUCTION_READINESS_APPROVED');
   expect(raw).toContain('apphosting.production.yaml');
@@ -160,6 +168,32 @@ test('deploy-production.yml enforces actions:read isolation, reviewer gate, read
   expect(raw).toContain('hea-production-deployer@');
   expect(raw).not.toContain('hea-staging-deployer');
   expect(raw).not.toContain('--git-branch');
+
+  const scanStep = (promote.steps ?? []).find(
+    (s) => (s as { id?: string }).id === 'scan-artifacts',
+  );
+  expect(scanStep).toBeDefined();
+  for (const upload of (promote.steps ?? []).filter((s) =>
+    s.uses?.startsWith('actions/upload-artifact@'),
+  )) {
+    expect(upload.if).toContain("steps.scan-artifacts.outcome == 'success'");
+  }
+});
+
+test('deploy-staging.yml gates every artifact upload (including always rollback snapshot) on scan-artifacts success', () => {
+  const { doc } = loadWorkflow('deploy-staging.yml');
+  const deploy = doc.jobs['deploy-staging'];
+  const scanStep = (deploy.steps ?? []).find(
+    (s) => (s as { id?: string }).id === 'scan-artifacts',
+  );
+  expect(scanStep).toBeDefined();
+  const uploads = (deploy.steps ?? []).filter((s) =>
+    s.uses?.startsWith('actions/upload-artifact@'),
+  );
+  expect(uploads.length).toBe(2);
+  for (const upload of uploads) {
+    expect(upload.if).toContain("steps.scan-artifacts.outcome == 'success'");
+  }
 });
 
 test('docs/cicd.md WIF bootstrap uses workflow_ref, event_name, immutable IDs and least-privilege scoped IAM', () => {
@@ -186,11 +220,139 @@ test('docs/cicd.md WIF bootstrap uses workflow_ref, event_name, immutable IDs an
   expect(permissionBlocks.length).toBeGreaterThanOrEqual(4);
   for (const block of permissionBlocks) {
     expect(block).not.toContain('datastore.indexes.delete');
+    expect(block).not.toContain('firebaserules.rulesets.delete');
     expect(block).not.toContain('datastore.entities.');
     expect(block).not.toContain('firebaseauth.');
     expect(block).not.toContain('storage.objects.');
   }
+  expect(doc).toContain('resourcemanager.projects.get');
+  expect(doc).toContain('firebaserules.rulesets.test');
+  expect(doc).toContain('firebaserules.releases.list');
   expect(doc).toContain('datastore.fields.list');
   expect(doc).toContain("expression=resource.name == '${STAGING_REPO_LINK}'");
   expect(doc).toContain("expression=resource.name == '${PROD_REPO_LINK}'");
+});
+
+test('scripts/cicd/evidence.mjs validates Staging release evidence contents and rejects tampered payloads', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hea-evidence-'));
+  const sha = 'a'.repeat(40);
+  const valid = {
+    environment: 'staging',
+    projectId: 'hea-dogs-hotel-staging',
+    projectNumber: '123456789012',
+    commitSha: sha,
+    verifiedAt: '2026-12-21T19:00:00.000Z',
+    firestoreRuleset: 'projects/hea-dogs-hotel-staging/rulesets/rs-1',
+    indexSummary: {
+      declaredCount: 0,
+      remoteCount: 0,
+      readyCount: 0,
+      nonReadyCount: 0,
+    },
+    appHosting: {
+      backendId: 'hea-staging',
+      location: 'us-central1',
+      environment: 'staging',
+      repositoryUri: 'https://github.com/shlomoglik/hea-dogs-hotel.git',
+      activeBuild:
+        'projects/hea-dogs-hotel-staging/locations/us-central1/backends/hea-staging/builds/b1',
+      rolloutName:
+        'projects/hea-dogs-hotel-staging/locations/us-central1/backends/hea-staging/rollouts/b1',
+      rolloutState: 'SUCCEEDED',
+      commitHash: sha,
+      trafficPercent: 100,
+      autoRolloutDisabled: true,
+    },
+  };
+
+  try {
+    const file = join(dir, 'evidence.json');
+    writeFileSync(file, JSON.stringify(valid), 'utf8');
+    const ok = spawnSync(
+      process.execPath,
+      ['scripts/cicd/evidence.mjs', 'validate-staging', '--sha', sha, '--file', file],
+      { encoding: 'utf8' },
+    );
+    expect(ok.status).toBe(0);
+
+    const badPayloads = [
+      { ...valid, environment: 'production' },
+      { ...valid, projectId: 'other-project' },
+      { ...valid, commitSha: 'b'.repeat(40) },
+      { ...valid, indexSummary: { ...valid.indexSummary, nonReadyCount: 1 } },
+      { ...valid, appHosting: { ...valid.appHosting, rolloutState: 'FAILED' } },
+      { ...valid, appHosting: { ...valid.appHosting, trafficPercent: 50 } },
+      { ...valid, appHosting: { ...valid.appHosting, commitHash: 'b'.repeat(40) } },
+      { ...valid, appHosting: { ...valid.appHosting, autoRolloutDisabled: false } },
+    ];
+    for (const payload of badPayloads) {
+      writeFileSync(file, JSON.stringify(payload), 'utf8');
+      const res = spawnSync(
+        process.execPath,
+        ['scripts/cicd/evidence.mjs', 'validate-staging', '--sha', sha, '--file', file],
+        { encoding: 'utf8' },
+      );
+      expect(res.status).not.toBe(0);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('scripts/cicd/evidence.mjs scan-artifacts fails on credential leaks or workspace-resident credentials', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hea-scan-'));
+  try {
+    const clean = join(dir, 'clean.json');
+    writeFileSync(clean, JSON.stringify({ projectId: 'hea-dogs-hotel-staging' }), 'utf8');
+    expect(
+      spawnSync(
+        process.execPath,
+        ['scripts/cicd/evidence.mjs', 'scan-artifacts', clean],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GITHUB_WORKSPACE: '/work/repo',
+            GOOGLE_APPLICATION_CREDENTIALS: '/tmp/runner/wif.json',
+          },
+        },
+      ).status,
+    ).toBe(0);
+
+    // Credential file inside GITHUB_WORKSPACE must fail scan
+    expect(
+      spawnSync(
+        process.execPath,
+        ['scripts/cicd/evidence.mjs', 'scan-artifacts', clean],
+        {
+          encoding: 'utf8',
+          env: {
+            ...process.env,
+            GITHUB_WORKSPACE: '/work/repo',
+            GOOGLE_APPLICATION_CREDENTIALS: '/work/repo/.local/wif.json',
+          },
+        },
+      ).status,
+    ).not.toBe(0);
+
+    // Credential material in artifact must fail scan
+    for (const leak of [
+      '{"type":"external_account"}',
+      '{"private_key":"synthetic"}',
+      '{"access_token":"synthetic"}',
+      '{"header":"Bearer ya29.synthetic"}',
+    ]) {
+      const dirty = join(dir, 'dirty.json');
+      writeFileSync(dirty, leak, 'utf8');
+      expect(
+        spawnSync(
+          process.execPath,
+          ['scripts/cicd/evidence.mjs', 'scan-artifacts', dirty],
+          { encoding: 'utf8' },
+        ).status,
+      ).not.toBe(0);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -59,12 +59,12 @@ Scope all bindings strictly to project `hea-dogs-hotel-staging` (no `roles/owner
 | Purpose | Verified Permissions (checked against `firebase-tools@15.40.0` and Google Cloud IAM) |
 | --- | --- |
 | WIF impersonation (on the SA only) | `roles/iam.workloadIdentityUser` bound only to the Staging WIF federated principal |
-| Project & API usage verification | `firebase.projects.get`, `serviceusage.services.get`, `serviceusage.services.use` |
-| Firestore rules publication & verification | `firebaserules.rulesets.create`, `firebaserules.rulesets.get`, `firebaserules.releases.get`, `firebaserules.releases.create`, `firebaserules.releases.update` |
+| Project & API usage verification | `firebase.projects.get`, `resourcemanager.projects.get`, `serviceusage.services.get`, `serviceusage.services.use` |
+| Firestore rules compilation, publication & verification | `firebaserules.rulesets.test`, `firebaserules.rulesets.create`, `firebaserules.rulesets.get`, `firebaserules.releases.list`, `firebaserules.releases.get`, `firebaserules.releases.create`, `firebaserules.releases.update` |
 | Non-destructive Firestore indexes & field overrides | `datastore.databases.get`, `datastore.databases.getMetadata`, `datastore.indexes.list`, `datastore.indexes.get`, `datastore.indexes.create`, `datastore.indexes.update`, `datastore.fields.list`, `datastore.fields.get`, `datastore.fields.update` |
 | App Hosting rollout & verification | `firebaseapphosting.backends.get`, `firebaseapphosting.backends.list`, `firebaseapphosting.builds.create`, `firebaseapphosting.builds.get`, `firebaseapphosting.builds.list`, `firebaseapphosting.rollouts.create`, `firebaseapphosting.rollouts.get`, `firebaseapphosting.rollouts.list`, `firebaseapphosting.traffic.get`, `firebaseapphosting.operations.get` |
 | Developer Connect repo verification & commit lookup (scoped via IAM condition to exact `gitRepositoryLink`) | `developerconnect.gitRepositoryLinks.get`, `developerconnect.gitRepositoryLinks.fetchReadToken` |
-| Optional Storage rules (only if bucket approved; scoped to bucket only) | `storage.buckets.get` (via `roles/storage.bucketViewer` on `gs://hea-dogs-hotel-staging.firebasestorage.app`) |
+| Optional Storage rules (only if bucket approved; scoped to bucket only) | `storage.buckets.get` (via `roles/storage.bucketViewer` on `gs://hea-dogs-hotel-staging.firebasestorage.app`) + `firebasestorage.defaultBucket.get` for CLI default bucket lookup |
 
 ### Production Deployer (`hea-production-deployer@<PRODUCTION_PROJECT_ID>.iam.gserviceaccount.com`)
 
@@ -135,10 +135,13 @@ gcloud iam roles create heaStagingDeployer \
   --description="Least-privilege rules, non-destructive indexes, App Hosting rollout and metadata verification" \
   --permissions="\
 firebase.projects.get,\
+resourcemanager.projects.get,\
 serviceusage.services.use,\
 serviceusage.services.get,\
+firebaserules.rulesets.test,\
 firebaserules.rulesets.create,\
 firebaserules.rulesets.get,\
+firebaserules.releases.list,\
 firebaserules.releases.get,\
 firebaserules.releases.create,\
 firebaserules.releases.update,\
@@ -242,10 +245,13 @@ gcloud iam roles create heaProductionDeployer \
   --description="Least-privilege rules, non-destructive indexes, App Hosting rollout and metadata verification" \
   --permissions="\
 firebase.projects.get,\
+resourcemanager.projects.get,\
 serviceusage.services.use,\
 serviceusage.services.get,\
+firebaserules.rulesets.test,\
 firebaserules.rulesets.create,\
 firebaserules.rulesets.get,\
+firebaserules.releases.list,\
 firebaserules.releases.get,\
 firebaserules.releases.create,\
 firebaserules.releases.update,\

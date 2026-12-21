@@ -338,19 +338,25 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify artifacts contain no credentials before upload
+        id: scan-artifacts
         if: always() && steps.gate.outputs.proceed == 'true' && steps.preflight.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
+          FILES=()
           for f in .local/staging-pre-deploy.json .local/staging-release-evidence.json; do
-            if [ -f "$f" ] && grep -Eq 'private_key|external_account|access_token|credential_source|Bearer ' "$f"; then
-              echo "::error::Refusing to upload artifact containing credential material: $f"
-              exit 1
+            if [ -f "$f" ]; then
+              FILES+=("$f")
             fi
           done
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "::error::No expected artifact files found to scan."
+            exit 1
+          fi
+          node scripts/cicd/evidence.mjs scan-artifacts "${FILES[@]}"
 
       - name: Preserve pre-deployment rollback snapshot (even on later failure)
-        if: always() && steps.gate.outputs.proceed == 'true' && steps.preflight.outcome == 'success'
+        if: always() && steps.gate.outputs.proceed == 'true' && steps.preflight.outcome == 'success' && steps.scan-artifacts.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: staging-pre-deploy-${{ needs.validate.outputs.target_sha }}-${{ github.run_id }}
@@ -360,7 +366,7 @@ jobs:
           retention-days: 90
 
       - name: Upload verified Staging release evidence (success only)
-        if: steps.gate.outputs.proceed == 'true' && success()
+        if: steps.gate.outputs.proceed == 'true' && success() && steps.scan-artifacts.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: staging-release-evidence-${{ needs.validate.outputs.target_sha }}

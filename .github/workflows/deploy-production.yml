@@ -43,7 +43,10 @@ jobs:
           ref: master
           fetch-depth: 0
           persist-credentials: false
-      - name: Validate master commit, stale protection, CI pass and Staging evidence
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+      - name: Validate master commit, stale protection, CI pass and Staging evidence contents
         id: check
         shell: bash
         env:
@@ -79,14 +82,14 @@ jobs:
           fi
 
           CI_RUN_URL="$(gh api "repos/$REPO/actions/workflows/boarding.yml/runs?branch=master&head_sha=$TARGET_SHA&status=completed&per_page=20" \
-            --jq '[.workflow_runs[] | select(.conclusion == "success" and .event == "push")] | first | .html_url // ""')"
+            --jq '[.workflow_runs[] | select(.conclusion == "success" and .event == "push" and .repository.id == 888471015 and .head_repository.id == 888471015)] | first | .html_url // ""')"
           if [ -z "$CI_RUN_URL" ]; then
             echo "::error::No passing push Boarding checks run found on master for $TARGET_SHA."
             exit 1
           fi
 
-          STAGING_RUN_ID="$(gh api "repos/$REPO/actions/workflows/deploy-staging.yml/runs?status=completed&per_page=50" \
-            --jq "[.workflow_runs[] | select(.conclusion == \"success\")] | map(.id) | .[]" | while read -r run_id; do
+          STAGING_RUN_ID="$(gh api "repos/$REPO/actions/workflows/deploy-staging.yml/runs?branch=master&status=completed&per_page=50" \
+            --jq '[.workflow_runs[] | select(.conclusion == "success" and .head_branch == "master" and .repository.id == 888471015 and .head_repository.id == 888471015 and (.event == "workflow_run" or .event == "workflow_dispatch"))] | map(.id) | .[]' | while read -r run_id; do
               has_artifact="$(gh api "repos/$REPO/actions/runs/$run_id/artifacts" \
                 --jq "[.artifacts[] | select(.name == \"staging-release-evidence-$TARGET_SHA\" and .expired == false)] | length")"
               if [ "${has_artifact:-0}" -gt 0 ]; then
@@ -96,9 +99,20 @@ jobs:
             done)"
 
           if [ -z "$STAGING_RUN_ID" ]; then
-            echo "::error::No verified Staging release evidence artifact (staging-release-evidence-$TARGET_SHA) found for $TARGET_SHA."
+            echo "::error::No verified Staging release evidence artifact (staging-release-evidence-$TARGET_SHA) from an authorized master run found for $TARGET_SHA."
             exit 1
           fi
+
+          rm -rf .local/staging-evidence
+          mkdir -p .local/staging-evidence
+          gh run download "$STAGING_RUN_ID" \
+            --repo "$REPO" \
+            --name "staging-release-evidence-$TARGET_SHA" \
+            --dir .local/staging-evidence
+
+          node scripts/cicd/evidence.mjs validate-staging \
+            --sha "$TARGET_SHA" \
+            --file .local/staging-evidence/staging-release-evidence.json
 
           STAGING_RUN_URL="https://github.com/$REPO/actions/runs/$STAGING_RUN_ID"
           COMMIT_SUBJECT="$(git show -s --format='%s' "$TARGET_SHA")"
@@ -305,19 +319,25 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify artifacts contain no credentials before upload
+        id: scan-artifacts
         if: always() && steps.preflight.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
+          FILES=()
           for f in .local/production-pre-deploy.json .local/production-release-evidence.json; do
-            if [ -f "$f" ] && grep -Eq 'private_key|external_account|access_token|credential_source|Bearer ' "$f"; then
-              echo "::error::Refusing to upload artifact containing credential material: $f"
-              exit 1
+            if [ -f "$f" ]; then
+              FILES+=("$f")
             fi
           done
+          if [ "${#FILES[@]}" -eq 0 ]; then
+            echo "::error::No expected artifact files found to scan."
+            exit 1
+          fi
+          node scripts/cicd/evidence.mjs scan-artifacts "${FILES[@]}"
 
       - name: Preserve Production pre-deployment rollback snapshot (even on later failure)
-        if: always() && steps.preflight.outcome == 'success'
+        if: always() && steps.preflight.outcome == 'success' && steps.scan-artifacts.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: production-pre-deploy-${{ needs.verify-candidate.outputs.target_sha }}-${{ github.run_id }}
@@ -327,7 +347,7 @@ jobs:
           retention-days: 90
 
       - name: Upload verified Production release evidence (success only)
-        if: success()
+        if: success() && steps.scan-artifacts.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: production-release-evidence-${{ needs.verify-candidate.outputs.target_sha }}
