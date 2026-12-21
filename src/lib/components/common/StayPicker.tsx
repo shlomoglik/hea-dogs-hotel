@@ -145,6 +145,8 @@ export default function StayPicker({
   value,
   reference,
   allowPast = false,
+  monthOnly = false,
+  maxDate = '9999-12-31',
   availability,
   chooseDateFirst,
   suggestion,
@@ -156,6 +158,8 @@ export default function StayPicker({
   value: string | null;
   reference?: string;
   allowPast?: boolean;
+  monthOnly?: boolean;
+  maxDate?: string;
   availability?: Availability;
   chooseDateFirst?: boolean;
   suggestion?: (selected: string | null) => ReactNode;
@@ -170,6 +174,7 @@ export default function StayPicker({
   const language = (he ? heIL : enUS).components.MuiLocalizationProvider
     .defaultProps.localeText;
   const minDay = allowPast ? '0001-01-01' : today;
+  const selectedDay = monthOnly && selected ? selected + '-01' : selected;
   const activeDate = day ? selected : availability?.forDate;
   const schedule = activeDate ? availability?.dates?.[activeDate] : undefined;
   const classification =
@@ -177,7 +182,8 @@ export default function StayPicker({
   const invalidClock = invalidLocalClock(availability?.forDate, selected);
   const valid =
     selected &&
-    (!day || selected >= minDay) &&
+    (!day ||
+      (!!selectedDay && selectedDay >= minDay && selectedDay <= maxDate)) &&
     !unavailable(classification) &&
     !invalidClock;
   return (
@@ -194,7 +200,11 @@ export default function StayPicker({
       <DialogContent>
         <div className='pickerSelection' aria-live='polite'>
           {selected ? (
-            <bdi>{day ? displayDay(selected, lang, true) : selected}</bdi>
+            <bdi>
+              {day && !monthOnly
+                ? displayDay(selected, lang, true)
+                : selected}
+            </bdi>
           ) : (
             t('select')
           )}
@@ -212,12 +222,18 @@ export default function StayPicker({
                 fixedWeekNumber={6}
                 timezone={hotelZone}
                 minDate={localDay(minDay)}
-                maxDate={localDay('9999-12-31')}
+                maxDate={localDay(maxDate)}
                 referenceDate={localDay(
                   reference && reference >= minDay ? reference : today,
                 )}
-                views={allowPast ? ['year', 'month', 'day'] : ['day']}
-                openTo='day'
+                views={
+                  monthOnly
+                    ? ['year', 'month']
+                    : allowPast
+                      ? ['year', 'month', 'day']
+                      : ['day']
+                }
+                openTo={monthOnly ? 'month' : 'day'}
                 slots={availability ? { day: HandoffCalendarDay } : undefined}
                 shouldDisableDate={
                   availability?.dates
@@ -234,10 +250,14 @@ export default function StayPicker({
                     : undefined
                 }
                 value={
-                  selected && selected >= minDay ? localDay(selected) : null
+                  selectedDay && selectedDay >= minDay && selectedDay <= maxDate
+                    ? localDay(selectedDay)
+                    : null
                 }
                 onChange={(next) =>
-                  setSelected(next?.format('YYYY-MM-DD') ?? null)
+                  setSelected(
+                    next?.format(monthOnly ? 'YYYY-MM' : 'YYYY-MM-DD') ?? null,
+                  )
                 }
               />
             </CalendarAvailability.Provider>

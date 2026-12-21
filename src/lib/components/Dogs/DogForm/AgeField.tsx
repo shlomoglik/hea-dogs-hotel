@@ -16,6 +16,8 @@ import { hotelDay } from '@/lib/boarding/dates';
 import type { IDog } from '@/lib/boarding/model';
 import { useLanguage } from '@/lib/context/userContext';
 import { ChoiceField } from '../../common/ChoiceField';
+import { DateTimeField } from '../../common/StayField';
+import { calendarDate } from '@/lib/boarding/formDates';
 import { Field } from '../../common/Boarding';
 import styles from './BreedField.module.css';
 
@@ -48,7 +50,7 @@ export default function AgeField({
   const initialSource = dogAgeSource(current, lang);
   const draft =
     mode === 'ageBirthDate'
-      ? { kind: 'birth-date', date }
+      ? { kind: 'birth-date', date: calendarDate(date) ?? date }
       : mode === 'ageBirthMonth'
         ? { kind: 'birth-month', month }
         : {
@@ -116,23 +118,25 @@ export default function AgeField({
             onChange={(value) => setMode(value as Mode)}
           />
           {mode === 'ageBirthDate' && (
-            <Field
+            <DateTimeField
               label='ageBirthDate'
-              type='date'
+              kind='date'
+              allowPast
               autoFocus
-              max={today}
+              maxDate={today}
               value={date}
-              onChange={(event) => setDate(event.target.value)}
+              onChange={setDate}
             />
           )}
           {mode === 'ageBirthMonth' && (
-            <Field
+            <DateTimeField
               label='ageBirthMonth'
-              type='month'
+              kind='month'
+              allowPast
               autoFocus
-              max={today.slice(0, 7)}
+              maxDate={today}
               value={month}
-              onChange={(event) => setMonth(event.target.value)}
+              onChange={setMonth}
             />
           )}
           {mode === 'ageEstimate' && (
