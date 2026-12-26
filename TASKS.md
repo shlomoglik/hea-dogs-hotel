@@ -1,3 +1,7 @@
+# Manager notification preference · 2026-12-26 UTC
+
+[#17](https://github.com/shlomoglik/hea-dogs-hotel/issues/17) · `feature-manager-notification-preference` on master `d93f90e`. The local demo exposes the existing synthetic preference under Operations → Settings. See [the simulation guide](docs/manager-notifications.md) and [browser verification](tests/e2e/manager-notification-preference.e2e.ts). GitHub Actions minutes are unavailable until January 1, 2027. Opening even a draft would enqueue CI, so preserve the feature branch for review after reset. Real push delivery and policy remain separate.
+
 # Secure Staging and Production CI/CD · 2026-12-21 UTC
 
 Branch `feature-secure-cicd` from master `2330962`. Implements the owner-approved target CI/CD policy with all cloud deployments disabled by default until owner bootstrap:
