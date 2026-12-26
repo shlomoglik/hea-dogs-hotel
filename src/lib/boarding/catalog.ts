@@ -337,10 +337,7 @@ export const catalog = {
   cancel: words('Cancel', 'ביטול'),
   signin: words('Sign in', 'כניסה'),
   continueGoogle: words('Continue with Google', 'המשך עם Google'),
-  useEmailLink: words(
-    'Sign in with an email link',
-    'כניסה באמצעות קישור במייל',
-  ),
+  useEmailLink: words('Sign in with an email link', 'כניסה באמצעות קישור במייל'),
   usePassword: words('Use a password', 'כניסה באמצעות סיסמה'),
   sendEmailLink: words('Send sign-in link', 'שליחת קישור כניסה'),
   emailLinkSent: words(
@@ -356,10 +353,7 @@ export const catalog = {
     'פתחו את הקישור בדפדפן הזה כשאתם מחוברים לחשבון הזה.',
   ),
   finishEmailLink: words('Complete email sign-in', 'השלמת הכניסה במייל'),
-  confirmLinkEmail: words(
-    'Enter the address that received the link.',
-    'הזינו את הכתובת שאליה נשלח הקישור.',
-  ),
+  confirmLinkEmail: words('Enter the address that received the link.', 'הזינו את הכתובת שאליה נשלח הקישור.'),
   emailLinkInvalid: words(
     'This link could not be used. Check the address or request a fresh link.',
     'לא ניתן להשתמש בקישור. בדקו את הכתובת או בקשו קישור חדש.',
@@ -372,10 +366,7 @@ export const catalog = {
     'Allow the Google pop-up and try again, or sign in by email.',
     'אפשרו פתיחת חלון של Google ונסו שוב, או היכנסו באמצעות דוא״ל.',
   ),
-  googleClosed: words(
-    'Google sign-in was cancelled.',
-    'הכניסה עם Google בוטלה.',
-  ),
+  googleClosed: words('Google sign-in was cancelled.', 'הכניסה עם Google בוטלה.'),
   providerRecovery: words(
     'Google sign-in could not finish. Use your usual sign-in method, then review Sign-in methods in your profile. If you use an email link, open it in another tab and keep this tab open.',
     'לא ניתן היה להשלים את הכניסה עם Google. היכנסו בדרך הרגילה, ואז פתחו את דרכי הכניסה בפרופיל. אם אתם משתמשים בקישור במייל, פתחו אותו בכרטיסייה נוספת והשאירו את הכרטיסייה הזו פתוחה.',
@@ -383,22 +374,10 @@ export const catalog = {
   signInMethods: words('Sign-in methods', 'דרכי כניסה'),
   googleLinked: words('Google is connected', 'חשבון Google מחובר'),
   googleUnlinked: words('Google is not connected', 'חשבון Google אינו מחובר'),
-  emailCredentialLinked: words(
-    'Email credential connected',
-    'פרטי הזדהות במייל מחוברים',
-  ),
-  emailCredentialUnlinked: words(
-    'Email credential not connected',
-    'טרם חוברה דרך הזדהות במייל',
-  ),
-  linkAccountEmail: words(
-    'Set up email link for this account',
-    'הגדרת קישור במייל לחשבון זה',
-  ),
-  linkGoogle: words(
-    'Connect the verified Google account',
-    'חיבור חשבון Google המאומת',
-  ),
+  emailCredentialLinked: words('Email credential connected', 'פרטי הזדהות במייל מחוברים'),
+  emailCredentialUnlinked: words('Email credential not connected', 'טרם חוברה דרך הזדהות במייל'),
+  linkAccountEmail: words('Set up email link for this account', 'הגדרת קישור במייל לחשבון זה'),
+  linkGoogle: words('Connect the verified Google account', 'חיבור חשבון Google המאומת'),
   verifyAccountEmail: words(
     'Verify your email using an email sign-in link before connecting another method.',
     'אמתו את כתובת הדוא״ל באמצעות קישור כניסה לפני חיבור דרך נוספת.',
@@ -439,18 +418,9 @@ export const catalog = {
   avatarReplace: words('Replace profile photo', 'החלפת תמונת פרופיל'),
   avatarRemove: words('Remove profile photo', 'הסרת תמונת פרופיל'),
   avatarFile: words('Choose profile photo file', 'בחירת קובץ תמונת פרופיל'),
-  avatarConfirm: words(
-    'Remove your profile photo?',
-    'להסיר את תמונת הפרופיל שלך?',
-  ),
-  avatarLimits: words(
-    'JPEG, PNG or WebP, up to 512 KB.',
-    'JPEG, PNG או WebP, עד 512 ק״ב.',
-  ),
-  avatarInvalid: words(
-    'Choose a valid JPEG, PNG or WebP image up to 512 KB.',
-    'יש לבחור תמונת JPEG, PNG או WebP תקינה, עד 512 ק״ב.',
-  ),
+  avatarConfirm: words('Remove your profile photo?', 'להסיר את תמונת הפרופיל שלך?'),
+  avatarLimits: words('JPEG, PNG or WebP, up to 512 KB.', 'JPEG, PNG או WebP, עד 512 ק״ב.'),
+  avatarInvalid: words('Choose a valid JPEG, PNG or WebP image up to 512 KB.', 'יש לבחור תמונת JPEG, PNG או WebP תקינה, עד 512 ק״ב.'),
   ownerName: words('Full name', 'שם מלא'),
   identityNumber: words('Owner ID number', 'מספר זהות של הבעלים'),
   phone: words('Phone', 'טלפון'),
@@ -502,14 +472,8 @@ export const catalog = {
   ageEstimate: words('Reported estimate', 'גיל משוער'),
   ageYears: words('Years', 'שנים'),
   ageMonths: words('Months', 'חודשים'),
-  ageInvalid: words(
-    'Enter a valid past birth date or an age in years and months.',
-    'יש להזין תאריך לידה תקין שאינו בעתיד או גיל בשנים ובחודשים.',
-  ),
-  ageServerDate: words(
-    'The report date is set when you save.',
-    'תאריך הדיווח נקבע בעת השמירה.',
-  ),
+  ageInvalid: words('Enter a valid past birth date or an age in years and months.', 'יש להזין תאריך לידה תקין שאינו בעתיד או גיל בשנים ובחודשים.'),
+  ageServerDate: words('The report date is set when you save.', 'תאריך הדיווח נקבע בעת השמירה.'),
   dogPhotos: words('Dog gallery', 'גלריית הכלב'),
   dogPhotoEmpty: words('No dog photos yet', 'עדיין אין תמונות לכלב'),
   dogPhotoCover: words('Cover photo', 'תמונה ראשית'),
@@ -520,19 +484,10 @@ export const catalog = {
   dogPhotoRemove: words('Remove photo', 'הסרת תמונה'),
   dogPhotoRemoveCover: words('Remove cover', 'הסרת תמונה ראשית'),
   dogPhotoFile: words('Choose dog photo file', 'בחירת קובץ תמונה לכלב'),
-  dogPhotoLimits: words(
-    'Up to 8 photos. JPEG, PNG or WebP, up to 512 KB each.',
-    'עד 8 תמונות. JPEG, PNG או WebP, עד 512 ק״ב לתמונה.',
-  ),
-  dogPhotoInvalid: words(
-    'Choose a valid JPEG, PNG or WebP image up to 512 KB.',
-    'יש לבחור תמונת JPEG, PNG או WebP תקינה, עד 512 ק״ב.',
-  ),
+  dogPhotoLimits: words('Up to 8 photos. JPEG, PNG or WebP, up to 512 KB each.', 'עד 8 תמונות. JPEG, PNG או WebP, עד 512 ק״ב לתמונה.'),
+  dogPhotoInvalid: words('Choose a valid JPEG, PNG or WebP image up to 512 KB.', 'יש לבחור תמונת JPEG, PNG או WebP תקינה, עד 512 ק״ב.'),
   dogPhotoRetry: words('Reload photo', 'טעינת התמונה מחדש'),
-  dogPhotoConfirm: words(
-    'Remove this photo from the gallery?',
-    'להסיר את התמונה מהגלריה?',
-  ),
+  dogPhotoConfirm: words('Remove this photo from the gallery?', 'להסיר את התמונה מהגלריה?'),
   dogAge: words('Age', 'גיל'),
   dogGender: words('Sex', 'מין'),
   select: words('Select…', 'בחירה…'),
