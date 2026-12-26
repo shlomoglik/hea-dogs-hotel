@@ -45,7 +45,7 @@ for (const lang of ['he', 'en'] as const) {
         ).toBeVisible();
         const loadingSize = await section.boundingBox();
         finishLoading();
-        const toggle = page.getByRole('checkbox', {
+        const toggle = page.getByRole('switch', {
           name: t('managerNotificationOptIn'),
         });
         await expect(toggle).toBeEnabled();
