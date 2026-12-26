@@ -7,6 +7,7 @@ import { AgreementSettings } from '@/lib/components/Agreements/Agreements';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Button from '@mui/material/Button';
+import Box from '@mui/material/Box';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
 import { useUserContext } from '@/lib/context/userContext';
 import { useResource, api } from '@/lib/boarding/client';
@@ -110,7 +111,9 @@ export default function Settings() {
         </Button>
       </Heading>
       {process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject && (
-        <ManagerNotificationPreference />
+        <Box sx={{ mb: 2.75 }}>
+          <ManagerNotificationPreference />
+        </Box>
       )}
       <Loaded resource={resource}>
         {(rules) => {

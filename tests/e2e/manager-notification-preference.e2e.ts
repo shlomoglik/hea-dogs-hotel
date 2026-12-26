@@ -20,8 +20,16 @@ for (const lang of ['he', 'en'] as const) {
         lang,
         lang === 'he',
       );
+      let finishLoading!: () => void;
+      const pending = new Promise<void>((resolve) => {
+        finishLoading = resolve;
+      });
       try {
         await saved.delete();
+        await page.route('**' + route, async (intercepted) => {
+          if (intercepted.request().method() === 'GET') await pending;
+          await intercepted.continue();
+        });
         await login(page, lang, uid);
         await page.getByRole('link', { name: t('operations') }).click();
         await page
@@ -32,11 +40,18 @@ for (const lang of ['he', 'en'] as const) {
           name: t('managerNotificationSettings'),
         });
         await expect(panel).toBeVisible();
+        const section = page.locator('section').filter({ has: panel });
+        await expect(
+          section.getByRole('status', { name: t('loading') }),
+        ).toBeVisible();
+        const loadingSize = await section.boundingBox();
+        finishLoading();
         const toggle = page.getByRole('checkbox', {
           name: t('managerNotificationOptIn'),
         });
         await expect(toggle).toBeEnabled();
         await expect(toggle).not.toBeChecked();
+        expect((await section.boundingBox())?.height).toBe(loadingSize?.height);
         expect((await saved.get()).exists).toBe(false);
         if (lang === 'he') await toggle.tap();
         else await toggle.press('Space');
@@ -55,6 +70,7 @@ for (const lang of ['he', 'en'] as const) {
         expect((await saved.get()).data()).toEqual({ enabled: false });
         expect(failures).toEqual([]);
       } finally {
+        finishLoading();
         await context.close();
         if (previous.exists) await saved.set(previous.data()!);
         else await saved.delete();
