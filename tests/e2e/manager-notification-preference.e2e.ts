@@ -33,7 +33,6 @@ for (const lang of ['he', 'en'] as const) {
         await login(page, lang, uid);
         await page.getByRole('link', { name: t('operations') }).click();
         await page
-          .getByRole('navigation')
           .getByRole('link', { name: t('settings'), exact: true })
           .click();
         const panel = page.getByRole('heading', {
