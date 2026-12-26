@@ -1,3 +1,5 @@
+import { ManagerNotificationPreference } from '@/lib/components/ManagerNotificationPreference/ManagerNotificationPreference';
+import { demoProject } from '@/lib/firebase/target';
 import { DateTimeField } from '@/lib/components/common/StayField';
 import { calendarDate } from '@/lib/boarding/formDates';
 import { ChoiceField } from '@/lib/components/common/ChoiceField';
@@ -107,6 +109,9 @@ export default function Settings() {
           {t('breedSuggestions')}
         </Button>
       </Heading>
+      {process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject && (
+        <ManagerNotificationPreference />
+      )}
       <Loaded resource={resource}>
         {(rules) => {
           const active = rules.filter((r) => r.mode !== 'clear');
