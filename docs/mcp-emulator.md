@@ -20,6 +20,8 @@ The second command starts Auth on 127.0.0.1:9099, Firestore on 127.0.0.1:8180 an
 | Scope | Tool | Result |
 | --- | --- | --- |
 | `bookings:read` | `booking_status` | Own booking ID, current status, revision and authenticated HEA link |
+| `bookings:discover` | `find_my_bookings` | Non-archived booking summaries in the customer's workspace |
+| `handoffs:read` | `suggest_handoff` | Regular handoff time ideas and sanitized configured windows in Asia/Jerusalem |
 | `dogs:read` | `list_my_dogs` | Own dog IDs and names only |
 | `drafts:create` | `create_booking_draft` | One saved draft ID and link. No status read on retry without read scope |
 | `drafts:update` | `update_booking_draft` | Saved draft ID, committed revision and authenticated HEA link |
@@ -47,3 +49,11 @@ The audit sink receives a timestamp, actor, client, allowlisted action and outco
 ## What remains gated
 
 No external account linking, hosted OAuth authorization server, VS Code or ChatGPT integration, public URL, deployed transport, or live consent flow has been verified. A separate review must confirm client interoperability, authorization, identity verification, revocation, transport versions, grants and audit retention before exposing any endpoint. Real first-time customers must register, verify their contact and approve the connection in HEA. Booking submission, signing, dog deletion, staff actions, outbound messages and payments stay outside this adapter.
+
+## Planning a stay
+
+Request new consent for `bookings:discover` and `handoffs:read`. Existing permissions remain exactly as granted. For discovery, pass optional inclusive `from` and `through` **arrival dates**, a booking `status` and a result `limit` from 1 to 20. Results run newest arrival first. If `next` is present, send it as `after` with the same filters. The bounded scan can return a sparse or empty page with a continuation. Each summary includes only the date/time, status, revision, booking ID and its signed-in HEA link.
+
+Call `suggest_handoff` for `arrival` or `pickup`. Supply the preferred local `date` and optional earliest `time`, then the `opposite` endpoint if known. The tool uses the existing booking picker algorithm and valid dated overrides. It searches up to fourteen days for a regular slot, skips unconfigured and closed days, and returns appointment windows as context for coordination. When the opposite endpoint is supplied, the service also checks the resulting chronological stay and applies the regular submission date restrictions and handoff rules. Paired input dates can be at most 366 days apart. Without an opposite endpoint the result covers opening hours only. `capacityChecked` is always false. The result never reserves capacity or a time.
+
+For a complete draft, first find the booking or locate the owner's dogs, then make the handoff requests and call the separately authorized draft create/update tools. The exact booking link opens the draft in HEA. Terms and submission remain in HEA.
