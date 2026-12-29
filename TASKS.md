@@ -1,3 +1,7 @@
+# MCP external client and Staging readiness
+
+On `feature-mcp-draft-update` from `58bac40`, added the owner decision and rollout document for a future Staging-only MCP trial. The existing SDK OAuth proof is still the baseline. A full default-off browser regression and an independent Inspector OAuth experiment are in progress. No hosted setup, PR or Actions. [Staging readiness](docs/mcp-staging-readiness.md)
+
 # Local OAuth interoperability proof
 
 On `feature-mcp-draft-update` from `f09678c`, the official SDK 1.32.2 completed a local code + PKCE flow using oidc-provider 9.16.4. The real HEA consent UI approved only dog listing. The issuer interaction is automated. The initial test replayed the code early and the library correctly invalidated its grant. After reordering those checks, proof revision `633ac7c58a24425e51ed90bce82286ff70d7cd97` passed. Scope, wrong resource and issuer, expiry, issuer revocation and HEA consent revocation were exercised. Demo build, lint and all 178 unit tests passed for the implementation. Existing local MCP regression passed all 21 tests with standalone Inspector 1.0.10. Type-check and lint passed again at the proof test revision. The proof command refused startup without the explicit opt-in and dependency path. No hosted setup, PR or Actions. [Reproduction and limits](docs/mcp-local-oauth.md)
