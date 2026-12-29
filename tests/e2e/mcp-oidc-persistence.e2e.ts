@@ -133,8 +133,10 @@ test('Firestore-backed issuer survives process restarts and rejects stale or for
       verifier: spareVerifier,
       reuseGrant: 0,
     });
+    const resourceProbe = { ...ownerApproval, verifier: secret() };
+    config.approvals.push(resourceProbe);
     current = await launch(config);
-    const [ownerCode, otherCode, spareCode] = current.fixtures;
+    const [ownerCode, otherCode, spareCode, resourceCode] = current.fixtures;
     config.port = Number(new URL(current.issuer).port);
     const { issuer, redirectUri } = current;
     const firstPid = current.child.pid;
@@ -183,6 +185,13 @@ test('Firestore-backed issuer survives process restarts and rejects stale or for
 
     await restart();
     expect(current.child.pid).not.toBe(firstPid);
+    expect(
+      (
+        await exchange(resourceCode.code, resourceProbe, {
+          resource: issuer + '/other-mcp',
+        })
+      ).error,
+    ).toBe('invalid_target');
     expect(
       (
         await exchange(ownerCode.code, ownerApproval, {
