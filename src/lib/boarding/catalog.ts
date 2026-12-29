@@ -34,6 +34,7 @@ export const catalog = {
   mcpExpired: words('Expired', 'פג תוקף'),
   mcpExpires: words('Expires', 'תוקף עד'),
   mcpReadBookings: words('Read my bookings', 'צפייה בהזמנות שלי'),
+  mcpReadDogProfile: words('Read dog profile details for editing', 'קריאת פרטי פרופיל הכלב לעריכה'),
   mcpReadDogs: words('Read my dogs', 'צפייה בכלבים שלי'),
   mcpCreateDraft: words('Create booking drafts', 'יצירת טיוטות הזמנה'),
   mcpEditDraft: words('Edit booking drafts', 'עריכת טיוטות הזמנה'),

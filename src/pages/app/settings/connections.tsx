@@ -26,6 +26,7 @@ const scopeLabel: Record<McpScope, IKey> = {
   'bookings:discover': 'mcpDiscoverBookings',
   'handoffs:read': 'mcpSuggestHandoffs',
   'dogs:read': 'mcpReadDogs',
+  'dogs:profile:read': 'mcpReadDogProfile',
   'drafts:create': 'mcpCreateDraft',
   'drafts:update': 'mcpEditDraft',
   'dogs:create': 'mcpCreateDog',

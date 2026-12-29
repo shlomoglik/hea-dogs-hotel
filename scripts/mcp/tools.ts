@@ -26,6 +26,7 @@ import {
   createOwnDogs,
   dogCreateInput,
   dogUpdateTarget,
+  getOwnDogEditProfile,
   updateOwnDog,
 } from '../../src/lib/api/customerDogs';
 import { dogProfileWriteSchema } from '../../src/lib/boarding/dogProfileWrite';
@@ -82,6 +83,13 @@ const definitions = [
     description: 'List IDs and names of your own dogs.',
     scope: 'dogs:read',
     schema: empty,
+  },
+  {
+    name: 'get_my_dog_profile',
+    description:
+      'Read the editable core fields and current revision for one of your dogs. Use list_my_dogs for IDs. Age evidence is read-only. To change age, supply a new age declaration to update_dog. Null indicates unavailable structured data.',
+    scope: 'dogs:profile:read',
+    schema: z.strictObject({ dogId: keySchema }),
   },
   {
     name: 'create_booking_draft',
@@ -211,6 +219,17 @@ export function createTools(
           const result = await ownBookingStatus(ctx, booking.parse(input).id);
           record('read', result.id, result.revision);
           return output({ ...result, url: url(result.id) });
+        }
+        case 'get_my_dog_profile': {
+          const { dogId } = tool.schema.parse(input);
+          const profile = await getOwnDogEditProfile(ctx, dogId);
+          record('read', profile.id, profile.revision);
+          return output({
+            ...profile,
+            url:
+              'http://127.0.0.1:3300/app/dogs/' +
+              encodeURIComponent(profile.id),
+          });
         }
         case 'create_dog': {
           const { idempotencyKey, ...dog } = createDog.parse(input);

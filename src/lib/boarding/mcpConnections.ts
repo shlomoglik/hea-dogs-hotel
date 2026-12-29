@@ -7,6 +7,7 @@ export const mcpScopes = [
   'bookings:discover',
   'handoffs:read',
   'dogs:read',
+  'dogs:profile:read',
   'drafts:create',
   'drafts:update',
   'dogs:create',

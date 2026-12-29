@@ -8,7 +8,16 @@ import type { IAudit } from '../../scripts/mcp/tools';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 import { customerSignal, reviewSignal } from '../../src/lib/boarding/signals';
 import admin from '../../src/lib/firebase/admin';
-import { labels, open, login, token, seed, capture } from './helpers';
+import {
+  labels,
+  open,
+  login,
+  token,
+  seed,
+  capture,
+  selectMixedBreed,
+  enterDogAge,
+} from './helpers';
 import { assertIsolated } from '../isolated';
 
 assertIsolated();
@@ -641,7 +650,7 @@ for (const lang of ['he', 'en'] as const) {
       const identity = await verified(uid);
       const grant = await adapter.authorize(
         identity,
-        options(['dogs:create', 'dogs:update']),
+        options(['dogs:create', 'dogs:update', 'dogs:profile:read']),
       );
       const sdk = await connect(grant);
       const t = labels(lang);
@@ -665,6 +674,19 @@ for (const lang of ['he', 'en'] as const) {
         error: 'conflict',
       });
 
+      const fromMcp = await sdk.call('get_my_dog_profile', {
+        dogId: created.id,
+      });
+      expect(fromMcp).toEqual({
+        id: created.id,
+        revision: 1,
+        dogName: input.dogName,
+        dogBread: input.dogBread,
+        dogGender: input.dogGender,
+        breedSelection: input.breedSelection,
+        ageEvidence: { ...input.ageDeclaration, version: 1, asOf: hotelDay() },
+        url: 'http://127.0.0.1:3300/app/dogs/' + created.id,
+      });
       const headers = { Authorization: 'Bearer ' + identity };
       const list = async () => {
         const result = await request.get('/api/dogs', { headers });
@@ -705,7 +727,7 @@ for (const lang of ['he', 'en'] as const) {
         ).toContainText('4');
         const target = {
           dogId: created.id,
-          revision: 1,
+          revision: fromMcp.revision,
           idempotencyKey: randomUUID(),
           dogName: 'Demo Meadow',
           dogBread: breed,
@@ -1224,3 +1246,184 @@ test('discover bookings and prepare a draft with regular handoff suggestions', a
     await context.close();
   }
 });
+
+for (const lang of ['he', 'en'] as const) {
+  test(
+    'agent reads and edits an existing HEA dog profile · ' + lang,
+    async ({ browser }) => {
+      const uid = 'demo-existing-agent-dog-' + lang;
+      const otherUid = 'demo-existing-agent-dog-other-' + lang;
+      owners.add(uid);
+      const identity = await verified(uid);
+      const otherIdentity = await verified(otherUid);
+      const grant = await adapter.authorize(
+        identity,
+        options(['dogs:read', 'dogs:profile:read', 'dogs:update']),
+      );
+      const workspace = db.collection('workspace').doc(uid);
+      const sdk = await connect(grant);
+      const namesOnly = await connect(
+        await adapter.authorize(identity, options(['dogs:read'])),
+      );
+      const other = await connect(
+        await adapter.authorize(
+          otherIdentity,
+          options(['dogs:profile:read', 'dogs:update']),
+        ),
+      );
+      const t = labels(lang);
+      const { context, page } = await open(browser, lang, lang === 'he');
+      try {
+        await login(page, lang, uid);
+        await page
+          .getByRole('link', { name: t('addDog'), exact: true })
+          .click();
+        await page.getByLabel(t('dogName')).fill('Maple UI');
+        await selectMixedBreed(page, lang);
+        await page.getByRole('combobox', { name: t('dogGender') }).click();
+        await page
+          .getByRole('option', { name: t('Female'), exact: true })
+          .click();
+        await enterDogAge(page, lang, '2');
+        await page
+          .getByLabel(t('care'), { exact: true })
+          .fill('Private care fixture');
+        const created = page.waitForResponse('**/api/dogs/create');
+        await page
+          .getByRole('button', { name: t('addDog'), exact: true })
+          .click();
+        expect((await created).ok()).toBe(true);
+
+        const listing = await sdk.call('list_my_dogs');
+        const [{ id }] = listing.dogs;
+        expect(listing).toEqual({ dogs: [{ id, dogName: 'Maple UI' }] });
+        const ref = workspace.collection('dogs').doc(id);
+        const before = (await ref.get()).data();
+        expect(
+          await namesOnly.call('get_my_dog_profile', { dogId: id }, true),
+        ).toEqual({ error: 'forbidden' });
+        expect(
+          await other.call('get_my_dog_profile', { dogId: id }, true),
+        ).toEqual({ error: 'invalidDog' });
+        const profile = await sdk.call('get_my_dog_profile', { dogId: id });
+        expect(profile).toEqual({
+          id,
+          revision: 1,
+          dogName: 'Maple UI',
+          dogGender: 'Female',
+          dogBread: lang === 'he' ? 'מעורב' : 'Mixed breed',
+          breedSelection: { origin: 'catalog', id: 'mixed' },
+          ageEvidence: {
+            version: 1,
+            kind: 'reported',
+            years: 2,
+            months: 0,
+            asOf: hotelDay(),
+          },
+          url: 'http://127.0.0.1:3300/app/dogs/' + id,
+        });
+        expect((await ref.get()).data()).toEqual(before);
+        const edit = {
+          dogId: id,
+          revision: profile.revision,
+          idempotencyKey: randomUUID(),
+          dogName: 'Maple edited',
+          dogBread: 'Unknown breed',
+          breedSelection: { origin: 'catalog', id: 'unknown' },
+          ageDeclaration: { kind: 'birth-month', month: '2024-02' },
+        };
+        expect(await other.call('update_dog', edit, true)).toEqual({
+          error: 'invalidDog',
+        });
+        expect(await namesOnly.call('update_dog', edit, true)).toEqual({
+          error: 'forbidden',
+        });
+        expect((await ref.get()).data()).toEqual(before);
+        expect(await sdk.call('update_dog', edit)).toEqual({ id, revision: 2 });
+        const after = (await ref.get()).data();
+        expect(await sdk.call('update_dog', edit)).toEqual({ id, revision: 2 });
+        expect(
+          await sdk.call(
+            'update_dog',
+            { ...edit, idempotencyKey: randomUUID() },
+            true,
+          ),
+        ).toEqual({ error: 'conflict' });
+        expect((await ref.get()).data()).toEqual(after);
+        expect(
+          await sdk.call('get_my_dog_profile', { dogId: id }),
+        ).toMatchObject({
+          revision: 2,
+          dogName: edit.dogName,
+          breedSelection: edit.breedSelection,
+          ageEvidence: { ...edit.ageDeclaration, version: 1 },
+        });
+        await page.goto(profile.url);
+        await expect(page.getByLabel(t('dogName'))).toHaveValue(edit.dogName);
+        await expect(page.getByLabel(t('care'), { exact: true })).toHaveValue(
+          'Private care fixture',
+        );
+        await capture(page, lang + '-mcp-existing-dog', true);
+        expect(
+          log.filter(
+            (event) =>
+              event.action === 'get_my_dog_profile' && event.outcome === 'read',
+          ),
+        ).toEqual([
+          expect.objectContaining({ actor: uid, target: id, revision: 1 }),
+          expect.objectContaining({ actor: uid, target: id, revision: 2 }),
+        ]);
+        expect(JSON.stringify(log)).not.toContain('Private care fixture');
+
+        // Imported records can have neither structured field.
+        const legacy = workspace.collection('dogs').doc('legacy');
+        await legacy.create({
+          dogName: 'Legacy fixture',
+          dogBread: 'Legacy breed',
+          dogAge: 'About four',
+          dogGender: 'Male',
+        });
+        const old = await sdk.call('get_my_dog_profile', { dogId: legacy.id });
+        expect(old).toMatchObject({
+          revision: 0,
+          breedSelection: null,
+          ageEvidence: null,
+        });
+        expect(JSON.stringify(old)).not.toContain('About four');
+        await sdk.call('update_dog', {
+          dogId: legacy.id,
+          revision: old.revision,
+          dogName: 'Legacy renamed',
+          idempotencyKey: randomUUID(),
+        });
+        expect((await legacy.get()).data()).toMatchObject({
+          dogAge: 'About four',
+          dogBread: 'Legacy breed',
+        });
+        expect((await legacy.get()).get('ageEvidence')).toBeUndefined();
+        expect((await legacy.get()).get('breedSelection')).toBeUndefined();
+
+        const request = JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name: 'update_dog',
+            arguments: { ...edit, revision: 2, idempotencyKey: randomUUID() },
+          },
+        });
+        adapter.revoke(grant);
+        expect(await httpStatus(grant, undefined, request)).toBe(401);
+        const expiring = await adapter.authorize(
+          identity,
+          options(['dogs:profile:read', 'dogs:update']),
+        );
+        now += 6 * 60 * 1000;
+        expect(await httpStatus(expiring, undefined, request)).toBe(401);
+        expect((await ref.get()).data()).toEqual(after);
+      } finally {
+        await context.close();
+      }
+    },
+  );
+}

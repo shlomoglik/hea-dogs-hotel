@@ -10,6 +10,7 @@ const uid = 'demo-mcp-local-customer';
 const email = uid + '@example.test';
 const offered: (typeof scopes)[number][] = [
   'dogs:read',
+  'dogs:profile:read',
   'bookings:read',
   'bookings:discover',
   'handoffs:read',
