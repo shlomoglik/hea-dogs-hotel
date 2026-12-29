@@ -17,6 +17,8 @@ export async function exerciseInspector({
   clientId,
   completeInteraction,
   revoke,
+  browserDeliversCallback = false,
+  readOnly = false,
 }: {
   binary: string;
   resource: string;
@@ -25,6 +27,8 @@ export async function exerciseInspector({
   clientId: string;
   completeInteraction: (url: URL) => Promise<URL>;
   revoke: () => Promise<void>;
+  browserDeliversCallback?: boolean;
+  readOnly?: boolean;
 }) {
   const stateDir = await mkdtemp(join(tmpdir(), 'hea-inspector-oauth-'));
   const env: NodeJS.ProcessEnv = {
@@ -89,9 +93,11 @@ export async function exerciseInspector({
           url.searchParams.get('state'),
         );
         expect(final.searchParams.has('code')).toBe(true);
-        const response = await fetch(final, { redirect: 'manual' });
-        expect(response.ok).toBe(true);
-        await response.text();
+        if (!browserDeliversCallback) {
+          const response = await fetch(final, { redirect: 'manual' });
+          expect(response.ok).toBe(true);
+          await response.text();
+        }
       })().catch(() => {
         child.kill();
         throw new Error('Inspector issuer interaction or callback failed');
@@ -119,7 +125,7 @@ export async function exerciseInspector({
     }
     expect(!!interaction).toBe(true);
     expect(output.includes('list_my_dogs')).toBe(true);
-    expect(output.includes('create_dog')).toBe(true);
+    expect(output.includes('create_dog')).toBe(!readOnly);
     expect(output.includes('booking_status')).toBe(false);
 
     async function call(name: string, input: Record<string, unknown>) {
@@ -157,26 +163,28 @@ export async function exerciseInspector({
       JSON.parse((await call('list_my_dogs', {})).stdout).content[0].text,
     );
     expect(before).toEqual({ dogs: [] });
-    const created = JSON.parse(
-      JSON.parse(
-        (
-          await call('create_dog', {
-            dogName: 'OAuth Inspector fixture',
-            dogGender: 'Female',
-            dogBread: 'Mixed breed',
-            breedSelection: { origin: 'catalog', id: 'mixed' },
-            ageDeclaration: { kind: 'birth-month', month: '2024-02' },
-            idempotencyKey: crypto.randomUUID(),
-          })
-        ).stdout,
-      ).content[0].text,
-    );
-    const after = JSON.parse(
-      JSON.parse((await call('list_my_dogs', {})).stdout).content[0].text,
-    );
-    expect(after.dogs).toEqual([
-      { id: created.id, dogName: 'OAuth Inspector fixture' },
-    ]);
+    if (!readOnly) {
+      const created = JSON.parse(
+        JSON.parse(
+          (
+            await call('create_dog', {
+              dogName: 'OAuth Inspector fixture',
+              dogGender: 'Female',
+              dogBread: 'Mixed breed',
+              breedSelection: { origin: 'catalog', id: 'mixed' },
+              ageDeclaration: { kind: 'birth-month', month: '2024-02' },
+              idempotencyKey: crypto.randomUUID(),
+            })
+          ).stdout,
+        ).content[0].text,
+      );
+      const after = JSON.parse(
+        JSON.parse((await call('list_my_dogs', {})).stdout).content[0].text,
+      );
+      expect(after.dogs).toEqual([
+        { id: created.id, dogName: 'OAuth Inspector fixture' },
+      ]);
+    }
     await expect(call('booking_status', { id: 'absent' })).rejects.toThrow(
       'tool_not_found',
     );
