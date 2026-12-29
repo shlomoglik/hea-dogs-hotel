@@ -1,6 +1,13 @@
 # MCP first-time onboarding · 2026-12-29 UTC
 
-#16 · `feature-mcp-draft-update` from `b9bdf0c`. The existing HEA Email Link path can create a verified account through a Firebase Auth Emulator out-of-band link. Password registration does not verify the email. Checkpoint adds the one-time, verified-account-bound local handoff transaction. Implemented the trusted client and bilingual HEA browser journey. First clean emulator pass verified all 17 MCP tests. After correcting the handoff page lint finding and filtering the Firebase CLI test output for disposable mailbox action URLs, rerun on the exact implementation revision.
+#16 · `feature-mcp-draft-update` from `b9bdf0c`. Verified implementation `8ecdfa52cc6879fdc3e5da2dc3a0180e4d07cb12`. A first-time customer follows a one-time local handoff, completes HEA's normal Email Link sign-in using the Firebase Auth Emulator mailbox and then explicitly chooses scopes and grants permission. HEA reuses the original UID/profile for the returning verified customer. Wrong account, unverified intended account, expiry, replay and decline gained no access. The scoped client created an owned dog that reopened in HEA. Booking assent and submission were denied.
+
+- `npm run type-check`, `npm run lint`, `npm test -- --runInBand` (23 suites / 178 tests), `npm run build:demo` and `npm run test:mcp` (17 tests with system Chromium and Inspector CLI 1.0.10) passed.
+- Isolated default-off Next probe returned 404 for both `/app/settings/connect` and `/api/user/mcp-connections/handoff`. `HEA_MCP_HANDOFF_EMAIL=… npm run demo:mcp-client` verified that CLI staging produces a safe HEA link and access is denied before approval.
+- Screenshots: `.local/screenshots/mcp-handoff-{he,en}-{sign-in,consent,owned-dog}.png`. The first synthetic run printed the emulator's disposable mailbox actions. The final run filtered those actions and cleaned the private temporary Firebase CLI debug directory.
+
+[Manual reproduction and limits](docs/mcp-inspector.md). No PR or GitHub Actions. Live mailbox ownership, hosted OAuth, Google as a handoff path and current Inspector 2.21.0 remain unverified. Continue from this verified local flow when the next separately approved integration is scoped; preserve #17 and hosted Staging.
+
 
 # MCP local grant lifecycle · 2026-12-29 UTC
 
