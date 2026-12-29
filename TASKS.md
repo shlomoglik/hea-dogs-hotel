@@ -1,3 +1,7 @@
+# MCP customer dashboard · 2026-12-29 UTC
+
+Verified dashboard implementation `902c8d16706327cb14f7518f1029b753264b4a5d` and test locator revision `9079ab48b70ad4fa3ee7aad2a329d8c5ca3828c9` on `feature-mcp-draft-update`. The customer-only dashboard action opens the existing local consent screen with a short guide. The emulator opt-in is required. Scope choice, explicit consent, decline and revoke retain their existing server checks. Lint, type-check, demo build and 178 unit tests passed. Clean MCP regression passed 18 tests. The final targeted default-off run passed 14 and skipped three opt-in cases. The complete 117-pass browser run applies to the pre-CTA security revision. Screenshots and exact commands are in [the security and regression report](docs/mcp-local-review.md). Inspector 2.21.0 verified scoped discovery and read using 2025-11-25. Hosted onboarding and newer wire protocol are unverified. No PR or Actions.
+
 # MCP local security review · 2026-12-29 UTC
 
 Reviewed `d93f90e..38e4a79` on `feature-mcp-draft-update`. Fixed stale unverified sessions managing grants at `7d79fd55f96d022e74e8dab0787000945548b8b1`. Local type-check, lint, 178 unit tests, demo build and all 17 MCP tests passed, including the concurrent claim regression. Inspector 2.21.0 discovery and scoped read passed independently. [Audit and limits](docs/mcp-local-review.md). Full emulator suite completed with 117 passing and 7 configuration skips. The 7 dedicated MCP checks passed in the separate 17-test run. Five MCP UI/API routes returned 404 with the flag off. No PR or Actions.
