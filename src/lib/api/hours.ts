@@ -88,6 +88,14 @@ export async function readHandoffMonth(
   handoff: Handoff,
 ) {
   const { days: dates } = dayList(month + '-01');
+  return readHandoffDays(db, dates, handoff);
+}
+
+export async function readHandoffDays(
+  db: Firestore,
+  dates: string[],
+  handoff: Handoff,
+) {
   const { rules, isKnown } = await handoffRules(db, db, dates);
   return Object.fromEntries(
     dates.map((date) => [

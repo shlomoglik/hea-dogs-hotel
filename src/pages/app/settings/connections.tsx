@@ -23,6 +23,8 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 
 const scopeLabel: Record<McpScope, IKey> = {
   'bookings:read': 'mcpReadBookings',
+  'bookings:discover': 'mcpDiscoverBookings',
+  'handoffs:read': 'mcpSuggestHandoffs',
   'dogs:read': 'mcpReadDogs',
   'drafts:create': 'mcpCreateDraft',
   'drafts:update': 'mcpEditDraft',

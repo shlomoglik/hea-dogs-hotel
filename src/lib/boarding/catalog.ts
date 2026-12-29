@@ -18,6 +18,8 @@ export const catalog = {
   mcpGuideStart: words('Open the HEA request link from your local demo agent. If you are new to HEA, sign in with the email link to verify your address.', 'פתחו את קישור הבקשה שקיבלתם מסוכן ההדגמה המקומי. אם זו הכניסה הראשונה שלכם ל־HEA, השתמשו בקישור במייל כדי לאמת את הכתובת.'),
   mcpGuideAllow: words('Review the request below. Choose which actions to allow and confirm, or decline the request.', 'עברו על הבקשה שמופיעה כאן. בחרו אילו פעולות לאפשר ואשרו, או דחו את הבקשה.'),
   mcpGuideRevoke: words('You can revoke an active connection here at any time.', 'אפשר לבטל כאן חיבור פעיל בכל עת.'),
+  mcpDiscoverBookings: words('Find my bookings', 'איתור ההזמנות שלי'),
+  mcpSuggestHandoffs: words('Suggest arrival and pickup times', 'הצעת זמני הגעה ואיסוף'),
   mcpConnections: words('Local assistant connections', 'חיבורי עוזר מקומיים'),
   mcpLocalOnly: words('Available in the local emulator only.', 'זמין רק באמולטור המקומי.'),
   mcpNoConnections: words('No connection requests or grants.', 'אין בקשות חיבור או הרשאות.'),

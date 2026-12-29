@@ -4,6 +4,8 @@ import { keySchema } from './model';
 export const localMcpClient = 'hea-loopback-test';
 export const mcpScopes = [
   'bookings:read',
+  'bookings:discover',
+  'handoffs:read',
   'dogs:read',
   'drafts:create',
   'drafts:update',

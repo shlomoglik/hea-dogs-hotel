@@ -990,3 +990,237 @@ test('a scoped MCP patch edits only an owned draft and shares the form revision 
   await expect(httpStatus(grant, undefined, body)).resolves.toBe(401);
   expect(JSON.stringify(log)).not.toContain(intent.changes.notes);
 });
+
+test('discover bookings and prepare a draft with regular handoff suggestions', async ({
+  request,
+  browser,
+}) => {
+  const owner = await fixture(request, 'discovery-owner');
+  const other = await fixture(request, 'discovery-other');
+  const records = db
+    .collection('workspace')
+    .doc(owner.uid)
+    .collection('invitations');
+  const first = await owner.sdk.call('create_booking_draft', owner.input);
+  const second = await owner.sdk.call('create_booking_draft', {
+    ...owner.input,
+    idempotencyKey: randomUUID(),
+  });
+  const archived = await owner.sdk.call('create_booking_draft', {
+    ...owner.input,
+    idempotencyKey: randomUUID(),
+  });
+  await records.doc(archived.id).update({ archived: true });
+  const foreign = await other.sdk.call('create_booking_draft', other.input);
+  const grant = await adapter.authorize(
+    owner.identity,
+    options([
+      'bookings:discover',
+      'handoffs:read',
+      'drafts:create',
+      'drafts:update',
+    ]),
+  );
+  const planner = await connect(grant);
+  expect(await owner.sdk.call('find_my_bookings', {}, true)).toEqual({
+    error: 'forbidden',
+  });
+  expect(
+    await owner.sdk.call('suggest_handoff', { handoff: 'arrival' }, true),
+  ).toEqual({ error: 'forbidden' });
+  expect(await planner.names()).toEqual([
+    'find_my_bookings',
+    'suggest_handoff',
+    'create_booking_draft',
+    'update_booking_draft',
+  ]);
+  const before = (await records.get()).docs.map((doc) => doc.data());
+  const filter = {
+    from: owner.input.startDate,
+    through: owner.input.startDate,
+    status: 'draft',
+    limit: 1,
+  };
+  const page = await planner.call('find_my_bookings', filter);
+  const next = await planner.call('find_my_bookings', {
+    ...filter,
+    after: page.next,
+  });
+  expect(new Set([page.bookings[0].id, next.bookings[0].id])).toEqual(
+    new Set([first.id, second.id]),
+  );
+  for (const row of [...page.bookings, ...next.bookings]) {
+    expect(row).toEqual({
+      id: row.id,
+      startDate: owner.input.startDate,
+      endDate: owner.input.endDate,
+      sHour: '',
+      eHour: '',
+      status: 'draft',
+      revision: 1,
+      url: 'http://127.0.0.1:3300/app/invitations/' + row.id,
+    });
+  }
+  expect(
+    await planner.call('find_my_bookings', { status: 'confirmed' }),
+  ).toEqual({ bookings: [], next: null });
+  expect(JSON.stringify(await planner.call('find_my_bookings'))).not.toContain(
+    foreign.id,
+  );
+  expect(
+    await planner.call('find_my_bookings', { ownerId: other.uid }, true),
+  ).toEqual({ error: 'invalid' });
+  expect(
+    await planner.call('find_my_bookings', { from: '2026-02-30' }, true),
+  ).toEqual({ error: 'invalid' });
+  expect(await planner.call('find_my_bookings', { limit: 21 }, true)).toEqual({
+    error: 'invalid',
+  });
+
+  const closed = moveDay(hotelDay(), 70);
+  const appointment = moveDay(closed, 1);
+  const arrival = moveDay(closed, 2);
+  const pickup = moveDay(closed, 3);
+  const days = db.collection('settings/openingHours/days');
+  const regular = {
+    kind: 'regular',
+    handoff: 'both',
+    start: '09:17',
+    end: '11:00',
+  };
+  const rules = [
+    { day: closed, windows: [] },
+    { day: appointment, windows: [{ ...regular, kind: 'appointment' }] },
+    { day: arrival, windows: [regular] },
+    { day: pickup, windows: [regular] },
+  ];
+  const restriction = db.doc('settings/calendar/restrictions/' + pickup);
+  const { page: ui, context } = await open(browser, 'en', false);
+  try {
+    for (const rule of rules)
+      await days.doc(rule.day).create({ ...rule, revision: 1 });
+    expect(
+      await planner.call(
+        'suggest_handoff',
+        { handoff: 'arrival', date: '2028-02-30' },
+        true,
+      ),
+    ).toEqual({ error: 'invalid' });
+    expect(
+      await planner.call(
+        'suggest_handoff',
+        { handoff: 'arrival', date: pickup, opposite: { date: arrival } },
+        true,
+      ),
+    ).toEqual({ error: 'reversedDates' });
+    const unconfigured = await planner.call('suggest_handoff', {
+      handoff: 'pickup',
+      date: moveDay(closed, 20),
+    });
+    expect(unconfigured).toMatchObject({
+      requested: { kind: 'unconfigured' },
+      slot: null,
+    });
+    const arrive = await planner.call('suggest_handoff', {
+      handoff: 'arrival',
+      date: closed,
+    });
+    expect(arrive).toMatchObject({
+      requested: { kind: 'closed' },
+      slot: { date: arrival, time: '09:17' },
+      capacityChecked: false,
+      timeZone: 'Asia/Jerusalem',
+    });
+    const collect = await planner.call('suggest_handoff', {
+      handoff: 'pickup',
+      date: appointment,
+      time: '09:30',
+      opposite: arrive.slot,
+    });
+    expect(collect).toMatchObject({
+      requested: { timeStatus: 'appointment-required' },
+      slot: { date: arrival, time: '09:18' },
+      stayRestrictionsChecked: true,
+    });
+    const pickupSuggestion = await planner.call('suggest_handoff', {
+      handoff: 'pickup',
+      date: pickup,
+      opposite: arrive.slot,
+    });
+    expect(pickupSuggestion.slot).toEqual({ date: pickup, time: '09:17' });
+    await restriction.create({
+      day: pickup,
+      mode: 'departuresOnly',
+      reason: 'Private fixture reason',
+      revision: 1,
+    });
+    expect(
+      await planner.call('suggest_handoff', {
+        handoff: 'pickup',
+        date: pickup,
+        opposite: arrive.slot,
+      }),
+    ).toMatchObject({ slot: null });
+    await restriction.delete();
+    expect((await records.get()).docs.map((doc) => doc.data())).toEqual(before);
+
+    const t = labels('en');
+    await login(ui, 'en', owner.uid);
+    await ui.getByRole('link', { name: t('newBooking') }).click();
+    await ui.getByLabel(t('startDate')).fill(closed);
+    await ui.getByLabel(t('endDate')).fill(pickup);
+    await ui.getByRole('button', { name: t('pickArrivalDate') }).click();
+    const dialog = ui.getByRole('dialog', { name: t('pickArrivalDate') });
+    await dialog
+      .getByRole('button', { name: 'Find next regular time' })
+      .click();
+    await expect(
+      dialog.getByText(arrive.slot.time, { exact: true }),
+    ).toBeVisible();
+
+    const prepared = await planner.call('create_booking_draft', {
+      ...owner.input,
+      idempotencyKey: randomUUID(),
+      startDate: arrive.slot.date,
+      sHour: arrive.slot.time,
+      endDate: pickupSuggestion.slot.date,
+      eHour: pickupSuggestion.slot.time,
+    });
+    const updated = await planner.call('update_booking_draft', {
+      id: prepared.id,
+      revision: 1,
+      idempotencyKey: randomUUID(),
+      changes: { notes: 'Prepared with HEA hours' },
+    });
+    expect(updated).toMatchObject({
+      id: prepared.id,
+      url: prepared.url,
+      revision: 2,
+    });
+    await ui.goto(updated.url);
+    await expect(ui.getByText('Prepared with HEA hours')).toBeVisible();
+    await capture(ui, 'mcp-booking-discovery-draft');
+    expect(
+      await planner.call('submit_booking', { id: prepared.id }, true),
+    ).toEqual({ error: 'forbidden' });
+    expect((await records.doc(prepared.id).get()).data()).toMatchObject({
+      status: 'draft',
+      revision: 2,
+    });
+    expect(
+      (await records.doc(prepared.id).get()).get('acknowledgement'),
+    ).toBeUndefined();
+    adapter.revoke(grant);
+    expect(await httpStatus(grant)).toBe(401);
+    const expiring = await adapter.authorize(
+      owner.identity,
+      options(['bookings:discover', 'handoffs:read']),
+    );
+    now += 6 * 60 * 1000;
+    expect(await httpStatus(expiring)).toBe(401);
+  } finally {
+    await restriction.delete();
+    for (const rule of rules) await days.doc(rule.day).delete();
+    await context.close();
+  }
+});

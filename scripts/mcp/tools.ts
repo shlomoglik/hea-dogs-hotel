@@ -5,6 +5,14 @@ import {
   type Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import {
+  bookingDiscoveryInput,
+  discoverBookings,
+} from '../../src/lib/api/bookingDiscovery';
+import {
+  handoffSuggestionInput,
+  suggestHandoff,
+} from '../../src/lib/api/handoffSuggestions';
 import type { ICustomerContext } from '../../src/lib/api/endpoint';
 import {
   draftInput,
@@ -49,6 +57,20 @@ const updateDog = dogDetails
     ),
   );
 const definitions = [
+  {
+    name: 'find_my_bookings',
+    description:
+      'List your non-archived bookings, newest start date first. Optionally filter inclusive start dates and status. Continue with next as after and the same filters, even if a page is empty.',
+    scope: 'bookings:discover',
+    schema: bookingDiscoveryInput,
+  },
+  {
+    name: 'suggest_handoff',
+    description:
+      'Suggest a regular arrival or pickup time in Asia/Jerusalem within 14 days of the search start. Provide the opposite endpoint for stay checks. Appointment windows require coordination. Suggestions do not check capacity, reserve a time or submit a booking.',
+    scope: 'handoffs:read',
+    schema: handoffSuggestionInput,
+  },
   {
     name: 'booking_status',
     description: 'Read the current status of one of your HEA bookings.',
@@ -129,7 +151,7 @@ export function createTools(
         io: 'input',
       }) as Tool['inputSchema'],
       annotations: {
-        readOnlyHint: scope.endsWith(':read'),
+        readOnlyHint: scope.endsWith(':read') || scope === 'bookings:discover',
         destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
@@ -157,6 +179,25 @@ export function createTools(
         throw new BoardingError('forbidden', 403);
       const input = params.arguments ?? {};
       switch (tool.name) {
+        case 'find_my_bookings': {
+          const { bookings, next } = await discoverBookings(
+            ctx,
+            bookingDiscoveryInput.parse(input),
+          );
+          record('read');
+          return output({
+            bookings: bookings.map((row) => ({ ...row, url: url(row.id) })),
+            next,
+          });
+        }
+        case 'suggest_handoff': {
+          const result = await suggestHandoff(
+            ctx.db,
+            handoffSuggestionInput.parse(input),
+          );
+          record('read');
+          return output(result);
+        }
         case 'list_my_dogs': {
           empty.parse(input);
           const dogs = (await listOwnDogs(ctx)).map(({ id, dogName }) => ({

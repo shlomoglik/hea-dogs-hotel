@@ -11,6 +11,8 @@ const email = uid + '@example.test';
 const offered: (typeof scopes)[number][] = [
   'dogs:read',
   'bookings:read',
+  'bookings:discover',
+  'handoffs:read',
   'drafts:create',
   'drafts:update',
 ];

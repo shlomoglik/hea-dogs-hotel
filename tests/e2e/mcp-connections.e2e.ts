@@ -69,6 +69,8 @@ for (const [lang, mobile] of [
         const pending = await adapter.requestConnection(identity, [
           'bookings:read',
           'drafts:create',
+          'bookings:discover',
+          'handoffs:read',
         ]);
         const otherPending = await adapter.requestConnection(other, [
           'dogs:read',
@@ -78,7 +80,12 @@ for (const [lang, mobile] of [
         expect(original).toEqual({
           client: localMcpClient,
           state: 'pending',
-          scopes: ['bookings:read', 'drafts:create'],
+          scopes: [
+            'bookings:read',
+            'drafts:create',
+            'bookings:discover',
+            'handoffs:read',
+          ],
           expires: expect.any(Number),
         });
         expect(await status(adapter.resource, pending.token)).toBe(401);
@@ -150,6 +157,13 @@ for (const [lang, mobile] of [
         await expect(
           page.getByRole('checkbox', { name: t('mcpReadDogs') }),
         ).toHaveCount(0);
+        for (const scope of [
+          'mcpDiscoverBookings',
+          'mcpSuggestHandoffs',
+        ] as const)
+          await expect(
+            page.getByRole('checkbox', { name: t(scope) }),
+          ).not.toBeChecked();
         const allow = page.getByRole('button', { name: t('mcpAllow') });
         await expect(allow).toBeDisabled();
         const read = page.getByRole('checkbox', { name: t('mcpReadBookings') });
