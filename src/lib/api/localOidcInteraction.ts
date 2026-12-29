@@ -19,9 +19,27 @@ const promptBinding = z.strictObject({
   resource: z.string().url(),
   redirect: z.string().url(),
   scopes: mcpScopeSelection,
+  challenge: capability,
+  state: z.string().min(1).max(512).optional(),
   prompt: z.enum(['login', 'consent']),
   // Consent must come from interactionDetails.session.accountId, after login.
   expectedUid: keySchema.nullable(),
+});
+const issuerDetails = z.object({
+  uid: z.string(),
+  exp: z.number().int().positive(),
+  prompt: z.object({ name: z.enum(['login', 'consent']) }),
+  session: z.object({ accountId: keySchema }).optional(),
+  params: z.object({
+    client_id: z.literal(localMcpClient),
+    redirect_uri: z.string(),
+    resource: z.union([z.string(), z.tuple([z.string()])]),
+    scope: z.string().min(1).max(512),
+    response_type: z.literal('code'),
+    code_challenge: capability,
+    code_challenge_method: z.literal('S256'),
+    state: z.string().min(1).max(512).optional(),
+  }),
 });
 const activeRecord = z.strictObject({
   binding: z.string().length(64),
@@ -51,8 +69,22 @@ function loopback(value: string) {
   );
 }
 
-// No route calls this helper. The future loopback issuer must supply its fixed
-// registration and values read from the live provider interaction, never URL inputs.
+export function localOidcBrowserIssuer() {
+  const issuer = process.env.HEA_LOCAL_OIDC_ISSUER;
+  if (
+    !localMcpConnectionsEnabled() ||
+    process.env.HEA_LOCAL_OIDC_BROWSER !== '1' ||
+    !issuer ||
+    !URL.canParse(issuer) ||
+    !loopback(issuer) ||
+    new URL(issuer).origin !== issuer
+  )
+    return null;
+  return issuer;
+}
+
+// The loopback issuer supplies its fixed registration and values read from the
+// live provider interaction, never client-provided binding details.
 export function localOidcInteractions(
   db: Firestore,
   policy: Pick<
@@ -76,6 +108,30 @@ export function localOidcInteractions(
   const document = (handle: string) =>
     records.doc(sha(capability.parse(handle)));
 
+  function fromProvider(details: unknown) {
+    const data = issuerDetails.parse(details);
+    const { params } = data;
+    const expires = data.exp * 1000;
+    if (!Number.isSafeInteger(expires) || expires <= now()) throw deny();
+    const binding = promptBinding.parse({
+      issuer: policy.issuer,
+      interaction: data.uid,
+      client: params.client_id,
+      resource:
+        typeof params.resource === 'string'
+          ? params.resource
+          : params.resource[0],
+      redirect: params.redirect_uri,
+      scopes: params.scope.split(' '),
+      challenge: params.code_challenge,
+      state: params.state,
+      prompt: data.prompt.name,
+      expectedUid:
+        data.prompt.name === 'consent' ? data.session?.accountId : null,
+    });
+    return { binding, expires };
+  }
+
   function fingerprint(input: Binding) {
     const details = promptBinding.parse(input);
     if (
@@ -92,7 +148,8 @@ export function localOidcInteractions(
     );
   }
 
-  async function open(input: Binding, deadline: number) {
+  async function open(providerDetails: unknown) {
+    const { binding: input, expires: deadline } = fromProvider(providerDetails);
     const binding = fingerprint(input);
     const expires = Math.min(deadline, now() + 120_000);
     if (!Number.isSafeInteger(expires) || expires <= now()) throw deny();
@@ -119,9 +176,15 @@ export function localOidcInteractions(
     return { handle, csrf };
   }
 
-  async function bind(idToken: string, handle: string, csrf: string) {
+  async function bind(
+    idToken: string,
+    details: unknown,
+    handle: string,
+    csrf: string,
+  ) {
     const actor = await verifyActorToken(idToken, 'verifiedCustomer');
     await requireLocalMcpCustomer(actor);
+    const binding = fingerprint(fromProvider(details).binding);
     const ref = document(handle);
     return db.runTransaction(async (transaction) => {
       const parsed = activeRecord.safeParse(
@@ -130,6 +193,7 @@ export function localOidcInteractions(
       if (!parsed.success) throw deny();
       const record = parsed.data;
       if (
+        record.binding !== binding ||
         record.csrf !== sha(capability.parse(csrf)) ||
         record.expires <= now() ||
         record.phase !== 'open' ||
@@ -151,13 +215,14 @@ export function localOidcInteractions(
 
   async function consume(
     idToken: string,
-    input: Binding,
+    providerDetails: unknown,
     handle: string,
     csrf: string,
     denyConsent = false,
   ) {
     const actor = await verifyActorToken(idToken, 'verifiedCustomer');
     await requireLocalMcpCustomer(actor);
+    const { binding: input } = fromProvider(providerDetails);
     const binding = fingerprint(input);
     const ref = document(handle);
     return db.runTransaction(async (transaction) => {
