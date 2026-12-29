@@ -6,8 +6,10 @@ import {
 
 async function main() {
   const [options] = (await once(process, 'message')) as [BrowserIssuerOptions];
-  await serveBrowserIssuer(options);
+  const server = await serveBrowserIssuer(options);
   process.send?.({ ready: true });
+  await once(process, 'disconnect');
+  server.close();
 }
 
 void main().catch(() =>

@@ -411,6 +411,7 @@ test(
     const { context, page } = await open(browser, 'en', false);
     let sdk: Client | undefined;
     try {
+      await restartIssuer();
       const t = labels('en');
       if (inspector) {
         await exerciseInspector({
@@ -463,6 +464,17 @@ test(
             ).toBeVisible();
           },
         });
+        const deniedRefresh = await request.post(issuer + '/token', {
+          form: {
+            grant_type: 'refresh_token',
+            client_id: localMcpClient,
+            refresh_token: 'unused-local-probe',
+            resource,
+          },
+        });
+        expect(['unsupported_grant_type', 'unauthorized_client']).toContain(
+          (await deniedRefresh.json()).error,
+        );
         return;
       }
       let authorization: URL | undefined;
