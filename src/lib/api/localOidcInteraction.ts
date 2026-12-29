@@ -3,7 +3,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import { BoardingError, keySchema } from '../boarding/model';
 import { localMcpClient, mcpScopeSelection } from '../boarding/mcpConnections';
-import type { ICustomerContext } from './endpoint';
+import { verifyActorToken } from './endpoint';
 import {
   connectionRecords,
   localConnectionRecord,
@@ -34,7 +34,6 @@ const activeRecord = z.strictObject({
   phase: z.enum(['open', 'bound', 'consumed']),
 });
 type Binding = z.input<typeof promptBinding>;
-type Customer = ICustomerContext['actor'];
 const sha = (value: string) => createHash('sha256').update(value).digest('hex');
 const random = () => randomBytes(32).toString('base64url');
 const deny = () => new BoardingError('forbidden', 403);
@@ -120,7 +119,8 @@ export function localOidcInteractions(
     return { handle, csrf };
   }
 
-  async function bind(actor: Customer, handle: string, csrf: string) {
+  async function bind(idToken: string, handle: string, csrf: string) {
+    const actor = await verifyActorToken(idToken, 'verifiedCustomer');
     await requireLocalMcpCustomer(actor);
     const ref = document(handle);
     return db.runTransaction(async (transaction) => {
@@ -150,12 +150,13 @@ export function localOidcInteractions(
   }
 
   async function consume(
-    actor: Customer,
+    idToken: string,
     input: Binding,
     handle: string,
     csrf: string,
     denyConsent = false,
   ) {
+    const actor = await verifyActorToken(idToken, 'verifiedCustomer');
     await requireLocalMcpCustomer(actor);
     const binding = fingerprint(input);
     const ref = document(handle);

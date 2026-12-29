@@ -91,7 +91,10 @@ if (oauth) {
     throw new Error('Enable the local issuer persistence proof explicitly.');
   env.HEA_LOCAL_MCP_OAUTH_PROOF = '1';
 }
-const mcp = which === 'mcp' || oauth;
+const browserBinding = which === 'mcp-oidc-browser-binding';
+if (browserBinding && process.env.HEA_LOCAL_OIDC_BROWSER !== '1')
+  throw new Error('Enable the local browser interaction binding proof explicitly.');
+const mcp = which === 'mcp' || oauth || browserBinding;
 if (which === 'build') run('next', ['build', '--webpack']);
 else if (which === 'manager-notifications') run('tsx', ['scripts/simulate-manager-notifications.ts']);
 else if (which === 'mcp-client') {
@@ -118,7 +121,8 @@ else if (which === 'test' || which === 'dev' || mcp) {
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
       : which === 'mcp'
         ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts mcp-connections.e2e.ts mcp-handoff.e2e.ts'
-        : persistence ? 'playwright test mcp-oidc-persistence.e2e.ts'
+        : browserBinding ? 'playwright test mcp-oidc-browser-binding.e2e.ts'
+          : persistence ? 'playwright test mcp-oidc-persistence.e2e.ts'
           : oauth ? 'playwright test mcp-oauth.e2e.ts' : 'playwright test',
   ]);
 } else throw new Error('Choose build, test, mcp, mcp-oauth, mcp-oauth-persistence, mcp-client, dev, email-retry or manager-notifications');

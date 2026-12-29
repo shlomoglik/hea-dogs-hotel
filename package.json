@@ -17,6 +17,7 @@
     "test:mcp": "node scripts/demo.mjs mcp",
     "test:mcp:oauth": "node scripts/demo.mjs mcp-oauth",
     "test:mcp:oauth:persistence": "node scripts/demo.mjs mcp-oauth-persistence",
+    "test:mcp:oidc:browser-binding": "node scripts/demo.mjs mcp-oidc-browser-binding",
     "demo:mcp-client": "node scripts/demo.mjs mcp-client",
     "dev:demo": "node scripts/demo.mjs dev",
     "test:staging:offline": "tsx tests/staging/build.ts && playwright test --config=tests/staging/playwright.config.ts",
