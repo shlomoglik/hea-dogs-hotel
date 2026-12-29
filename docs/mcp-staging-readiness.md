@@ -33,4 +33,13 @@ The local Hydra OSS evaluation stopped at the RFC 8707 resource allow-list gate 
 - Exercise both revocation directions after a successful call. Then disable the MCP resource and CTA using separately implemented Staging gates and verify the public URL fails closed. Revoke the test client's grants at the issuer and disable its registration if needed. Preserve audit evidence. If the app needs rollback, follow the existing historical-SHA procedure with owner approval and no implicit rules publication. Restoring an older app revision must not restore revoked grants.
 - Real DNS/TLS, Staging auth and isolated hosted data, ingress behavior, production-grade issuer persistence, recovery, budgets and actual third-party client onboarding still require approved hosted access and owner decisions. Neither a local Inspector result nor the local SDK proof verifies those conditions.
 
+### Go or no-go for the first hosted trial
+
+| Gate | Required evidence before proceeding |
+| --- | --- |
+| Owner approval and isolation | The owner authorizes a synthetic Staging-only trial, names the operator and approves costs, access, data retention and the staging database boundary. Existing Developer Connect, WIF permissions and release controls are verified first. |
+| HTTPS and identity | Prove public issuer and resource metadata, the exact registered callback, secure cookie behavior at the chosen ingress, and a verified Firebase UID without a duplicate profile. Confirm no production routing or fallback. |
+| Minimal scope and recovery | Start with synthetic read consent, test resource and account denial, and verify disconnect and rollback. Keep refresh disabled until the hosted client's rotation, expiry, persistence and recovery have been reviewed. The local bounded SDK fixture is evidence for that review. |
+| Independent private ChatGPT acceptance | Verify actual workspace support and owner-configured static registration, then perform the browser consent/read/disconnect drill in that workspace as a separately approved trial. |
+
 [Local OAuth evidence and exact limits](mcp-local-oauth.md)

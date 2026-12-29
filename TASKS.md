@@ -1,6 +1,6 @@
 # MCP routed Inspector and refresh lifecycle
 
-On `feature-mcp-draft-update` from `c9dc7928e955553d3f32c965396b3307dba22a1b`, Inspector 2.21.0 passed two local browser-binding tests at `739abbe`. It opened a genuine issuer interaction, used HEA's Firebase sign-in and selected read consent in the browser, and received the actual callback. Dog listing succeeded and disconnect denied the next call. The SDK-only refresh fixture now uses separate issuer processes and bounded lifetimes. Exact refresh verification is in progress. No hosted setup, PR or Actions.
+On `feature-mcp-draft-update` from `c9dc7928e955553d3f32c965396b3307dba22a1b`, Inspector 2.21.0 passed the routed browser proof at `739abbe`. Dog listing succeeded after Firebase sign-in and explicit HEA consent, and disconnect denied the next call. At `7ae21b9bba8cb51d52b05c0df15567390f40457c`, both browser-binding tests in SDK mode passed, including the bounded refresh, rotation, resource and client denial, replay, synthetic consent expiry and disconnect checks across fresh issuer processes. The final Inspector, persistence and default-off checks are in progress. No hosted setup, PR or Actions. [Browser and refresh proof](docs/mcp-oidc-browser.md) · [Staging gates](docs/mcp-staging-readiness.md)
 
 # MCP browser authorization bridge
 
