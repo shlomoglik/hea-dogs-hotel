@@ -22,6 +22,7 @@ The second command starts Auth on 127.0.0.1:9099, Firestore on 127.0.0.1:8180 an
 | `bookings:read` | `booking_status` | Own booking ID, current status, revision and authenticated HEA link |
 | `dogs:read` | `list_my_dogs` | Own dog IDs and names only |
 | `drafts:create` | `create_booking_draft` | One saved draft ID and link. No status read on retry without read scope |
+| `drafts:update` | `update_booking_draft` | Saved draft ID, committed revision and authenticated HEA link |
 | `dogs:create` | `create_dog` | One saved dog ID and its initial revision |
 | `dogs:update` | `update_dog` | An owned dog ID and the revision committed by that operation |
 
@@ -32,6 +33,10 @@ The [server](../scripts/mcp/emulator.ts) is opt-in and requires both local emula
 HEA and the adapter call [the same commands](../src/lib/api/customerBookings.ts). The server chooses the workspace from the authenticated actor, reads saved contact details, checks every selected dog and validates Israeli dates and times. Drafts use the existing HEA rule that date restrictions and any required agreement are enforced when submitting. The assistant can never supply an owner, contact, status or acknowledgement. Connection consent cannot establish agreement evidence. Only an interactive submission in HEA can do so. A draft stays out of staff review.
 
 For one intent, reuse an `idempotencyKey` of 8–128 letters, digits, underscores or hyphens. A receipt keyed by client and key in the customer's workspace is committed atomically with the draft. It stores a fingerprint and the booking ID. Matching retries return the same link, even after the customer submits, without changing the stay. Reusing a key with different input returns `conflict`. A different customer has a separate namespace. There is no time-based eviction in this disposable harness.
+
+A draft edit requires the separate `drafts:update` grant, the booking ID, last known revision, a retry key and a nonempty `changes` object. Only dates, handoff times, dog IDs and notes are accepted. Omitted fields and dog snapshots stay as saved. Use an empty string to explicitly clear an optional time or notes. The same stay and ownership validation is used by the HEA editor. Opening-hours restrictions remain enforced by the existing submission flow.
+
+Draft edits have their own receipt namespace. Reuse the same key with the same patch for a retry. The receipt and edit commit together. While the booking stays an editable draft, a matching retry returns the original committed revision and link without touching the record, even if HEA has saved another edit since. A stale new edit or reused key with different input conflicts. Archived and submitted bookings reject edits, including replays. An accepted edit updates only the customer refresh marker. Denied edits publish no marker, email or notification job.
 
 Both adapters call the same [dog commands](../src/lib/api/customerDogs.ts) and owner-scoped transaction. Dog creation accepts one name, gender, breed label and selection, and structured age declaration. Use a matching localized catalog label and ID, or explicit manual origin. Manual entries use HEA’s existing private suggestion rules. An update requires the dog ID and last known revision, with one or more supported fields. A breed change requires both label and selection. An omitted age or breed stays exactly as saved. The server supplies the Jerusalem anchor date for an explicit reported age. Care, photos and legacy age text remain editable through their existing HEA workflows.
 

@@ -219,47 +219,33 @@ export async function saveExistingDraft(
   { db, actor }: ICustomerContext,
   command: ExistingBookingEdit,
 ) {
-  const patch =
-    command.kind === 'draft-patch'
-      ? draftUpdateInput.parse(command.input)
-      : null;
-  if (patch && actor.role !== 'customer')
+  if (command.kind === 'draft-patch' && actor.role !== 'customer')
     throw new BoardingError('forbidden', 403);
   if (command.kind === 'form') validateStay(command.input, hotelDay());
-  const id = command.kind === 'form' ? command.id : command.input.id;
-  const revision =
-    command.kind === 'form' ? command.revision : command.input.revision;
+  const { id, revision } = command.kind === 'form' ? command : command.input;
   const ref = bookingsFor(db, actor.uid).doc(keySchema.parse(id));
   const email =
     command.kind === 'form'
       ? bookingEmail(ref, command.input.status, revision + 1, command.locale)
       : undefined;
-  const retry =
-    command.kind === 'draft-patch' && patch
-      ? {
-          ref: workspace(db, actor.uid)
-            .collection('draftEditRequests')
-            .doc(digest([command.clientId, patch.idempotencyKey])),
-          fingerprint: digest(patch),
-        }
-      : null;
-
   const result = await db.runTransaction(async (tx) => {
     const old = readBooking(await tx.get(ref));
     if (command.kind === 'form') checkRevision(revision, old.revision);
     if (old.archived || old.status !== 'draft')
       throw new BoardingError('invalidState', 409);
-    if (retry) {
-      const receipt = await tx.get(retry.ref);
+    if (command.kind === 'draft-patch') {
+      const patch = command.input;
+      const receiptRef = workspace(db, actor.uid)
+        .collection('draftEditRequests')
+        .doc(digest([command.clientId, patch.idempotencyKey]));
+      const fingerprint = digest(patch);
+      const receipt = await tx.get(receiptRef);
       if (receipt.exists) {
-        if (receipt.get('fingerprint') !== retry.fingerprint)
+        if (receipt.get('fingerprint') !== fingerprint)
           throw new BoardingError('conflict', 409);
         return { id, revision: revision + 1, replay: true };
       }
       checkRevision(revision, old.revision);
-    }
-
-    if (patch && retry) {
       const { dogIds, ...fields } = patch.changes;
       validateStay({ ...old, ...fields }, hotelDay());
       const dogs = await ownedDogs(
@@ -273,12 +259,11 @@ export async function saveExistingDraft(
         ...(dogIds ? { dogs } : {}),
         revision: revision + 1,
       });
-      tx.create(retry.ref, { fingerprint: retry.fingerprint });
+      tx.create(receiptRef, { fingerprint });
       signalBookingChange(tx, db, actor.uid, 'draft', old.status);
       return { id, revision: revision + 1, replay: false };
     }
 
-    if (command.kind !== 'form') throw new BoardingError('invalid');
     const { dogIds, acknowledgement, ...fields } = command.input;
     if (fields.status !== 'draft') await enforceDates(tx, db, fields);
     const proof = await agreementForSubmission(

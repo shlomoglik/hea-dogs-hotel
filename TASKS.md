@@ -1,3 +1,7 @@
+# MCP draft edits · 2026-12-26 UTC
+
+#16 · `feature-mcp-draft-update` on master `d93f90e`. The scoped MCP tool edits the caller's existing draft through the shared booking command. See [local reproduction and tool contract](docs/mcp-emulator.md). GitHub Actions is unavailable for this slice and no PR or CI is opened. Keep #17 and hosted Staging separate.
+
 # Secure Staging and Production CI/CD · 2026-12-21 UTC
 
 Branch `feature-secure-cicd` from master `2330962`. Implements the owner-approved target CI/CD policy with all cloud deployments disabled by default until owner bootstrap:
