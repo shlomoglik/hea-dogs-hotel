@@ -1,6 +1,8 @@
 # MCP external client and Staging readiness
 
-On `feature-mcp-draft-update` from `58bac40`, added the owner decision and rollout document for a future Staging-only MCP trial. The existing SDK OAuth proof is still the baseline. Inspector 2.21.0 independently completed discovery and OAuth code/PKCE without an injected bearer. The browser HEA approval and scripted issuer callback permitted read and create, with missing-scope and revoked access denied. The full default-off browser regression is in progress. No hosted setup, PR or Actions. [Staging readiness](docs/mcp-staging-readiness.md)
+On `feature-mcp-draft-update` from `58bac40`, added the owner decision and rollout document for a future Staging-only MCP trial. At test revision `287f4387d51c293f338124ed902118f129cd9c8f`, Inspector 2.21.0 independently completed discovery and OAuth code/PKCE without an injected bearer. The browser HEA approval and scripted issuer callback permitted read and create, with missing-scope and revoked access denied. The official SDK OAuth case, TypeScript, ESLint and 178 unit tests passed at the same revision.
+
+The first combined browser suite exposed a planning-test fixture collision with existing dated opening-hours overrides. The revised fixture and booking picker passed the focused replay against the same emulators. Next, finish the full default-off suite and the dedicated MCP regression on the frozen tests. No hosted setup, PR or Actions. [Local evidence](docs/mcp-local-oauth.md) · [Staging readiness](docs/mcp-staging-readiness.md)
 
 # Local OAuth interoperability proof
 
