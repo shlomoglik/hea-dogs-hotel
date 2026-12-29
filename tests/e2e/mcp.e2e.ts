@@ -927,11 +927,42 @@ test('a scoped MCP patch edits only an owned draft and shares the form revision 
   expect(await editor.call(tool, intent)).toEqual(result);
   expect((await ref.get()).get('notes')).toBe('Saved by HEA');
 
+  const additional = await request.post('/api/dogs/create', {
+    headers,
+    data: [
+      {
+        dogName: 'Synthetic second dog',
+        dogAge: '3',
+        dogGender: 'Male',
+        dogBread: 'Mixed',
+      },
+    ],
+  });
+  expect(additional.ok()).toBe(true);
+  const { ids } = await additional.json();
+  const revisedEnd = moveDay(hotelDay(), 16);
+  expect(
+    await editor.call(tool, {
+      ...intent,
+      revision: 3,
+      idempotencyKey: 'dates-and-dogs-edit',
+      changes: { endDate: revisedEnd, eHour: '', dogIds: ids },
+    }),
+  ).toEqual({ id, url, revision: 4 });
+  expect((await ref.get()).data()).toMatchObject({
+    startDate: initial.startDate,
+    endDate: revisedEnd,
+    sHour: initial.sHour,
+    eHour: '',
+    notes: 'Saved by HEA',
+    dogs: [{ id: ids[0], dogName: 'Synthetic second dog' }],
+  });
+
   await ref.update({ archived: true });
   expect(
     await editor.call(
       tool,
-      { ...intent, revision: 3, idempotencyKey: 'archived-intent' },
+      { ...intent, revision: 4, idempotencyKey: 'archived-intent' },
       true,
     ),
   ).toEqual({ error: 'invalidState' });
@@ -940,7 +971,7 @@ test('a scoped MCP patch edits only an owned draft and shares the form revision 
   expect(
     await editor.call(
       tool,
-      { ...intent, revision: 3, idempotencyKey: 'committed-intent' },
+      { ...intent, revision: 4, idempotencyKey: 'committed-intent' },
       true,
     ),
   ).toEqual({ error: 'invalidState' });
