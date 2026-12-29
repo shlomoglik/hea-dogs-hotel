@@ -35,3 +35,21 @@ At `633ac7c58a24425e51ed90bce82286ff70d7cd97`, the named **HEA official SDK OAut
 The test reads the current transport's localhost and Origin guidance. The reference issuer issues opaque tokens. It checks the resource via authenticated introspection, and HEA independently checks active account and consent on each request. The fixture interaction and preregistered client are local test boundaries. [Current Streamable HTTP transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
 
 The implementation at `b6002883e1863453cf75a9c18b050ac3a67320df` passed `npm run build:demo` and `npm test -- --runInBand` (178 unit tests). At the proof test revision above, `npm run type-check`, `npm run lint`, `npm run test:mcp:oauth` and the ordinary `npm run test:mcp` passed. The ordinary run used system Chromium with standalone Inspector CLI 1.0.10 and passed all 21 tests. The dedicated proof command also refused to start with both test variables unset. The bounded npm install was removed after testing. A duplicate regression launch failed to bind the already-used Auth port during disk recovery. The original regression completed successfully.
+
+## Independent Inspector client
+
+The same reference fixture can exercise the official Inspector CLI 2.21.0. In the disposable install directory, add the exact package alongside the issuer using the same npm options.
+
+```sh
+npm --cache "$trial_dir/cache" install --prefix "$trial_dir" \
+  --ignore-scripts --no-audit --no-fund --save-exact \
+  oidc-provider@9.16.4 @modelcontextprotocol/inspector@2.21.0
+HEA_LOCAL_MCP_OAUTH_PROOF=1 \
+  HEA_TEST_OIDC_PROVIDER="$trial_dir/node_modules/oidc-provider/lib/index.js" \
+  HEA_TEST_INSPECTOR_OAUTH="$trial_dir/node_modules/.bin/mcp-inspector" \
+  npm run test:mcp:oauth
+```
+
+This option requires Linux `script` to supply the interactive CLI a pseudo-terminal. It disables automatic browser launch and uses a private disposable Inspector state and secret directory. The test follows only the local issuer redirects. The HEA consent screen runs in a real browser. The reference issuer login and callback navigation are scripted. Inspector itself discovers the resource and issuer, chooses S256, receives the callback, exchanges the code, stores the credentials, and authenticates later calls. The fixture supplies no Bearer header to Inspector.
+
+Inspector 2.21.0 negotiated Streamable HTTP `2025-11-25`, listed and called the approved `list_my_dogs` and `create_dog` tools, reopened the created record through the list tool, rejected the unavailable booking tool, and lost access after HEA revocation. The SDK mode remains independent and verifies the other OAuth negatives. The initial parallel Playwright attempts stopped before OAuth because of PATH and then working-directory configuration. Running Next from the repository root corrected both. Hosted client interoperability, a hosted identity redirect and newer MCP wire versions remain unverified. [Official Inspector CLI](https://github.com/modelcontextprotocol/inspector/tree/main/clients/cli) · [Staging readiness](mcp-staging-readiness.md)
