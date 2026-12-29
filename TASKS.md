@@ -1,3 +1,7 @@
+# MCP local grant lifecycle · 2026-12-29 UTC
+
+#18 · `feature-mcp-draft-update` from verified `ce5a11d`. Checkpoint adds the exact demo/runtime gate and owner-scoped, transactional grant metadata changes. Next connect the loopback adapter, add bilingual settings and exercise the browser journey. Keep hosted OAuth, #17 and GitHub Actions separate.
+
 # MCP independent client · 2026-12-29 UTC
 
 #18 · `feature-mcp-draft-update`, last verified draft-edit head `9449e01`. Added the opt-in offline test using official standalone Inspector CLI 1.0.10. The full Inspector 2.21.0 bundle hit local disk limits. See [client, reproduction and authorization notes](docs/mcp-inspector.md). Next action is exact-head local verification and review branch push, followed by the proposed synthetic grant lifecycle slice. No PR, Actions, hosted changes or changes to #17.
