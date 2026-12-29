@@ -107,6 +107,7 @@ export async function startEmulator(options: IOptions = {}) {
     authorize: links.authorize,
     revoke: links.revoke,
     requestConnection: links.requestConnection,
+    startHandoff: links.startHandoff,
     async close() {
       try {
         await links.clear();

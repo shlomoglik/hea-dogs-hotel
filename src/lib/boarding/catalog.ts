@@ -8,6 +8,11 @@ function words(en: string, he: string): IText {
 }
 
 export const catalog = {
+  mcpHandoff: words('Assistant connection request', 'בקשת חיבור לעוזר'),
+  mcpVerifyHandoff: words('Use an email sign-in link to verify your address and open the connection request.', 'השתמשו בקישור התחברות במייל כדי לאמת את הכתובת ולפתוח את בקשת החיבור.'),
+  mcpHandoffHelp: words('Review the requested permissions before allowing the assistant to access your account.', 'אפשר לעיין בהרשאות המבוקשות לפני מתן גישה לעוזר.'),
+  mcpReviewHandoff: words('Review permissions', 'סקירת הרשאות'),
+  mcpHandoffUnavailable: words('This request is unavailable for this account or has expired.', 'הבקשה אינה זמינה לחשבון הזה או שפג תוקפה.'),
   mcpConnections: words('Local assistant connections', 'חיבורי עוזר מקומיים'),
   mcpLocalOnly: words('Available in the local emulator only.', 'זמין רק באמולטור המקומי.'),
   mcpNoConnections: words('No connection requests or grants.', 'אין בקשות חיבור או הרשאות.'),

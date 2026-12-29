@@ -16,6 +16,7 @@ import {
   sendEmailLink,
 } from '@/lib/firebase/signInMethods';
 import { clientAuth } from '@/lib/firebase';
+import { mcpHandoffId, rememberMcpHandoff } from '@/lib/boarding/mcpHandoff';
 import type { IKey } from '@/lib/boarding/catalog';
 import { Brand, LanguageButton, Field, Problem } from '../common/Boarding';
 
@@ -34,12 +35,14 @@ export function AuthCard({ children }: PropsWithChildren) {
   );
 }
 
-export function LoginModal() {
+export function LoginModal({
+  handoffLogin = false,
+}: { handoffLogin?: boolean } = {}) {
   const { t } = useLanguage();
   const [signup, setSignup] = useState(false);
   const [error, setError] = useState<IKey>();
   const [busy, setBusy] = useState(false);
-  const [emailMode, setEmailMode] = useState(false);
+  const [emailMode, setEmailMode] = useState(handoffLogin);
   const [sent, setSent] = useState(false);
 
   async function google() {
@@ -83,7 +86,10 @@ export function LoginModal() {
       setBusy(true);
       setError(undefined);
       try {
-        await sendEmailLink(email);
+        const handoff =
+          handoffLogin && mcpHandoffId.safeParse(window.location.hash.slice(1));
+        if (handoff && handoff.success) rememberMcpHandoff(handoff.data);
+        await sendEmailLink(email, !!handoff && handoff.success);
         setSent(true);
       } catch {
         setError('emailLinkError');
@@ -112,7 +118,15 @@ export function LoginModal() {
       <form noValidate onSubmit={submit} className='stack'>
         <div>
           <h1>{t(signup ? 'join' : 'welcome')}</h1>
-          <p>{t(signup ? 'signupHelp' : 'signinHelp')}</p>
+          <p>
+            {t(
+              handoffLogin && emailMode
+                ? 'mcpVerifyHandoff'
+                : signup
+                  ? 'signupHelp'
+                  : 'signinHelp',
+            )}
+          </p>
         </div>
         <Field
           label='email'

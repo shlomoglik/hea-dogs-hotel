@@ -1,6 +1,6 @@
 # MCP first-time onboarding · 2026-12-29 UTC
 
-#16 · `feature-mcp-draft-update` from `b9bdf0c`. The existing HEA Email Link path can create a verified account through a Firebase Auth Emulator out-of-band link. Password registration does not verify the email. Checkpoint adds the one-time, verified-account-bound local handoff transaction. Next connect the trusted client and the HEA browser journey, then test the out-of-band mailbox proof without sending email.
+#16 · `feature-mcp-draft-update` from `b9bdf0c`. The existing HEA Email Link path can create a verified account through a Firebase Auth Emulator out-of-band link. Password registration does not verify the email. Checkpoint adds the one-time, verified-account-bound local handoff transaction. Implemented the trusted client and bilingual HEA browser journey. First clean emulator pass verified all 17 MCP tests. After correcting the handoff page lint finding and filtering the Firebase CLI test output for disposable mailbox action URLs, rerun on the exact implementation revision.
 
 # MCP local grant lifecycle · 2026-12-29 UTC
 

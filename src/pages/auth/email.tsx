@@ -12,6 +12,10 @@ import {
 } from '@/lib/firebase/signInMethods';
 import { AuthCard } from '@/lib/components/LoginModal/LoginModal';
 import { Field, Problem } from '@/lib/components/common/Boarding';
+import {
+  mcpHandoffPath,
+  rememberedMcpHandoff,
+} from '@/lib/boarding/mcpHandoff';
 import type { IKey } from '@/lib/boarding/catalog';
 
 export default function EmailLinkPage() {
@@ -42,7 +46,19 @@ export default function EmailLinkPage() {
       } else {
         await signInWithEmailLink(auth, email, href);
       }
-      await router.replace(intent ? '/app/settings/me' : '/');
+      const handoff =
+        !intent &&
+        router.query.heaMcpResume === '1' &&
+        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === 'demo-hea-boarding'
+          ? rememberedMcpHandoff()
+          : '';
+      await router.replace(
+        intent
+          ? '/app/settings/me'
+          : handoff
+            ? mcpHandoffPath + '#' + handoff
+            : '/',
+      );
     } catch {
       setError('emailLinkInvalid');
     } finally {

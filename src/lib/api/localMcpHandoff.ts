@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import { BoardingError, keySchema } from '../boarding/model';
@@ -37,33 +38,50 @@ export async function finishLocalHandoff(
   { db, actor }: ICustomerContext,
   { id, action }: z.output<typeof mcpHandoffAction>,
 ) {
-  const account = await requireLocalMcpCustomer(actor);
   const ref = localHandoffs(db).doc(id);
-  await db.runTransaction(async (transaction) => {
-    const parsed = recordSchema.safeParse((await transaction.get(ref)).data());
-    if (
-      !parsed.success ||
-      parsed.data.email !== account.email?.toLowerCase() ||
-      (parsed.data.expectedUid && parsed.data.expectedUid !== actor.uid)
-    )
-      throw new BoardingError('notFound', 404);
-    const record = parsed.data;
-    if (record.state !== 'open' || record.expires <= Date.now())
-      throw new BoardingError('conflict', 409);
-    if (action === 'claim') {
-      transaction.create(connectionRecords(db, actor.uid).doc(id), {
-        client: localMcpClient,
-        scopes: record.scopes,
-        expires: record.expires,
-        state: 'pending',
+  let outcome = 'denied';
+  try {
+    const account = await requireLocalMcpCustomer(actor);
+    await db.runTransaction(async (transaction) => {
+      const parsed = recordSchema.safeParse(
+        (await transaction.get(ref)).data(),
+      );
+      if (
+        !parsed.success ||
+        parsed.data.email !== account.email?.toLowerCase() ||
+        (parsed.data.expectedUid && parsed.data.expectedUid !== actor.uid)
+      )
+        throw new BoardingError('notFound', 404);
+      const record = parsed.data;
+      if (record.state !== 'open' || record.expires <= Date.now())
+        throw new BoardingError('conflict', 409);
+      if (action === 'claim') {
+        transaction.create(connectionRecords(db, actor.uid).doc(id), {
+          client: localMcpClient,
+          scopes: record.scopes,
+          expires: record.expires,
+          state: 'pending',
+        });
+      }
+      transaction.update(ref, {
+        uid: actor.uid,
+        state: action === 'claim' ? 'claimed' : 'declined',
       });
-    }
-    transaction.update(ref, {
-      uid: actor.uid,
-      state: action === 'claim' ? 'claimed' : 'declined',
     });
-  });
-  return { ok: true };
+    outcome = 'accepted';
+    return { ok: true };
+  } finally {
+    console.info(
+      JSON.stringify({
+        at: new Date().toISOString(),
+        actor: actor.uid,
+        client: localMcpClient,
+        action: action === 'claim' ? 'claim_handoff' : 'decline_handoff',
+        target: createHash('sha256').update(id).digest('hex').slice(0, 16),
+        outcome,
+      }),
+    );
+  }
 }
 
 export async function removeLocalHandoff(

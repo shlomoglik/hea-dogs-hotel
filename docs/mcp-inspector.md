@@ -62,3 +62,19 @@ The screen and management APIs require the explicit local opt-in, the exact demo
 ### Verified run
 
 On implementation commit `7aaa8f8941e25276a2bf05629997765a5da26f40`, type-check, lint, 178 unit tests and the demo build passed. The clean Auth and Firestore run passed 14 Playwright tests, including the local client lifecycle and the previously verified Inspector 1.0.10 interoperability test. Both settings APIs and the settings page returned 404 on a separate local Next process with the opt-in disabled. No GitHub Actions run was started.
+
+## First-time handoff
+
+With the local demo running and the same connection opt-in set, ask the local client to prepare a request for a disposable mailbox that ends in `@example.test`.
+
+```sh
+HEA_MCP_HANDOFF_EMAIL=demo-first-connection@example.test npm run demo:mcp-client
+```
+
+Open the HEA link displayed by the client. The fragment carries a request identifier, and the client keeps its independent bearer grant in memory. HEA uses the standard Email Link sign-in and asks for the mailbox address on the callback page. Retrieve the verification link from the local Firebase Auth Emulator mailbox (`/emulator/v1/projects/demo-hea-boarding/oobCodes` on port 9099). Use a disposable browser and keep the emulator verification link private. No external email is sent. Same-tab verification resumes the request automatically. If verification opens a separate browser tab, reopen the original HEA handoff link after signing in.
+
+Ordinary password registration leaves the email unverified. The handoff only accepts a current verified Firebase customer whose email matches the intended mailbox. If the account existed before the request, HEA also requires its original UID. Request staging creates no account, workspace profile or grant. The customer can decline, or can review and explicitly allow a subset in **Local assistant connections**. Each request can be claimed or declined once, within its original five-minute window. Neither action confers access on its own. Tool permissions become active only after the separate scope consent. An existing verified account still uses its single surviving workspace and profile.
+
+The local server logs claim and decline outcomes with the synthetic actor UID, client, action and a fingerprint of the request target. It keeps email addresses, scopes, verification codes, links, and credentials out of those events. Sign-in proof here comes from consumption of an emulator mailbox action with the normal Firebase flow. Live delivery, real email ownership, production client onboarding, OAuth and the modern Inspector remain outside this test.
+
+The new browser coverage is `tests/e2e/mcp-handoff.e2e.ts` and runs under `npm run test:mcp` after `npm run build:demo`. Its screenshots are `.local/screenshots/mcp-handoff-{he,en}-{sign-in,consent,owned-dog}.png`. The MCP test runner filters Firebase CLI mailbox action URLs from its transcript and discards the private temporary CLI debug directory.

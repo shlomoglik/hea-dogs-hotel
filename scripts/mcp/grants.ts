@@ -10,6 +10,13 @@ import {
   mcpScopes,
   mcpScopeSelection,
 } from '../../src/lib/boarding/mcpConnections';
+import {
+  localHandoffs,
+  readLocalHandoff,
+  removeLocalHandoff,
+  syntheticEmail,
+} from '../../src/lib/api/localMcpHandoff';
+import { mcpHandoffPath } from '../../src/lib/boarding/mcpHandoff';
 import type { DocumentReference } from 'firebase-admin/firestore';
 import { keySchema } from '../../src/lib/boarding/model';
 import { roleFor } from '../../src/lib/firebase/target';
@@ -50,13 +57,21 @@ export function syntheticLinker(
       expires: number;
     }
   >();
+  const handoffs = new Map<
+    string,
+    {
+      ref: DocumentReference;
+      email: string;
+      expires: number;
+      scopes: ILink['scopes'];
+    }
+  >();
   async function account(uid: string): Promise<IActor> {
     assertIsolated();
     const user = await admin.auth().getUser(uid);
     const role = roleFor(uid, process.env);
     if (
       !keySchema.safeParse(uid).success ||
-      !uid.startsWith('demo-') ||
       role !== 'customer' ||
       user.disabled ||
       !user.emailVerified ||
@@ -114,6 +129,69 @@ export function syntheticLinker(
     return { id: ref.id, token };
   }
 
+  async function startHandoff(address: string, offered: unknown) {
+    assertIsolated();
+    const db = admin.firestore();
+    const records = localHandoffs(db);
+    const email = syntheticEmail.parse(address.trim().toLowerCase());
+    const requested = mcpScopeSelection.parse(offered);
+    const existing = await admin
+      .auth()
+      .getUserByEmail(email)
+      .catch((error) => {
+        if (error.code === 'auth/user-not-found') return null;
+        throw error;
+      });
+    const id = randomBytes(24).toString('base64url');
+    const ref = records.doc(id);
+    const expires = now() + lifetime;
+    const token = randomBytes(32).toString('base64url');
+    await ref.create({
+      email,
+      expectedUid: existing?.uid ?? null,
+      uid: null,
+      expires,
+      scopes: requested,
+      state: 'open',
+    });
+    handoffs.set(hash(token), { ref, email, expires, scopes: requested });
+    return { url: 'http://127.0.0.1:3300' + mcpHandoffPath + '#' + id, token };
+  }
+
+  async function authorizeConnection(
+    uid: string,
+    email: string,
+    ref: DocumentReference,
+    expires: number,
+    allowed: ILink['scopes'],
+  ): Promise<{ actor: IActor; grant: IGrant } | null> {
+    if (expires <= now()) return null;
+    const actor = await account(uid).catch(() => null);
+    if (!actor || actor.email.toLowerCase() !== email.toLowerCase())
+      return null;
+    const record = await readConnection(ref);
+    if (
+      record?.state !== 'active' ||
+      record.expires !== expires ||
+      record.expires <= now() ||
+      record.scopes.some((scope) => !allowed.includes(scope))
+    )
+      return null;
+    return {
+      actor,
+      grant: {
+        clientId: client,
+        issuer,
+        resource,
+        consent: true,
+        scopes: record.scopes,
+        uid: actor.uid,
+        email: actor.email,
+        expires,
+      },
+    };
+  }
+
   async function authenticate(
     header?: string,
   ): Promise<{ actor: IActor; grant: IGrant } | null> {
@@ -122,31 +200,37 @@ export function syntheticLinker(
     const key = hash(token);
     const connection = connections.get(key);
     if (connection) {
-      if (connection.expires <= now()) return null;
-      const actor = await account(connection.actor.uid).catch(() => null);
-      if (!actor || actor.email !== connection.actor.email) return null;
-      const record = await readConnection(connection.ref);
+      const linked = await authorizeConnection(
+        connection.actor.uid,
+        connection.actor.email,
+        connection.ref,
+        connection.expires,
+        connection.scopes,
+      );
+      return connections.get(key) === connection ? linked : null;
+    }
+    const handoff = handoffs.get(key);
+    if (handoff) {
+      if (handoff.expires <= now()) return null;
+      const record = await readLocalHandoff(handoff.ref);
       if (
-        record?.state !== 'active' ||
-        record.expires !== connection.expires ||
-        record.expires <= now() ||
-        connections.get(key) !== connection ||
-        record.scopes.some((scope) => !connection.scopes.includes(scope))
+        record?.state !== 'claimed' ||
+        !record.uid ||
+        record.email !== handoff.email ||
+        (record.expectedUid && record.expectedUid !== record.uid)
       )
         return null;
-      return {
-        actor,
-        grant: {
-          clientId: client,
-          issuer,
-          resource,
-          consent: true as const,
-          scopes: record.scopes,
-          uid: actor.uid,
-          email: actor.email,
-          expires: record.expires,
-        },
-      };
+      const ref = connectionRecords(admin.firestore(), record.uid).doc(
+        handoff.ref.id,
+      );
+      const linked = await authorizeConnection(
+        record.uid,
+        handoff.email,
+        ref,
+        handoff.expires,
+        handoff.scopes,
+      );
+      return handoffs.get(key) === handoff ? linked : null;
     }
     const grant = active.get(key);
     if (
@@ -170,13 +254,19 @@ export function syntheticLinker(
   return {
     authorize,
     requestConnection,
+    startHandoff,
     authenticate,
     revoke: (token: string) => active.delete(hash(token)),
     async clear() {
       active.clear();
       const refs = [...connections.values()].map(({ ref }) => ref);
       connections.clear();
-      await Promise.all(refs.map((ref) => ref.delete()));
+      const pending = [...handoffs.values()];
+      handoffs.clear();
+      await Promise.all([
+        ...refs.map((ref) => ref.delete()),
+        ...pending.map(({ ref }) => removeLocalHandoff(admin.firestore(), ref)),
+      ]);
     },
   };
 }

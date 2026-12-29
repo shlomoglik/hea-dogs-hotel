@@ -1,5 +1,8 @@
-import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { createInterface } from 'node:readline';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const project = 'demo-hea-boarding';
 const env = {
@@ -52,6 +55,31 @@ function run(command, args) {
   if (result.error) throw result.error;
   process.exitCode = result.status ?? 1;
 }
+// Firebase prints synthetic mailbox action URLs while running Auth. Keep that
+// output out of the MCP test transcript; tests use the loopback OOB API.
+function runPrivateMcpTests(command, args) {
+  const debug = mkdtempSync(join(tmpdir(), 'hea-mcp-emulators-'));
+  const child = spawn(command, args, {
+    env: { ...env, FIREBASE_DEBUG_PATH: debug },
+    stdio: ['inherit', 'pipe', 'pipe'],
+  });
+  for (const [input, output] of [
+    [child.stdout, process.stdout],
+    [child.stderr, process.stderr],
+  ]) {
+    createInterface({ input }).on('line', (line) => {
+      if (!/oobCode(?:=|%3D)/i.test(line)) output.write(line + '\n');
+    });
+  }
+  child.on('error', () => {
+    console.error('Could not start the local MCP emulator suite.');
+    process.exitCode = 1;
+  });
+  child.on('close', (status) => {
+    rmSync(debug, { recursive: true, force: true });
+    process.exitCode = status ?? 1;
+  });
+}
 const which = process.argv[2];
 if (which === 'build') run('next', ['build', '--webpack']);
 else if (which === 'manager-notifications') run('tsx', ['scripts/simulate-manager-notifications.ts']);
@@ -68,7 +96,8 @@ else if (which === 'test' || which === 'dev' || which === 'mcp') {
   delete env.FIRESTORE_EMULATOR_HOST;
   delete env.FIREBASE_STORAGE_EMULATOR_HOST;
   delete env.STORAGE_EMULATOR_HOST;
-  run('firebase', [
+  const launch = which === 'mcp' ? runPrivateMcpTests : run;
+  launch('firebase', [
     'emulators:exec',
     '--project',
     project,
@@ -77,7 +106,7 @@ else if (which === 'test' || which === 'dev' || which === 'mcp') {
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
       : which === 'mcp'
-        ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts mcp-connections.e2e.ts'
+        ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts mcp-connections.e2e.ts mcp-handoff.e2e.ts'
         : 'playwright test',
   ]);
 } else throw new Error('Choose build, test, mcp, mcp-client, dev, email-retry or manager-notifications');
