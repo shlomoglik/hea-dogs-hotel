@@ -57,6 +57,21 @@ export async function suggestHandoff(
     handoff,
   );
   const requested = projection[anchor];
+  function result(slot: ReturnType<typeof nextHandoffSlot>) {
+    return {
+      timeZone: hotelZone,
+      handoff,
+      requested: {
+        date: anchor,
+        ...requested,
+        ...(time && { time, timeStatus: handoffTime(requested, time) }),
+      },
+      slot,
+      stayRestrictionsChecked: !!(slot && opposite),
+      capacityChecked: false,
+    };
+  }
+
   for (const day of search.days) {
     const slot = nextHandoffSlot(projection, { ...search, days: [day] });
     if (!slot) continue;
@@ -89,19 +104,4 @@ export async function suggestHandoff(
     return result(slot);
   }
   return result(null);
-
-  function result(slot: ReturnType<typeof nextHandoffSlot>) {
-    return {
-      timeZone: hotelZone,
-      handoff,
-      requested: {
-        date: anchor,
-        ...requested,
-        ...(time && { time, timeStatus: handoffTime(requested, time) }),
-      },
-      slot,
-      stayRestrictionsChecked: !!(slot && opposite),
-      capacityChecked: false,
-    };
-  }
 }
