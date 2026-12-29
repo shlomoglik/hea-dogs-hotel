@@ -5,7 +5,7 @@ import {
   localMcpConnectionsEnabled,
 } from '@/lib/api/localMcpConnections';
 
-const list = endpoint('GET', 'signedIn', empty, (context) =>
+const list = endpoint('GET', 'verifiedCustomer', empty, (context) =>
   listLocalConnections(context),
 );
 

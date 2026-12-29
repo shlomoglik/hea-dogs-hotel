@@ -9,7 +9,7 @@ import { BoardingError, keySchema, type IRole } from '../boarding/model';
 export type IActor = { uid: string; email: string; name: string; role: IRole };
 export type ICustomerContext = { db: Firestore; actor: IActor };
 type IContext = ICustomerContext & { request: NextApiRequest };
-type IAccess = 'signedIn' | 'staff' | 'admin';
+type IAccess = 'signedIn' | 'verifiedCustomer' | 'staff' | 'admin';
 
 async function requireActor(
   request: NextApiRequest,
@@ -31,6 +31,8 @@ async function requireActor(
     throw new BoardingError('unauthorized', 401);
   const role = roleFor(uid, process.env);
   if (
+    (access === 'verifiedCustomer' &&
+      (role !== 'customer' || identity.email_verified !== true)) ||
     (access === 'admin' && role !== 'admin') ||
     (access === 'staff' && role === 'customer')
   ) {

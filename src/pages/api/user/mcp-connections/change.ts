@@ -8,7 +8,7 @@ import { mcpConnectionChange } from '@/lib/boarding/mcpConnections';
 
 const change = endpoint(
   'PATCH',
-  'signedIn',
+  'verifiedCustomer',
   mcpConnectionChange,
   changeLocalConnection,
 );

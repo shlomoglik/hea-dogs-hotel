@@ -6,7 +6,7 @@ import { mcpHandoffAction } from '@/lib/boarding/mcpHandoff';
 
 const finish = endpoint(
   'POST',
-  'signedIn',
+  'verifiedCustomer',
   mcpHandoffAction,
   finishLocalHandoff,
 );

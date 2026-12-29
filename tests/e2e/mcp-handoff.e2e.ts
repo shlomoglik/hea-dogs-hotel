@@ -133,7 +133,7 @@ for (const lang of ['he', 'en'] as const) {
         expect((await change(request, id, 'claim')).status()).toBe(401);
         // The first token was minted before mailbox verification of the outsider.
         expect((await change(request, id, 'claim', unverified)).status()).toBe(
-          404,
+          403,
         );
         expect((await change(request, id, 'claim', wrong)).status()).toBe(404);
         expect((await change(request, id, 'decline', wrong)).status()).toBe(
@@ -321,12 +321,49 @@ test('expired handoffs and unverified intended accounts cannot stage a grant', a
     await deniedAtTransport(adapter.resource, unverifiedHandoff.token);
     await auth.updateUser(uid, { emailVerified: true });
     const verified = 'Bearer ' + (await token(uid));
+    // A separate session verified the mailbox. The original token still
+    // carries email_verified=false and cannot manage the new connection.
+    const stale = { authorization: unverified };
+    const base = '/api/user/mcp-connections';
+    const claim = await change(request, id, 'claim', unverified);
+    const list = await request.get(base, { headers: stale });
+    const approve = await request.patch(base + '/change', {
+      headers: stale,
+      data: { action: 'allow', id, scopes: ['dogs:read'], consent: true },
+    });
+    expect([claim.status(), list.status(), approve.status()]).toEqual([
+      403, 403, 403,
+    ]);
+    expect((await records.get()).empty).toBe(true);
+    await deniedAtTransport(adapter.resource, unverifiedHandoff.token);
+    const attempts = await Promise.all([
+      change(request, id, 'claim', verified),
+      change(request, id, 'claim', verified),
+    ]);
+    expect(attempts.map((response) => response.status()).sort()).toEqual([
+      200, 409,
+    ]);
+    expect((await records.get()).size).toBe(1);
+    const pending = await records.doc(id).get();
+    expect(pending.get('state')).toBe('pending');
+    for (const data of [
+      { action: 'allow', consent: true, scopes: ['dogs:read'], id },
+      { action: 'revoke', id },
+    ]) {
+      const response = await request.patch(base + '/change', {
+        headers: stale,
+        data,
+      });
+      expect(response.status()).toBe(403);
+    }
+    expect((await records.doc(id).get()).data()).toEqual(pending.data());
+    await deniedAtTransport(adapter.resource, unverifiedHandoff.token);
     clock = now - 6 * 60 * 1000;
     const expired = await adapter.startHandoff(email, ['dogs:read']);
     expect(
       (await change(request, idFrom(expired.url), 'claim', verified)).status(),
     ).toBe(409);
-    expect((await records.get()).empty).toBe(true);
+    expect((await records.doc(idFrom(expired.url)).get()).exists).toBe(false);
     await deniedAtTransport(adapter.resource, expired.token);
   } finally {
     await adapter.close();
