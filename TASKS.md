@@ -1,3 +1,7 @@
+# MCP routed Inspector and refresh lifecycle
+
+On `feature-mcp-draft-update` from `c9dc7928e955553d3f32c965396b3307dba22a1b`, Inspector 2.21.0 passed two local browser-binding tests at `739abbe`. It opened a genuine issuer interaction, used HEA's Firebase sign-in and selected read consent in the browser, and received the actual callback. Dog listing succeeded and disconnect denied the next call. The SDK-only refresh fixture now uses separate issuer processes and bounded lifetimes. Exact refresh verification is in progress. No hosted setup, PR or Actions.
+
 # MCP browser authorization bridge
 
 On `feature-mcp-draft-update`, exact revision `ba68cbfe31e6b4e2f7e2fdce59ef7d89b148ac9b` passed type-check, lint and both local browser binding tests. The SDK started genuine authorization, an existing verified Firebase user signed in through HEA and explicitly selected dog listing, and the SDK exchanged the callback code with S256 and called the scoped tool. The run covered wrong client and account, foreign origin, missing issuer cookie, challenge mismatch, replay, cancel, expiry and revoke before exchange or tool use. The app build, issuer restart proof and reference SDK OAuth regression passed on `109e5292877d4bfe6a30b46910b9cea70b8638f0`; the subsequent change is test-only. No hosted setup, PR or Actions. Next is separately approved hosted Staging preparation and the future private ChatGPT client gate. [Browser proof](docs/mcp-oidc-browser.md) · [Staging readiness](docs/mcp-staging-readiness.md)

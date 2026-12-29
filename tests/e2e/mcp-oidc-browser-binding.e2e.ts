@@ -364,8 +364,9 @@ test(
     const uid = 'demo-oidc-routed-owner';
     const credentials = await seed(uid);
     await admin.auth().updateUser(uid, { emailVerified: true });
-    let verifierIssuer:
-      Awaited<ReturnType<typeof createBrowserIssuer>> | undefined;
+    const issuerRuntime: {
+      verifier?: Awaited<ReturnType<typeof createBrowserIssuer>>;
+    } = {};
     const mcp = await startEmulator({
       enabled: true,
       audit: () => {},
@@ -373,8 +374,8 @@ test(
         issuer: new URL(issuer),
         scopes,
         async verifyAccessToken(bearer) {
-          if (!verifierIssuer) return null;
-          const { provider, grants } = verifierIssuer;
+          if (!issuerRuntime.verifier) return null;
+          const { provider, grants } = issuerRuntime.verifier;
           const access = await provider.AccessToken.find(bearer);
           if (!access?.grantId || access.clientId !== localMcpClient)
             return null;
@@ -400,7 +401,8 @@ test(
       cookieKey: randomUUID(),
       refresh: !inspector,
     };
-    verifierIssuer = await createBrowserIssuer(issuerOptions);
+    const verifierIssuer = await createBrowserIssuer(issuerOptions);
+    issuerRuntime.verifier = verifierIssuer;
     let worker: ChildProcess | undefined;
     async function restartIssuer() {
       if (worker) await stopIssuer(worker);
