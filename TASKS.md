@@ -1,3 +1,7 @@
+# MCP Hydra candidate gate
+
+On `feature-mcp-draft-update` from `0165e46cf11f44ec7d72620734996c516add694a`, pinned the official Hydra OSS v26.2.0 Linux SQLite distribution and added an opt-in loopback probe. Both flag modes reached login for an unregistered standard `resource` but rejected an unregistered Ory `audience`. Stop before login acceptance, Firebase integration or token exchange. Next decision is to evaluate a verified newer distribution or obtain owner approval for a different issuer evaluation. No hosted setup, PR or Actions. [Hydra evidence and reproduction](docs/mcp-hydra-candidate.md)
+
 # MCP external client and Staging readiness
 
 On `feature-mcp-draft-update` from `58bac40`, added the owner decision and rollout document for a future Staging-only MCP trial. At test revision `287f4387d51c293f338124ed902118f129cd9c8f`, Inspector 2.21.0 independently completed discovery and OAuth code/PKCE without an injected bearer. The browser HEA approval and scripted issuer callback permitted read and create, with missing-scope and revoked access denied. The official SDK OAuth case, TypeScript, ESLint and 178 unit tests passed at the same revision.
