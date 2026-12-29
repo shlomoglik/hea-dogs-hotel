@@ -1,1 +1,1 @@
-export { default, getServerSideProps } from './me';
+export { default } from './me';

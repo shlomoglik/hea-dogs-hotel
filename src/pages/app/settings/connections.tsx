@@ -160,10 +160,23 @@ export default function ConnectionSettings() {
   const { role, t, user } = useUserContext();
   return (
     <div className='narrow stack'>
-      <Link href='/app/settings/me'>{t('profile')}</Link>
+      <Link href='/app'>{t('home')}</Link>
       <Heading title='mcpConnections' subtitle={t('mcpLocalOnly')} />
       {role === 'customer' ? (
-        <CustomerConnections key={user.uid} />
+        <>
+          <Panel title='mcpGuide'>
+            <ol>
+              <li>{t('mcpGuideStart')}</li>
+              <li>{t('mcpGuideAllow')}</li>
+              <li>{t('mcpGuideRevoke')}</li>
+            </ol>
+          </Panel>
+          {user.emailVerified ? (
+            <CustomerConnections key={user.uid} />
+          ) : (
+            <Problem code='mcpVerifyHandoff' />
+          )}
+        </>
       ) : (
         <Problem code='forbidden' />
       )}

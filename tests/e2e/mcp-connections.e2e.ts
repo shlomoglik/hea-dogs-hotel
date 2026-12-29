@@ -129,11 +129,18 @@ for (const [lang, mobile] of [
         expect((await ref.get()).data()).toEqual(original);
 
         await login(page, lang, uid);
-        await page
-          .getByRole('navigation')
-          .getByRole('link', { name: t('profile') })
-          .click();
-        await page.getByRole('link', { name: t('mcpConnections') }).click();
+        if (!mobile) await page.goto('/app');
+        const connect = page.getByRole('link', { name: t('mcpConnectAgent') });
+        await expect(connect).toHaveCount(1);
+        await expect(connect).toBeInViewport();
+        await capture(page, 'mcp-dashboard-cta-' + lang);
+        await connect.click();
+        await expect(
+          page.getByRole('heading', { name: t('mcpGuide') }),
+        ).toBeVisible();
+        await expect(page.getByText(t('mcpGuideStart'))).toBeVisible();
+        expect((await ref.get()).data()).toEqual(original);
+        expect(await status(adapter.resource, pending.token)).toBe(401);
         await expect(
           page.getByRole('heading', { name: t('mcpConnections') }),
         ).toBeVisible();
@@ -284,5 +291,49 @@ test('expired MCP requests cannot be approved and an expired grant loses access'
   } finally {
     await adapter.close();
     await db.recursiveDelete(owner);
+  }
+});
+
+test('dashboard connection entry respects the emulator flag and customer role', async ({
+  browser,
+  request,
+}) => {
+  const enabled = process.env.HEA_LOCAL_MCP_CONNECTIONS === '1';
+  const t = labels('en');
+  const { context, page } = await open(browser, 'en', false);
+  try {
+    await login(page, 'en', enabled ? 'demo-desk' : 'demo-mcp-dashboard-off');
+    for (const route of ['/', '/app']) {
+      await page.goto(route);
+      await expect(
+        page.getByRole('heading', { name: t('home') }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('link', { name: t('mcpConnectAgent') }),
+      ).toHaveCount(0);
+    }
+    if (enabled) {
+      await page.goto('/app/settings/connections');
+      await expect(page.getByRole('alert')).toHaveText(t('forbidden'));
+      await expect(
+        page.getByRole('heading', { name: t('mcpGuide') }),
+      ).toHaveCount(0);
+    } else {
+      for (const path of [
+        '/app/settings/connect',
+        '/app/settings/connections',
+        '/api/user/mcp-connections',
+      ]) {
+        expect((await request.get(path)).status()).toBe(404);
+      }
+      expect(
+        (await request.patch('/api/user/mcp-connections/change')).status(),
+      ).toBe(404);
+      expect(
+        (await request.post('/api/user/mcp-connections/handoff')).status(),
+      ).toBe(404);
+    }
+  } finally {
+    await context.close();
   }
 });

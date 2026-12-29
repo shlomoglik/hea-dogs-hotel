@@ -35,7 +35,7 @@ Inspector 1.0.10 is deprecated and reaches end of life on January 1, 2027. Use i
 
 ## Local connection settings
 
-The synthetic customer opens **Profile → Local assistant connections**. A trusted loopback client first prepares a short-lived request for that verified demo account. The customer chooses a subset of the proposed operations and checks a separate connection permission box before enabling that client. Changing the selection clears the checkbox. An existing grant cannot expand its scope. The settings show the client, scopes, expiry and current state, with a revoke action on active grants.
+The synthetic customer opens **Home → Connect my agent**. A trusted loopback client first prepares a short-lived request for that verified demo account. The customer chooses a subset of the proposed operations and checks a separate connection permission box before enabling that client. Changing the selection clears the checkbox. An existing grant cannot expand its scope. The settings show the client, scopes, expiry and current state, with a revoke action on active grants.
 
 The browser and authenticated settings API handle grant metadata only. The trusted local client retains its opaque credential in memory, outside the browser and logs. Firestore holds pending/active/revoked metadata under the authenticated account, with direct browser Firestore access denied by existing rules. MCP checks the live record and current account eligibility before each request. Revocation and expiry reject new calls, including from an already-connected client. An operation already authorized and dispatched may complete. The five-minute lifetime starts when the request is staged and is never extended by approval. Orderly client shutdown removes its metadata from the disposable Firestore emulator.
 
@@ -53,7 +53,7 @@ In a second trusted shell, supply `HEA_MCP_DEMO_PASSWORD` privately as an enviro
 npm run demo:mcp-client
 ```
 
-Sign in at `http://127.0.0.1:3300` as `demo-mcp-local-customer@example.test`. Open **Profile → Local assistant connections**, choose the scopes and allow the connection. Press Enter in the client terminal to list its tools. Revoke in the browser and press Enter again to see the connection denied. Type `quit` to finish and remove the synthetic account and grant. This helper expects a fresh demo session with no pre-existing fixture account.
+Sign in at `http://127.0.0.1:3300` as `demo-mcp-local-customer@example.test`. Open **Home → Connect my agent**, choose the scopes and allow the connection. Press Enter in the client terminal to list its tools. Revoke in the browser and press Enter again to see the connection denied. Type `quit` to finish and remove the synthetic account and grant. This helper expects a fresh demo session with no pre-existing fixture account.
 
 For automated evidence, use `npm run build:demo` and `npm run test:mcp` on the clean demo emulators. `HEA_CHROMIUM=/usr/bin/chromium` selects system Chromium. `HEA_INSPECTOR_CLI` adds the previously documented standalone Inspector interoperability check. The local lifecycle tests are in `tests/e2e/mcp-connections.e2e.ts`, with Hebrew mobile and English desktop captures at `.local/screenshots/mcp-connection-{he,en}-{consent,revoked}.png`.
 

@@ -87,7 +87,7 @@ async function run() {
       console.info(
         'Sign in at http://127.0.0.1:3300 using ' +
           email +
-          ' and your disposable password. Open Profile → Local assistant connections.',
+          ' and your disposable password. Open Home → Connect my agent.',
       );
       await inspect(adapter.resource, grant.token);
     } finally {
