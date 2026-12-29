@@ -58,3 +58,7 @@ Sign in at `http://127.0.0.1:3300` as `demo-mcp-local-customer@example.test`. Op
 For automated evidence, use `npm run build:demo` and `npm run test:mcp` on the clean demo emulators. `HEA_CHROMIUM=/usr/bin/chromium` selects system Chromium. `HEA_INSPECTOR_CLI` adds the previously documented standalone Inspector interoperability check. The local lifecycle tests are in `tests/e2e/mcp-connections.e2e.ts`, with Hebrew mobile and English desktop captures at `.local/screenshots/mcp-connection-{he,en}-{consent,revoked}.png`.
 
 The screen and management APIs require the explicit local opt-in, the exact demo project and both loopback emulators. No OAuth discovery, public client registration, hosted credential delivery, or modern Inspector 2.x compatibility is established. Connection permission cannot acknowledge booking terms, submit a booking, or authorize staff operations.
+
+### Verified run
+
+On implementation commit `7aaa8f8941e25276a2bf05629997765a5da26f40`, type-check, lint, 178 unit tests and the demo build passed. The clean Auth and Firestore run passed 14 Playwright tests, including the local client lifecycle and the previously verified Inspector 1.0.10 interoperability test. Both settings APIs and the settings page returned 404 on a separate local Next process with the opt-in disabled. No GitHub Actions run was started.

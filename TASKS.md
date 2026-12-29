@@ -1,6 +1,13 @@
 # MCP local grant lifecycle · 2026-12-29 UTC
 
-#18 · `feature-mcp-draft-update` from verified `ce5a11d`. Implemented owner-scoped grant management, loopback request staging, and bilingual Profile settings. Next verify with a fresh demo build and isolated `npm run test:mcp`. The first browser run exposed an unbound Firestore snapshot method in listing; corrected before rerunning. Keep hosted OAuth, #17 and GitHub Actions separate.
+#18 · `feature-mcp-draft-update` from `ce5a11d`. Verified implementation `7aaa8f8941e25276a2bf05629997765a5da26f40` at 05:36 UTC. Profile → Local assistant connections stages a synthetic request, approves an explicit scope subset and rejects future MCP calls after revocation or expiry. The browser receives metadata only. No hosted changes or changes to #17.
+
+- `npm run type-check`, `npm run lint`, `npm test -- --runInBand` (23 suites / 178 tests), and `npm run build:demo` passed.
+- `npm run test:mcp` with system Chromium and the pinned Inspector CLI 1.0.10 passed all 14 emulator tests, including three lifecycle tests. Captures are `.local/screenshots/mcp-connection-{he,en}-{consent,revoked}.png`.
+- `npm run demo:mcp-client` staged a request, reported access denied before approval, and exited cleanly. With the opt-in disabled, the settings page and both management APIs returned 404 in the local Next server.
+
+[Reproduction and remaining boundaries](docs/mcp-inspector.md). No PR or GitHub Actions. Modern Inspector 2.21.0 and the 2026-07-28 wire format remain unverified. Hosted OAuth and client enrollment are separate future work. Review the local prototype before selecting any deployment or OAuth approach.
+
 
 # MCP independent client · 2026-12-29 UTC
 
