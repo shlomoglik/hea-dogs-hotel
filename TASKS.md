@@ -1,6 +1,6 @@
 # MCP local security review · 2026-12-29 UTC
 
-Reviewed `d93f90e..38e4a79` on `feature-mcp-draft-update`. Fixed stale unverified sessions managing grants at `7d79fd55f96d022e74e8dab0787000945548b8b1`. Local type-check, lint, 178 unit tests, demo build and all 17 MCP tests passed, including the concurrent claim regression. Inspector 2.21.0 discovery and scoped read passed independently. [Audit and limits](docs/mcp-local-review.md). Full emulator suite in progress. Next collect the broad result and isolate failures. No PR or Actions.
+Reviewed `d93f90e..38e4a79` on `feature-mcp-draft-update`. Fixed stale unverified sessions managing grants at `7d79fd55f96d022e74e8dab0787000945548b8b1`. Local type-check, lint, 178 unit tests, demo build and all 17 MCP tests passed, including the concurrent claim regression. Inspector 2.21.0 discovery and scoped read passed independently. [Audit and limits](docs/mcp-local-review.md). Full emulator suite completed with 117 passing and 7 configuration skips. The 7 dedicated MCP checks passed in the separate 17-test run. Five MCP UI/API routes returned 404 with the flag off. No PR or Actions.
 
 # MCP first-time onboarding · 2026-12-29 UTC
 
