@@ -24,13 +24,13 @@ export function localMcpConnectionsEnabled() {
   );
 }
 
-const recordSchema = z.strictObject({
+export const localConnectionRecord = z.strictObject({
   client: z.literal(localMcpClient),
   scopes: mcpScopeSelection,
   expires: z.number().int().nonnegative(),
   state: z.enum(['pending', 'active', 'revoked']),
 });
-export type LocalConnectionRecord = z.output<typeof recordSchema>;
+export type LocalConnectionRecord = z.output<typeof localConnectionRecord>;
 
 export function connectionRecords(db: Firestore, uid: string) {
   if (!localMcpConnectionsEnabled()) throw new BoardingError('notFound', 404);
@@ -38,7 +38,7 @@ export function connectionRecords(db: Firestore, uid: string) {
 }
 
 export async function readConnection(ref: DocumentReference) {
-  const parsed = recordSchema.safeParse((await ref.get()).data());
+  const parsed = localConnectionRecord.safeParse((await ref.get()).data());
   return parsed.success ? parsed.data : null;
 }
 
@@ -68,7 +68,7 @@ export async function listLocalConnections(context: ICustomerContext) {
   const snapshot = await records.orderBy('expires', 'desc').get();
   const now = Date.now();
   return snapshot.docs.flatMap((doc): McpConnection[] => {
-    const parsed = recordSchema.safeParse(doc.data());
+    const parsed = localConnectionRecord.safeParse(doc.data());
     if (!parsed.success) return [];
     const record = parsed.data;
     return [
@@ -91,7 +91,9 @@ export async function changeLocalConnection(
   const records = await ownConnections(context);
   const ref = records.doc(change.id);
   await context.db.runTransaction(async (transaction) => {
-    const parsed = recordSchema.safeParse((await transaction.get(ref)).data());
+    const parsed = localConnectionRecord.safeParse(
+      (await transaction.get(ref)).data(),
+    );
     if (!parsed.success) throw new BoardingError('notFound', 404);
     const record = parsed.data;
     if (change.action === 'revoke' && record.state === 'revoked') return;

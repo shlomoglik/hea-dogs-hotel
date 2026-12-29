@@ -1,3 +1,7 @@
+# MCP browser authorization bridge
+
+On `feature-mcp-draft-update` from `3180b355f82997f7c6a15a6517da086dd0a4a457`, added the local server-side interaction binding for the browser bridge. It checks the issuer interaction, configured client/resource/callback, verified customer, a separate browser proof and a deadline. The consent phase stages an ordinary pending connection for the existing HEA consent UI. No route calls the binding yet. Verify it with synthetic emulator accounts, then wire provider redirect and continuation with both original interaction cookie and verified Firebase session checks. No hosted setup, PR or Actions.
+
 # MCP persistent local issuer
 
 On `feature-mcp-draft-update` from `138d8d0c0c72230fedb86289eaf0d3b4e718481e`, added the emulator-only Firestore adapter for the selected `oidc-provider` 9.16.4 library. Exact test revision `2a43f41e82646cb3160caca2efc7da5849bf55a9` passed type-check, lint and the local restart test including wrong client and resource denial, expiry, concurrent replay, revocation and private Firestore access. The demo build and SDK OAuth regression also passed before the final test-only assertion. The restart fixture uses existing HEA consent in a real browser and seeds authorized synthetic codes in the test worker. The verified Firebase-to-issuer browser redirect and consent bridge is the next local slice. No hosted setup, PR or Actions. [Contract and test](docs/mcp-oidc-persistence.md)
