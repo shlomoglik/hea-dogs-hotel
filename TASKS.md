@@ -1,3 +1,7 @@
+# MCP local security review · 2026-12-29 UTC
+
+Reviewed `d93f90e..38e4a79` on `feature-mcp-draft-update`. Fixed stale unverified sessions managing grants at `7d79fd55f96d022e74e8dab0787000945548b8b1`. Local type-check, lint, 178 unit tests, demo build and all 17 MCP tests passed, including the concurrent claim regression. Inspector 2.21.0 discovery and scoped read passed independently. [Audit and limits](docs/mcp-local-review.md). Full emulator suite in progress. Next collect the broad result and isolate failures. No PR or Actions.
+
 # MCP first-time onboarding · 2026-12-29 UTC
 
 #16 · `feature-mcp-draft-update` from `b9bdf0c`. Verified implementation `8ecdfa52cc6879fdc3e5da2dc3a0180e4d07cb12`. A first-time customer follows a one-time local handoff, completes HEA's normal Email Link sign-in using the Firebase Auth Emulator mailbox and then explicitly chooses scopes and grants permission. HEA reuses the original UID/profile for the returning verified customer. Wrong account, unverified intended account, expiry, replay and decline gained no access. The scoped client created an owned dog that reopened in HEA. Booking assent and submission were denied.
