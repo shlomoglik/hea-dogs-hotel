@@ -7,9 +7,9 @@ import { enforceHandoffHours } from './hours';
 import { z } from 'zod';
 import { endpoint } from './endpoint';
 import { signalBookingChange } from './bookingSignals';
-import { saveNewBooking } from './customerBookings';
+import { saveExistingDraft, saveNewBooking } from './customerBookings';
 import { bookingEmail } from './bookingEmail';
-import { bookingsFor, ownedDogs, readBooking } from './records';
+import { bookingsFor, readBooking } from './records';
 import {
   BoardingError,
   checkRevision,
@@ -44,47 +44,14 @@ export const editBooking = endpoint(
   'PATCH',
   'signedIn',
   requestSchema.extend({ ...existing.shape, locale }),
-  async ({ db, actor }, input) => {
-    const { id, revision, dogIds, acknowledgement, locale, ...fields } = input;
-    validateStay(fields, hotelDay());
-    const ref = bookingsFor(db, actor.uid).doc(id);
-    const email = bookingEmail(ref, fields.status, revision + 1, locale);
-    await db.runTransaction(async (tx) => {
-      const old = readBooking(await tx.get(ref));
-      checkRevision(revision, old.revision);
-      if (old.archived || old.status !== 'draft')
-        throw new BoardingError('invalidState', 409);
-      if (fields.status !== 'draft') await enforceDates(tx, db, fields);
-      const proof = await agreementForSubmission(
-        tx,
-        db,
-        fields.status === 'draft',
-        acknowledgement,
-      );
-      const dogs = await ownedDogs(tx, db, actor.uid, dogIds);
-      if (fields.status !== 'draft') await enforceHandoffHours(tx, db, fields);
-      const history =
-        old.status === fields.status
-          ? old.history
-          : [
-              ...old.history,
-              { status: fields.status, at: new Date().toISOString() },
-            ];
-      await email?.queue(tx);
-      tx.update(ref, {
-        ...fields,
-        // Never carry a stray field from a draft into a submitted booking.
-        acknowledgement: proof ?? FieldValue.delete(),
-        ownerId: actor.uid,
-        email: actor.email,
-        revision: revision + 1,
-        dogs,
-        history,
-      });
-      queueManagerNotification(tx, ref, fields.status);
-      signalBookingChange(tx, db, actor.uid, fields.status, old.status);
+  async (context, { id, revision, locale, ...input }) => {
+    await saveExistingDraft(context, {
+      kind: 'form',
+      id,
+      revision,
+      locale,
+      input,
     });
-    await email?.afterCommit();
     return { id };
   },
 );

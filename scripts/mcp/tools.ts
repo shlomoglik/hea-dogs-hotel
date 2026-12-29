@@ -8,6 +8,8 @@ import { z } from 'zod';
 import type { ICustomerContext } from '../../src/lib/api/endpoint';
 import {
   draftInput,
+  draftUpdateInput,
+  saveExistingDraft,
   listOwnDogs,
   ownBookingStatus,
   saveNewBooking,
@@ -65,6 +67,13 @@ const definitions = [
       'Save a draft for your dogs using your saved contact. Reuse the same idempotencyKey for retries. Review and submit, including any required agreement, in HEA.',
     scope: 'drafts:create',
     schema: draftInput,
+  },
+  {
+    name: 'update_booking_draft',
+    description:
+      'Update dates, times, dogs or notes on one of your existing HEA drafts. Supply its current revision and a retry key. Omitted fields stay as saved.',
+    scope: 'drafts:update',
+    schema: draftUpdateInput,
   },
   {
     name: 'create_dog',
@@ -181,6 +190,23 @@ export function createTools(
           );
           record(replay ? 'replayed' : 'updated');
           return output({ id: result.id, revision: change.revision + 1 });
+        }
+        case 'update_booking_draft': {
+          const result = await saveExistingDraft(ctx, {
+            kind: 'draft-patch',
+            clientId: grant.clientId,
+            input: draftUpdateInput.parse(input),
+          });
+          record(
+            result.replay ? 'replayed' : 'updated',
+            result.id,
+            result.revision,
+          );
+          return output({
+            id: result.id,
+            revision: result.revision,
+            url: url(result.id),
+          });
         }
         case 'create_booking_draft': {
           const result = await saveNewBooking(ctx, {

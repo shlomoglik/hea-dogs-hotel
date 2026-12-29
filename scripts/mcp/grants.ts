@@ -12,6 +12,7 @@ export const scopes = [
   'bookings:read',
   'dogs:read',
   'drafts:create',
+  'drafts:update',
   'dogs:create',
   'dogs:update',
 ] as const;
