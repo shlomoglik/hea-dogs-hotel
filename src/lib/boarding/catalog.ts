@@ -12,6 +12,7 @@ export const catalog = {
   mcpVerifyHandoff: words('Use an email sign-in link to verify your address and open the connection request.', 'השתמשו בקישור התחברות במייל כדי לאמת את הכתובת ולפתוח את בקשת החיבור.'),
   mcpHandoffHelp: words('Review the requested permissions before allowing the assistant to access your account.', 'אפשר לעיין בהרשאות המבוקשות לפני מתן גישה לעוזר.'),
   mcpReviewHandoff: words('Review permissions', 'סקירת הרשאות'),
+  mcpReturnToAssistant: words('Return to assistant', 'חזרה לעוזר'),
   mcpHandoffUnavailable: words('This request is unavailable for this account or has expired.', 'הבקשה אינה זמינה לחשבון הזה או שפג תוקפה.'),
   mcpConnectAgent: words('Connect my agent', 'חיבור לסוכן שלי'),
   mcpGuide: words('How to connect', 'איך מתחברים'),

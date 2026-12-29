@@ -14,12 +14,14 @@ import { createTools, type IAudit } from './tools';
 type OAuthProof = {
   issuer: URL;
   scopes: McpScope[];
-  verifyAccessToken: (token: string) => Promise<{
-    subject: string;
-    audience: string;
-    scopes: string[];
-    consentToken: string;
-  } | null>;
+  verifyAccessToken: (token: string) => Promise<
+    | ({
+        subject: string;
+        audience: string;
+        scopes: string[];
+      } & ({ consentToken: string } | { connectionId: string }))
+    | null
+  >;
 };
 
 type IOptions = {
@@ -102,9 +104,13 @@ export async function startEmulator(options: IOptions = {}) {
         )?.[1];
         const claims = token ? await oauth.verifyAccessToken(token) : null;
         if (claims?.audience === url.href) {
-          const approved = await links.authenticate(
-            'Bearer ' + claims.consentToken,
-          );
+          const approved =
+            'connectionId' in claims
+              ? await links.approvedBrowserConnection(
+                  claims.subject,
+                  claims.connectionId,
+                )
+              : await links.authenticate('Bearer ' + claims.consentToken);
           const narrowed = oauth.scopes.filter((scope) =>
             claims.scopes.includes(scope),
           );

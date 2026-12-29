@@ -256,6 +256,21 @@ export function syntheticLinker(
     requestConnection,
     startHandoff,
     authenticate,
+    async approvedBrowserConnection(uid: string, id: string) {
+      if (!/^[a-f0-9]{64}$/.test(id)) return null;
+      const actor = await account(uid).catch(() => null);
+      if (!actor) return null;
+      const ref = connectionRecords(admin.firestore(), uid).doc(id);
+      const record = await readConnection(ref);
+      if (!record) return null;
+      return authorizeConnection(
+        uid,
+        actor.email,
+        ref,
+        record.expires,
+        record.scopes,
+      );
+    },
     revoke: (token: string) => active.delete(hash(token)),
     async clear() {
       active.clear();

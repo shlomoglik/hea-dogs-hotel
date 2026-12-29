@@ -94,7 +94,10 @@ if (oauth) {
 const browserBinding = which === 'mcp-oidc-browser-binding';
 if (browserBinding && process.env.HEA_LOCAL_OIDC_BROWSER !== '1')
   throw new Error('Enable the local browser interaction binding proof explicitly.');
-if (browserBinding) env.HEA_LOCAL_OIDC_ISSUER = 'http://127.0.0.1:3312';
+if (browserBinding) {
+  env.HEA_LOCAL_OIDC_ISSUER = 'http://127.0.0.1:3312';
+  env.HEA_LOCAL_MCP_OAUTH_PROOF = '1';
+}
 const mcp = which === 'mcp' || oauth || browserBinding;
 if (which === 'build') run('next', ['build', '--webpack']);
 else if (which === 'manager-notifications') run('tsx', ['scripts/simulate-manager-notifications.ts']);

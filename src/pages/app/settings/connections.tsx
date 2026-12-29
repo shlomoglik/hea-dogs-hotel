@@ -1,8 +1,10 @@
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { GetServerSideProps } from 'next';
 import { Button, Checkbox, FormControlLabel } from '@mui/material';
 import { localMcpConnectionsEnabled } from '@/lib/api/localMcpConnections';
+import { localOidcBrowserIssuer } from '@/lib/api/localOidcInteraction';
+import { BoardingError } from '@/lib/boarding/model';
 import { api, useResource } from '@/lib/boarding/client';
 import type { IKey } from '@/lib/boarding/catalog';
 import { displayTimestamp } from '@/lib/boarding/dates';
@@ -18,7 +20,10 @@ import { useUserContext } from '@/lib/context/userContext';
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
   res.setHeader('Cache-Control', 'private, no-store');
-  return localMcpConnectionsEnabled() ? { props: {} } : { notFound: true };
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  return localMcpConnectionsEnabled()
+    ? { props: { oidcIssuer: localOidcBrowserIssuer() } }
+    : { notFound: true };
 };
 
 const scopeLabel: Record<McpScope, IKey> = {
@@ -43,9 +48,11 @@ const stateLabel: Record<McpConnection['state'], IKey> = {
 function ConnectionCard({
   entry,
   refresh,
+  proceed,
 }: {
   entry: McpConnection;
   refresh: () => Promise<void>;
+  proceed?: () => Promise<void>;
 }) {
   const { user, t, lang } = useUserContext();
   const [selected, setSelected] = useState<McpScope[]>([]);
@@ -62,6 +69,7 @@ function ConnectionCard({
           : { action: kind, id: entry.id };
       await api(user, 'user/mcp-connections/change', 'PATCH', input);
       await refresh();
+      if (proceed) await proceed();
     });
   }
 
@@ -137,6 +145,94 @@ function ConnectionCard({
   );
 }
 
+const oidcFragment =
+  /^#oidc=([A-Za-z0-9_-]{16,128})\.([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})$/;
+
+function OidcConsent({ issuer, proof }: { issuer: string; proof: string[] }) {
+  const { user, t } = useUserContext();
+  const [connectionId, setConnectionId] = useState<string>();
+  const action = useAction();
+  const resource = useResource<McpConnection[]>(user, 'user/mcp-connections');
+  const [interaction, handle, csrf] = proof;
+
+  async function send(step: 'review' | 'continue' | 'cancel') {
+    const response = await fetch(issuer + '/interaction/' + interaction, {
+      method: 'POST',
+      credentials: 'include',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + (await user.getIdToken()),
+      },
+      body: JSON.stringify({ action: step, handle, csrf }),
+    });
+    if (!response.ok) throw new BoardingError('forbidden', 403);
+    const data = await response.json();
+    if (
+      typeof data.connectionId === 'string' &&
+      /^[a-f0-9]{64}$/.test(data.connectionId)
+    ) {
+      setConnectionId(data.connectionId);
+      await resource.refresh();
+    } else {
+      const next = new URL(data.next);
+      if (next.origin !== issuer || !next.pathname.startsWith('/auth/'))
+        throw new BoardingError('forbidden', 403);
+      window.location.assign(next.href);
+    }
+  }
+
+  return (
+    <div className='stack'>
+      {!connectionId ? (
+        <>
+          <p>{t('mcpHandoffHelp')}</p>
+          <Button
+            disabled={action.busy}
+            onClick={() => void action.run(() => send('review'))}
+          >
+            {t('mcpReviewHandoff')}
+          </Button>
+          <Button
+            disabled={action.busy}
+            onClick={() => void action.run(() => send('cancel'))}
+          >
+            {t('mcpDecline')}
+          </Button>
+        </>
+      ) : (
+        <Loaded resource={resource}>
+          {(entries) => {
+            const entry = entries.find(({ id }) => id === connectionId);
+            return entry ? (
+              <>
+                <ConnectionCard
+                  key={entry.id + entry.state}
+                  entry={entry}
+                  refresh={resource.refresh}
+                  proceed={() => send('continue')}
+                />
+                {entry.state !== 'pending' && (
+                  <Button
+                    disabled={action.busy}
+                    onClick={() => void action.run(() => send('continue'))}
+                  >
+                    {t('mcpReturnToAssistant')}
+                  </Button>
+                )}
+              </>
+            ) : (
+              <Problem code='mcpHandoffUnavailable' />
+            );
+          }}
+        </Loaded>
+      )}
+      <Problem code={action.error} />
+    </div>
+  );
+}
+
 function CustomerConnections() {
   const { user, t } = useUserContext();
   const resource = useResource<McpConnection[]>(user, 'user/mcp-connections');
@@ -159,8 +255,24 @@ function CustomerConnections() {
   );
 }
 
-export default function ConnectionSettings() {
+export default function ConnectionSettings({
+  oidcIssuer,
+}: {
+  oidcIssuer?: string | null;
+}) {
   const { role, t, user } = useUserContext();
+  const [proof, setProof] = useState<string[]>();
+  useEffect(() => {
+    if (!oidcIssuer) return;
+    const fragment = oidcFragment.exec(window.location.hash);
+    if (!fragment) return;
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname,
+    );
+    queueMicrotask(() => setProof(fragment.slice(1)));
+  }, [oidcIssuer]);
   return (
     <div className='narrow stack'>
       <Link href='/app'>{t('home')}</Link>
@@ -175,7 +287,11 @@ export default function ConnectionSettings() {
             </ol>
           </Panel>
           {user.emailVerified ? (
-            <CustomerConnections key={user.uid} />
+            oidcIssuer && proof ? (
+              <OidcConsent key={user.uid} issuer={oidcIssuer} proof={proof} />
+            ) : (
+              <CustomerConnections key={user.uid} />
+            )
           ) : (
             <Problem code='mcpVerifyHandoff' />
           )}

@@ -4,9 +4,19 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { auth } from '@modelcontextprotocol/sdk/client/auth.js';
+import {
+  auth,
+  type OAuthClientProvider,
+} from '@modelcontextprotocol/sdk/client/auth.js';
 import { expect, test } from '@playwright/test';
-import { firestoreIssuerAdapter } from '../../scripts/mcp/oidc-firestore';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import type { OAuthTokens } from '@modelcontextprotocol/sdk/shared/auth.js';
+import {
+  localOidcBrowserGrants,
+  localOidcBrowserRoute,
+} from '../../scripts/mcp/oidc-browser-route';
+import { startEmulator } from '../../scripts/mcp/emulator';
 import { changeLocalConnection } from '../../src/lib/api/localMcpConnections';
 import { localOidcInteractions } from '../../src/lib/api/localOidcInteraction';
 import {
@@ -290,7 +300,7 @@ test('OAuth interaction binding requires its browser proof, verified customer an
   }
 });
 
-test('the SDK authorization request opens a persisted issuer interaction and redirects the browser to HEA', async ({
+test('the SDK drives real issuer redirects, HEA sign-in and consent, PKCE exchange and scoped MCP', async ({
   browser,
   request,
 }) => {
@@ -301,6 +311,7 @@ test('the SDK authorization request opens a persisted issuer interaction and red
       !library,
     'Requires the pinned local issuer and persistence opt-in',
   );
+  test.setTimeout(90_000);
   assertIsolated();
   const path = resolve(library!);
   const manifest = JSON.parse(
@@ -309,32 +320,43 @@ test('the SDK authorization request opens a persisted issuer interaction and red
   expect(manifest.name).toBe('oidc-provider');
   expect(manifest.version).toBe('9.16.4');
   const { default: Provider, errors } = await import(pathToFileURL(path).href);
-  const server = createServer();
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const address = server.address();
-  if (!address || typeof address === 'string')
-    throw new Error('Expected loopback');
-  const issuer = 'http://127.0.0.1:' + address.port;
+  const issuer = process.env.HEA_LOCAL_OIDC_ISSUER!;
   const app = 'http://127.0.0.1:3300';
   const landing = app + '/app/settings/connections';
-  const redirect = issuer + '/unimplemented-callback';
-  const resource = issuer + '/mcp';
-  const metadataPath = '/.well-known/oauth-protected-resource/mcp';
+  const redirect = issuer + '/sdk-callback';
   const namespace = 'local-browser-' + randomUUID();
   const db = admin.firestore();
-  const bridge = localOidcInteractions(db, {
-    issuer,
-    client: localMcpClient,
-    redirect,
-    resource,
-    scopes: ['dogs:read'],
+  const scopes: McpScope[] = ['dogs:read', 'bookings:read'];
+  const grants = localOidcBrowserGrants({
+    namespace,
+    replayError: () => new errors.InvalidGrant(),
   });
+  const uid = 'demo-oidc-routed-owner';
+  const credentials = await seed(uid);
+  await admin.auth().updateUser(uid, { emailVerified: true });
+  const mcp = await startEmulator({
+    enabled: true,
+    audit: () => {},
+    oauthProof: {
+      issuer: new URL(issuer),
+      scopes,
+      async verifyAccessToken(bearer) {
+        const token = await provider.AccessToken.find(bearer);
+        if (!token?.grantId || token.clientId !== localMcpClient) return null;
+        const approval = await grants.approved(token.grantId);
+        if (!approval || token.accountId !== approval.uid) return null;
+        return {
+          subject: approval.uid,
+          audience: token.aud,
+          scopes: token.scope.split(' '),
+          connectionId: approval.connectionId,
+        };
+      },
+    },
+  });
+  const resource = mcp.resource;
   const provider = new Provider(issuer, {
-    adapter: firestoreIssuerAdapter({
-      namespace,
-      replayError: () => new errors.InvalidGrant(),
-    }),
+    adapter: grants.adapter,
     clients: [
       {
         client_id: localMcpClient,
@@ -345,11 +367,14 @@ test('the SDK authorization request opens a persisted issuer interaction and red
       },
     ],
     cookies: { keys: [randomUUID()] },
+    clockTolerance: 0,
     pkce: { required: () => true },
     interactions: {
       url: (_ctx: unknown, interaction: { uid: string }) =>
         '/interaction/' + interaction.uid,
     },
+    findAccount: async (_ctx: unknown, id: string) =>
+      id === uid ? { accountId: id, claims: () => ({ sub: id }) } : undefined,
     features: {
       devInteractions: { enabled: false },
       resourceIndicators: {
@@ -357,7 +382,7 @@ test('the SDK authorization request opens a persisted issuer interaction and red
         getResourceServerInfo: (_ctx: unknown, requested: string) => {
           if (requested !== resource) throw new errors.InvalidTarget();
           return {
-            scope: 'dogs:read',
+            scope: scopes.join(' '),
             audience: resource,
             accessTokenFormat: 'opaque',
           };
@@ -365,94 +390,233 @@ test('the SDK authorization request opens a persisted issuer interaction and red
       },
     },
   });
+  const route = localOidcBrowserRoute(
+    provider,
+    { issuer, redirect, resource, scopes },
+    grants.link,
+  );
   const providerHandler = provider.callback();
-  let bootstraps = 0;
-  let interactionPath = '';
-  server.on('request', async (req, res) => {
+  const server = createServer((req, res) => {
     if (req.headers.host !== new URL(issuer).host)
       return res.writeHead(403).end();
-    if (req.method === 'GET' && req.url === metadataPath) {
-      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(
-        JSON.stringify({
-          resource,
-          authorization_servers: [issuer],
-          scopes_supported: ['dogs:read'],
-        }),
-      );
-    }
-    if (req.method !== 'GET' || !req.url?.startsWith('/interaction/'))
-      return providerHandler(req, res);
-    try {
-      const details = await provider.interactionDetails(req, res);
-      if (req.url !== '/interaction/' + details.uid)
-        return res.writeHead(403).end();
-      const { handle, csrf } = await bridge.open(details);
-      bootstraps++;
-      interactionPath = req.url;
-      return res
-        .writeHead(303, {
-          'Cache-Control': 'no-store',
-          'Referrer-Policy': 'no-referrer',
-          Location: landing + '#' + handle + '.' + csrf,
-        })
-        .end();
-    } catch {
-      return res.writeHead(403).end();
-    }
+    if (new URL(req.url ?? '/', issuer).pathname === '/sdk-callback')
+      return res.end('Assistant callback');
+    if (req.url?.startsWith('/interaction/')) return void route(req, res);
+    return providerHandler(req, res);
   });
-  const context = await browser.newContext();
+  server.listen(Number(new URL(issuer).port), '127.0.0.1');
+  await once(server, 'listening');
+  const { context, page } = await open(browser, 'en', false);
+  let sdk: Client | undefined;
   try {
+    const t = labels('en');
     let authorization: URL | undefined;
     let verifier = '';
-    const result = await auth(
-      {
-        redirectUrl: redirect,
-        clientMetadata: {
-          redirect_uris: [redirect],
-          token_endpoint_auth_method: 'none',
-        },
-        clientInformation: () => ({ client_id: localMcpClient, issuer }),
-        state: () => randomUUID(),
-        tokens: () => undefined,
-        saveTokens: () => {
-          throw new Error('This phase must not issue tokens');
-        },
-        redirectToAuthorization: (url) => {
-          authorization = url;
-        },
-        saveCodeVerifier: (value) => {
-          verifier = value;
-        },
-        codeVerifier: () => verifier,
+    let tokens: OAuthTokens | undefined;
+    const state = randomUUID();
+    const localClient: OAuthClientProvider = {
+      redirectUrl: redirect,
+      clientMetadata: {
+        redirect_uris: [redirect],
+        token_endpoint_auth_method: 'none',
       },
-      {
-        serverUrl: resource,
-        resourceMetadataUrl: new URL(issuer + metadataPath),
-        scope: 'dogs:read',
+      clientInformation: () => ({ client_id: localMcpClient, issuer }),
+      state: () => state,
+      tokens: () => tokens,
+      saveTokens: (value) => {
+        tokens = value;
       },
-    );
-    expect(result).toBe('REDIRECT');
+      redirectToAuthorization: (url) => {
+        authorization = url;
+      },
+      saveCodeVerifier: (value) => {
+        verifier = value;
+      },
+      codeVerifier: () => verifier,
+    };
+    const options = { serverUrl: resource, scope: scopes.join(' ') };
+    expect(await auth(localClient, options)).toBe('REDIRECT');
     expect(authorization?.searchParams.get('code_challenge_method')).toBe(
       'S256',
     );
-    const page = await context.newPage();
+    const wrongClient = new URL(authorization!.href);
+    wrongClient.searchParams.set('client_id', 'unregistered');
+    expect(
+      (await request.get(wrongClient.href, { maxRedirects: 0 })).status(),
+    ).toBe(400);
     await page.goto(authorization!.href);
     const target = new URL(page.url());
     expect(target.origin + target.pathname).toBe(landing);
-    expect(/^#[A-Za-z0-9_-]{43}\.[A-Za-z0-9_-]{43}$/.test(target.hash)).toBe(
-      true,
-    );
     expect(target.search).toBe('');
-    expect(bootstraps).toBe(1);
+    const interaction = target.hash.split('.')[0].slice('#oidc='.length);
+    expect(!!interaction).toBe(true);
     expect(
       (
-        await request.get(issuer + interactionPath, { maxRedirects: 0 })
+        await request.get(issuer + '/interaction/' + interaction, {
+          maxRedirects: 0,
+        })
       ).status(),
     ).toBe(403);
-    expect(bootstraps).toBe(1);
+    expect(
+      (
+        await context.request.post(issuer + '/interaction/' + interaction, {
+          headers: { Origin: 'http://127.0.0.1:9999' },
+          data: {},
+        })
+      ).status(),
+    ).toBe(403);
+    await page.getByLabel(t('email')).fill(credentials.email);
+    await page.getByLabel(t('password')).fill(credentials.password);
+    await page.getByRole('button', { name: t('signin'), exact: true }).click();
+    const review = page.getByRole('button', { name: t('mcpReviewHandoff') });
+    await expect(review).toBeVisible();
+    const consentRedirect = async () => {
+      const next = page.waitForResponse(
+        (res) =>
+          res.url().startsWith(issuer + '/interaction/') &&
+          res.request().method() === 'GET' &&
+          res.status() === 303,
+      );
+      await review.click();
+      return new URL((await next).headers().location);
+    };
+    const approve = async () => {
+      await review.click();
+      await page.getByRole('checkbox', { name: t('mcpReadDogs') }).check();
+      await expect(
+        page.getByRole('checkbox', { name: t('mcpReadBookings') }),
+      ).not.toBeChecked();
+      await page.getByRole('checkbox', { name: t('mcpConsent') }).check();
+      await page.getByRole('button', { name: t('mcpAllow') }).click();
+      await page.waitForURL((url) => url.origin + url.pathname === redirect);
+    };
+    const consentTarget = await consentRedirect();
+    const [consentInteraction, handle, csrf] = consentTarget.hash
+      .slice('#oidc='.length)
+      .split('.');
+    const otherUid = 'demo-oidc-routed-other';
+    await seed(otherUid);
+    await admin.auth().updateUser(otherUid, { emailVerified: true });
+    const otherToken = await token(otherUid);
+    expect(
+      (
+        await context.request.post(
+          issuer + '/interaction/' + consentInteraction,
+          {
+            headers: { Origin: app, Authorization: 'Bearer ' + otherToken },
+            data: { action: 'review', handle, csrf },
+          },
+        )
+      ).status(),
+    ).toBe(403);
+    await approve();
+    const callback = new URL(page.url());
+    expect(callback.searchParams.get('state') === state).toBe(true);
+    const code = callback.searchParams.get('code');
+    expect(!!code).toBe(true);
+    const codeFields = {
+      grant_type: 'authorization_code',
+      client_id: localMcpClient,
+      redirect_uri: redirect,
+      code: code!,
+      resource,
+      code_verifier: verifier,
+    };
+    const exchange = (fields: Record<string, string>) =>
+      request.post(issuer + '/token', { form: fields });
+    expect(
+      (
+        await (
+          await exchange({ ...codeFields, code_verifier: 'x'.repeat(43) })
+        ).json()
+      ).error,
+    ).toBe('invalid_grant');
+    expect(
+      await auth(localClient, { ...options, authorizationCode: code! }),
+    ).toBe('AUTHORIZED');
+    expect(tokens?.scope).toBe('dogs:read');
+    const transport = new StreamableHTTPClientTransport(new URL(resource), {
+      authProvider: localClient,
+    });
+    sdk = new Client({
+      name: 'HEA local OAuth browser proof',
+      version: '1.0.0',
+    });
+    await sdk.connect(transport);
+    expect((await sdk.listTools()).tools.map(({ name }) => name)).toEqual([
+      'list_my_dogs',
+    ]);
+    expect(
+      (await sdk.callTool({ name: 'list_my_dogs', arguments: {} })).isError,
+    ).toBe(false);
+    expect(
+      (
+        await sdk.callTool({
+          name: 'booking_status',
+          arguments: { id: 'absent' },
+        })
+      ).isError,
+    ).toBe(true);
+    expect((await admin.auth().getUserByEmail(credentials.email)).uid).toBe(
+      uid,
+    );
+    await page.goto(landing);
+    await page.getByRole('button', { name: t('mcpRevoke') }).click();
+    await expect(
+      page.getByRole('heading', { name: t('mcpRevoked') }),
+    ).toBeVisible();
+    expect(
+      (
+        await request.post(resource, {
+          headers: { Authorization: 'Bearer ' + tokens!.access_token },
+          data: {},
+        })
+      ).status(),
+    ).toBe(401);
+    expect((await (await exchange(codeFields)).json()).error).toBe(
+      'invalid_grant',
+    );
+
+    const authorizeAgain = async () => {
+      expect(
+        await auth({ ...localClient, tokens: () => undefined }, options),
+      ).toBe('REDIRECT');
+      authorization!.searchParams.set('prompt', 'login');
+      await page.goto(authorization!.href);
+    };
+    await authorizeAgain();
+    await consentRedirect();
+    await approve();
+    const unredeemed = new URL(page.url()).searchParams.get('code');
+    expect(!!unredeemed).toBe(true);
+    await page.goto(landing);
+    await page.getByRole('button', { name: t('mcpRevoke') }).click();
+    await expect(
+      page.getByRole('button', { name: t('mcpRevoke') }),
+    ).toHaveCount(0);
+    expect(
+      (
+        await (
+          await exchange({
+            ...codeFields,
+            code: unredeemed!,
+            code_verifier: verifier,
+          })
+        ).json()
+      ).error,
+    ).toBe('invalid_grant');
+
+    await authorizeAgain();
+    await page.getByRole('button', { name: t('mcpDecline') }).click();
+    await page.waitForURL((url) => url.origin + url.pathname === redirect);
+    const denied = new URL(page.url());
+    expect(denied.searchParams.get('error')).toBe('access_denied');
+    expect(denied.searchParams.has('code')).toBe(false);
   } finally {
+    await sdk?.close();
     await context.close();
     await new Promise<void>((done) => server.close(() => done()));
+    await mcp.close();
     await db.recursiveDelete(
       db.collection('privateOidcIssuers').doc(namespace),
     );
