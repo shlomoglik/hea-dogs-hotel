@@ -23,6 +23,7 @@ The second command starts Auth on 127.0.0.1:9099, Firestore on 127.0.0.1:8180 an
 | `bookings:discover` | `find_my_bookings` | Non-archived booking summaries in the customer's workspace |
 | `handoffs:read` | `suggest_handoff` | Regular handoff time ideas and sanitized configured windows in Asia/Jerusalem |
 | `dogs:read` | `list_my_dogs` | Own dog IDs and names only |
+| `dogs:profile:read` | `get_my_dog_profile` | One owned dog's revision, name, breed label and selection, gender, structured age evidence, and signed-in HEA link |
 | `drafts:create` | `create_booking_draft` | One saved draft ID and link. No status read on retry without read scope |
 | `drafts:update` | `update_booking_draft` | Saved draft ID, committed revision and authenticated HEA link |
 | `dogs:create` | `create_dog` | One saved dog ID and its initial revision |
@@ -61,3 +62,11 @@ For a complete draft, first find the booking or locate the owner's dogs, then ma
 For the modern client smoke check, the temporary official Inspector package was pinned with `npm install --prefix "$trial_dir" --cache "$trial_dir/cache" --ignore-scripts --no-audit --no-fund --save-exact @modelcontextprotocol/inspector@2.21.0`. A private loopback probe used a fresh synthetic identity and a grant for just the two new scopes. It ran the package's `mcp-inspector --cli "$resource" --transport http` with `--method tools/list` and then `--method tools/call --tool-name` for each operation, supplying the disposable Authorization header in the child process. Inspector found exactly the two permitted tools, returned the empty synthetic account's booking list and a handoff result, hid the out-of-scope `booking_status` tool, and surfaced the server's invalid-date rejection for `find_my_bookings`. The negotiated wire version was `2025-11-25`. The package and cache were removed. Hosted OAuth and later wire versions remain unverified.
 
 Verified implementation `7b8e96e6accf3b996fd2648f2e49bbcd85f32e3f` passed `npm run type-check`, `npm run lint`, `npm test -- --runInBand` (178), `npm run build:demo`, and `npm run test:mcp` (19 with system Chromium and Inspector CLI 1.0.10). A separate fresh Auth/Firestore emulator run of `playwright test next-handoff.e2e.ts` passed both Hebrew mobile and English desktop. The agent journey compared the suggestion against the browser picker and reopened the saved draft through its exact authenticated link. The full browser suite was outside this verification run.
+
+## Reading a dog before editing
+
+Use `list_my_dogs` to find the dog's ID. Then call `get_my_dog_profile` with `{ "dogId": "…" }` under separately approved `dogs:profile:read` consent. Pass its `revision` with the intended change and a fresh UUID to `update_dog`. Use the same UUID and request for retries. On a revision conflict, re-read the profile and review the change against the latest version.
+
+The edit projection includes only ID and revision, name, breed label, existing structured breed selection, gender, structured age evidence and an authenticated HEA link. A null structured field means it is unavailable. Legacy free-text age stays in HEA. To correct age, send a new `ageDeclaration` using the existing date, month or reported-age schema. The server supplies the observation date. Omitting age or breed preserves the existing values, including legacy data. Manual breed changes still follow the shared validation and suggestion rules.
+
+The ordinary HEA form also validates free-text physical descriptions and care instructions. Those fields, health data, photos and private notes are outside this MCP permission and can be managed in HEA. A successful read records the dog ID and revision for audit. The audit excludes profile contents, tokens and retry keys.
