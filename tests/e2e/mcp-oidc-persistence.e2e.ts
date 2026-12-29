@@ -276,6 +276,27 @@ test('Firestore-backed issuer survives process restarts and rejects stale or for
     await code.upsert('race', {}, 60);
     expect(typeof (await code.find('race'))?.consumed).toBe('number');
 
+    const refresh = persistence('RefreshToken');
+    const grant = persistence('Grant');
+    const access = persistence('AccessToken');
+    const grantId = 'refresh-race-family';
+    await grant.upsert(grantId, {}, 60);
+    await refresh.upsert('refresh-race', { grantId }, 60);
+    await access.upsert('previous-access', { grantId }, 60);
+    const rotations = await Promise.allSettled([
+      refresh.consume('refresh-race'),
+      refresh.consume('refresh-race'),
+    ]);
+    expect(rotations.map(({ status }) => status).sort()).toEqual([
+      'fulfilled',
+      'rejected',
+    ]);
+    expect(await grant.find(grantId)).toBeUndefined();
+    expect(await access.find('previous-access')).toBeUndefined();
+    await expect(
+      refresh.upsert('late-rotation', { grantId }, 60),
+    ).rejects.toThrow('Replay');
+
     let clock = Date.now();
     const controlled = firestoreIssuerAdapter({
       namespace,
