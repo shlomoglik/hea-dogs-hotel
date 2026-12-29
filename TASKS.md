@@ -4,6 +4,10 @@
 
 # MCP draft edits · 2026-12-26 UTC
 
+#18 · `feature-mcp-draft-update` on master `d93f90e`. The scoped draft edit checkpoint `9449e01` is preserved. The [official Inspector CLI reproduction and client evidence](docs/mcp-inspector.md) verifies Streamable HTTP `2025-11-25`, independently scoped create and edit, cross-owner denial, revocation, and the authenticated HEA summary. The external test passed on `0c6c7283cb4e2e9f6012ce2e7c8cfd62816d6efd` with `HEA_INSPECTOR_CLI=… npm run test:mcp` after `npm run build:demo`. Local TypeScript, ESLint and 178 unit tests passed against the same implementation. Synthetic browser evidence is `.local/screenshots/mcp-inspector-owned-summary-en.png`.
+
+No GitHub CI or PR for this branch. Inspector 2.21.0 could not install here (`ENOSPC`). VS Code, ChatGPT, hosted OAuth and deployment remain unverified. Next proposed #18 slice is synthetic user-visible grant lifecycle (scope selection, listing and revoke). Keep #17 and hosted Staging separate.
+
 #16 · `feature-mcp-draft-update` on master `d93f90e`. The scoped MCP tool edits the caller's existing draft through the shared booking command. See [local reproduction and tool contract](docs/mcp-emulator.md). GitHub Actions is unavailable for this slice and no PR or CI is opened. Keep #17 and hosted Staging separate.
 
 # Secure Staging and Production CI/CD · 2026-12-21 UTC
