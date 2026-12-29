@@ -70,7 +70,7 @@ else if (which === 'test' || which === 'dev' || which === 'mcp') {
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
       : which === 'mcp'
-        ? 'playwright test mcp.e2e.ts'
+        ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts'
         : 'playwright test',
   ]);
 } else throw new Error('Choose build, test, mcp, dev, email-retry or manager-notifications');

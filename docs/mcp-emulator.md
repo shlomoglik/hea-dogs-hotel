@@ -13,7 +13,7 @@ npm run build:demo
 npm run test:mcp
 ```
 
-The second command starts Auth on 127.0.0.1:9099, Firestore on 127.0.0.1:8180 and the HEA demo on 127.0.0.1:3300. It also runs in the full `npm run test:emulator` suite. The browser signs in at `/`, reopens the assisted draft from the bookings list, checks its exact link and follows that link independently. The dog tests open a profile created through MCP, reload after an MCP edit and save another edit through HEA. Inspect `.local/screenshots/{he,en}-{desktop,mobile}-assisted-draft.png` and `.local/screenshots/{he,en}-mcp-dog-profile.png`. All data and agreement copies are synthetic.
+The second command starts Auth on 127.0.0.1:9099, Firestore on 127.0.0.1:8180 and the HEA demo on 127.0.0.1:3300. It also runs in the full `npm run test:emulator` suite. The browser signs in at `/`, reopens the assisted draft from the bookings list, checks its exact link and follows that link independently. The dog tests open a profile created through MCP, reload after an MCP edit and save another edit through HEA. Inspect `.local/screenshots/{he,en}-{desktop,mobile}-assisted-draft.png` and `.local/screenshots/{he,en}-mcp-dog-profile.png`. All data and agreement copies are synthetic. For the optional external client test, see [MCP Inspector setup and compatibility](mcp-inspector.md).
 
 ## Capabilities
 

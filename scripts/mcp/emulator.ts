@@ -10,6 +10,7 @@ type IOptions = {
   enabled?: boolean;
   now?: () => number;
   audit?: (event: IAudit) => void;
+  observeProtocol?: (method: string, version: string | undefined) => void;
 };
 
 // Only an explicit test harness may opt in. This file is outside Next API routes
@@ -74,6 +75,13 @@ export async function startEmulator(options: IOptions = {}) {
       }
       if (!body || typeof body !== 'object' || Array.isArray(body))
         return stop(400);
+      if ('method' in body && typeof body.method === 'string') {
+        const version = req.headers['mcp-protocol-version'];
+        options.observeProtocol?.(
+          body.method,
+          typeof version === 'string' ? version : undefined,
+        );
+      }
       const server = createTools(
         { db: admin.firestore(), actor: linked.actor },
         linked.grant,

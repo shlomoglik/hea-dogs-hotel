@@ -1,6 +1,6 @@
 # MCP independent client · 2026-12-29 UTC
 
-#18 · `feature-mcp-draft-update`, last verified draft-edit head `9449e01`. Inspector compatibility is underway. The full Inspector 2.21.0 bundle hit local disk limits; trying the official standalone CLI. See [client and authorization notes](docs/mcp-inspector.md). Next action is the isolated CLI draft journey. No PR, Actions, hosted changes or changes to #17.
+#18 · `feature-mcp-draft-update`, last verified draft-edit head `9449e01`. Added the opt-in offline test using official standalone Inspector CLI 1.0.10. The full Inspector 2.21.0 bundle hit local disk limits. See [client, reproduction and authorization notes](docs/mcp-inspector.md). Next action is exact-head local verification and review branch push, followed by the proposed synthetic grant lifecycle slice. No PR, Actions, hosted changes or changes to #17.
 
 # MCP draft edits · 2026-12-26 UTC
 
