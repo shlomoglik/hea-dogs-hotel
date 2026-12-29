@@ -1,9 +1,7 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { fork, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { readFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
-import { dirname, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
 import {
   auth,
   type OAuthClientProvider,
@@ -13,11 +11,14 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { OAuthTokens } from '@modelcontextprotocol/sdk/shared/auth.js';
 import {
-  localOidcBrowserGrants,
-  localOidcBrowserRoute,
-} from '../../scripts/mcp/oidc-browser-route';
+  createBrowserIssuer,
+  type BrowserIssuerOptions,
+} from './fixtures/oidc-browser-issuer';
 import { startEmulator } from '../../scripts/mcp/emulator';
-import { changeLocalConnection } from '../../src/lib/api/localMcpConnections';
+import {
+  changeLocalConnection,
+  connectionRecords,
+} from '../../src/lib/api/localMcpConnections';
 import { localOidcInteractions } from '../../src/lib/api/localOidcInteraction';
 import {
   localMcpClient,
@@ -28,6 +29,42 @@ import { verifyActorToken } from '../../src/lib/api/endpoint';
 import { assertIsolated } from '../isolated';
 import { labels, login, open, seed, token } from './helpers';
 import { exerciseInspector } from './inspectorOAuth';
+
+async function stopIssuer(child: ChildProcess) {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const exit = once(child, 'exit');
+  child.kill('SIGKILL');
+  await exit;
+}
+
+async function startIssuer(options: BrowserIssuerOptions) {
+  const child = fork(resolve('tests/e2e/fixtures/oidc-browser-worker.ts'), [], {
+    execArgv: ['--import', 'tsx'],
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+  });
+  try {
+    await new Promise<void>((done, fail) => {
+      const deadline = setTimeout(
+        () => fail(new Error('Browser issuer worker startup timed out')),
+        15_000,
+      );
+      child.once('exit', () => {
+        clearTimeout(deadline);
+        fail(new Error('Browser issuer worker exited before ready'));
+      });
+      child.once('message', (message) => {
+        clearTimeout(deadline);
+        if ((message as { ready?: boolean }).ready) done();
+        else fail(new Error('Browser issuer worker failed initialization'));
+      });
+      child.send(options);
+    });
+    return child;
+  } catch (error) {
+    await stopIssuer(child);
+    throw error;
+  }
+}
 
 const inspector = process.env.HEA_TEST_INSPECTOR_OAUTH;
 test('OAuth interaction binding requires its browser proof, verified customer and live HEA consent', async ({
@@ -315,15 +352,6 @@ test(
     );
     test.setTimeout(90_000);
     assertIsolated();
-    const path = resolve(library!);
-    const manifest = JSON.parse(
-      await readFile(resolve(dirname(path), '../package.json'), 'utf8'),
-    );
-    expect(manifest.name).toBe('oidc-provider');
-    expect(manifest.version).toBe('9.16.4');
-    const { default: Provider, errors } = await import(
-      pathToFileURL(path).href
-    );
     const issuer = process.env.HEA_LOCAL_OIDC_ISSUER!;
     const app = 'http://127.0.0.1:3300';
     const landing = app + '/app/settings/connections';
@@ -333,14 +361,11 @@ test(
     const namespace = 'local-browser-' + randomUUID();
     const db = admin.firestore();
     const scopes: McpScope[] = ['dogs:read', 'bookings:read'];
-    const grants = localOidcBrowserGrants({
-      namespace,
-      replayError: () => new errors.InvalidGrant(),
-    });
     const uid = 'demo-oidc-routed-owner';
     const credentials = await seed(uid);
     await admin.auth().updateUser(uid, { emailVerified: true });
-    const runtime: { provider?: InstanceType<typeof Provider> } = {};
+    let verifierIssuer:
+      Awaited<ReturnType<typeof createBrowserIssuer>> | undefined;
     const mcp = await startEmulator({
       enabled: true,
       audit: () => {},
@@ -348,72 +373,39 @@ test(
         issuer: new URL(issuer),
         scopes,
         async verifyAccessToken(bearer) {
-          const token = await runtime.provider?.AccessToken.find(bearer);
-          if (!token?.grantId || token.clientId !== localMcpClient) return null;
-          const approval = await grants.approved(token.grantId);
-          if (!approval || token.accountId !== approval.uid) return null;
+          if (!verifierIssuer) return null;
+          const { provider, grants } = verifierIssuer;
+          const access = await provider.AccessToken.find(bearer);
+          if (!access?.grantId || access.clientId !== localMcpClient)
+            return null;
+          const approval = await grants.approved(access.grantId);
+          if (!approval || access.accountId !== approval.uid) return null;
           return {
             subject: approval.uid,
-            audience: token.aud,
-            scopes: token.scope.split(' '),
+            audience: access.aud,
+            scopes: access.scope.split(' '),
             connectionId: approval.connectionId,
           };
         },
       },
     });
     const resource = mcp.resource;
-    const provider = new Provider(issuer, {
-      adapter: grants.adapter,
-      clients: [
-        {
-          client_id: localMcpClient,
-          redirect_uris: [redirect],
-          grant_types: ['authorization_code'],
-          response_types: ['code'],
-          token_endpoint_auth_method: 'none',
-        },
-      ],
-      cookies: { keys: [randomUUID()] },
-      clockTolerance: 0,
-      pkce: { required: () => true },
-      interactions: {
-        url: (_ctx: unknown, interaction: { uid: string }) =>
-          '/interaction/' + interaction.uid,
-      },
-      findAccount: async (_ctx: unknown, id: string) =>
-        id === uid ? { accountId: id, claims: () => ({ sub: id }) } : undefined,
-      features: {
-        devInteractions: { enabled: false },
-        resourceIndicators: {
-          enabled: true,
-          getResourceServerInfo: (_ctx: unknown, requested: string) => {
-            if (requested !== resource) throw new errors.InvalidTarget();
-            return {
-              scope: scopes.join(' '),
-              audience: resource,
-              accessTokenFormat: 'opaque',
-            };
-          },
-        },
-      },
-    });
-    runtime.provider = provider;
-    const route = localOidcBrowserRoute(
-      provider,
-      { issuer, redirect, resource, scopes },
-      grants.link,
-    );
-    const providerHandler = provider.callback();
-    const server = createServer((req, res) => {
-      if (req.headers.host !== new URL(issuer).host)
-        return res.writeHead(403).end();
-      if (new URL(req.url ?? '/', issuer).pathname === '/sdk-callback')
-        return res.end('Assistant callback');
-      if (req.url?.startsWith('/interaction/')) return void route(req, res);
-      return providerHandler(req, res);
-    });
-    server.listen(Number(new URL(issuer).port), '127.0.0.1');
-    await once(server, 'listening');
+    const issuerOptions = {
+      issuer,
+      redirect,
+      resource,
+      namespace,
+      scopes,
+      uid,
+      cookieKey: randomUUID(),
+      refresh: !inspector,
+    };
+    verifierIssuer = await createBrowserIssuer(issuerOptions);
+    let worker: ChildProcess | undefined;
+    async function restartIssuer() {
+      if (worker) await stopIssuer(worker);
+      worker = await startIssuer(issuerOptions);
+    }
     const { context, page } = await open(browser, 'en', false);
     let sdk: Client | undefined;
     try {
@@ -623,19 +615,65 @@ test(
       expect((await admin.auth().getUserByEmail(credentials.email)).uid).toBe(
         uid,
       );
+      const refresh = (
+        refreshToken: string,
+        changes: Record<string, string> = {},
+      ) =>
+        exchange({
+          grant_type: 'refresh_token',
+          client_id: localMcpClient,
+          resource,
+          refresh_token: refreshToken,
+          ...changes,
+        }).then((res) => res.json());
+      const denyAccess = async (accessToken: string) => {
+        expect(
+          (
+            await request.post(resource, {
+              headers: { Authorization: 'Bearer ' + accessToken },
+              data: {},
+            })
+          ).status(),
+        ).toBe(401);
+      };
+      const firstRefresh = tokens?.refresh_token;
+      expect(typeof firstRefresh).toBe('string');
+      const pid = worker!.pid;
+      await restartIssuer();
+      expect(worker!.pid).not.toBe(pid);
+      expect(
+        (
+          await refresh(firstRefresh!, {
+            client_id: 'hea-unrelated-refresh-client',
+          })
+        ).error,
+      ).toBe('invalid_grant');
+      expect(
+        (await refresh(firstRefresh!, { resource: resource + '/unregistered' }))
+          .error,
+      ).toBe('invalid_target');
+      const wider = await refresh(firstRefresh!, { scope: 'bookings:read' });
+      expect(['invalid_scope', 'invalid_target']).toContain(wider.error);
+      expect(wider.access_token === undefined).toBe(true);
+      expect(await auth(localClient, options)).toBe('AUTHORIZED');
+      expect(tokens?.scope).toBe('dogs:read');
+      const afterRefresh = tokens!;
+      expect(typeof afterRefresh.refresh_token).toBe('string');
+      expect(afterRefresh.refresh_token !== firstRefresh).toBe(true);
+      expect(
+        (await sdk.callTool({ name: 'list_my_dogs', arguments: {} })).isError,
+      ).toBe(false);
       await page.goto(landing);
       await page.getByRole('button', { name: t('mcpRevoke') }).click();
       await expect(
         page.getByRole('heading', { name: t('mcpRevoked') }),
       ).toBeVisible();
-      expect(
-        (
-          await request.post(resource, {
-            headers: { Authorization: 'Bearer ' + tokens!.access_token },
-            data: {},
-          })
-        ).status(),
-      ).toBe(401);
+      await restartIssuer();
+      await denyAccess(afterRefresh.access_token);
+      expect((await refresh(afterRefresh.refresh_token!)).error).toBe(
+        'invalid_grant',
+      );
+      await expect(auth(localClient, options)).rejects.toThrow();
       expect((await (await exchange(codeFields)).json()).error).toBe(
         'invalid_grant',
       );
@@ -647,6 +685,51 @@ test(
         authorization!.searchParams.set('prompt', 'login');
         await page.goto(authorization!.href);
       };
+      async function newTokens() {
+        await authorizeAgain();
+        await consentRedirect();
+        await approve();
+        const code = new URL(page.url()).searchParams.get('code');
+        expect(!!code).toBe(true);
+        expect(
+          await auth(localClient, { ...options, authorizationCode: code! }),
+        ).toBe('AUTHORIZED');
+        expect(typeof tokens?.refresh_token).toBe('string');
+        return tokens!;
+      }
+      const replayFamily = await newTokens();
+      expect(await auth(localClient, options)).toBe('AUTHORIZED');
+      const replacement = tokens!;
+      expect(replacement.refresh_token !== replayFamily.refresh_token).toBe(
+        true,
+      );
+      await restartIssuer();
+      expect((await refresh(replayFamily.refresh_token!)).error).toBe(
+        'invalid_grant',
+      );
+      expect((await refresh(replacement.refresh_token!)).error).toBe(
+        'invalid_grant',
+      );
+      await denyAccess(replacement.access_token);
+
+      const expiryFamily = await newTokens();
+      const opaqueModel = await verifierIssuer.provider.AccessToken.find(
+        expiryFamily.access_token,
+      );
+      const approval = await verifierIssuer.grants.approved(
+        opaqueModel.grantId,
+      );
+      expect(approval !== null).toBe(true);
+      // Expire the synthetic consent before either token expires or is deleted.
+      await connectionRecords(db, uid)
+        .doc(approval!.connectionId)
+        .update({ expires: Date.now() - 1 });
+      await restartIssuer();
+      expect((await refresh(expiryFamily.refresh_token!)).error).toBe(
+        'invalid_grant',
+      );
+      await denyAccess(expiryFamily.access_token);
+
       await authorizeAgain();
       await consentRedirect();
       await approve();
@@ -678,7 +761,7 @@ test(
     } finally {
       await sdk?.close();
       await context.close();
-      await new Promise<void>((done) => server.close(() => done()));
+      if (worker) await stopIssuer(worker);
       await mcp.close();
       await db.recursiveDelete(
         db.collection('privateOidcIssuers').doc(namespace),

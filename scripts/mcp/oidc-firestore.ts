@@ -156,16 +156,27 @@ export function firestoreIssuerAdapter({
       findByUserCode: (code: string) => lookup('userCodeKey', code),
       async consume(id: string) {
         const doc = ref(id);
-        await db.runTransaction(async (transaction) => {
+        const consumed = await db.runTransaction(async (transaction) => {
           const record = live(await transaction.get(doc));
           if (
             !record ||
-            record.consumed != null ||
             !(await activeGrant(transaction, record.grantKey, dependent))
           )
-            throw replayError();
+            return false;
+          if (record.consumed != null) {
+            // A concurrent redemption can pass the provider's first read
+            // before another worker commits consumption. Close the family
+            // here as well as on the provider's ordinary replay path.
+            if (model === 'RefreshToken' && record.grantKey)
+              transaction.set(revoked.doc(record.grantKey), {
+                revokedAt: Timestamp.fromMillis(now()),
+              });
+            return false;
+          }
           transaction.update(doc, { consumed: Math.floor(now() / 1000) });
+          return true;
         });
+        if (!consumed) throw replayError();
       },
       async destroy(id: string) {
         if (model === 'Grant') await revoke(id);
