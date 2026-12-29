@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -49,6 +50,11 @@ test('SDK discovers loopback OAuth, uses PKCE and honors HEA consent and revocat
     'Requires explicit OAuth proof opt-in and pinned oidc-provider path',
   );
   assertIsolated();
+  const manifest = JSON.parse(
+    await readFile(resolve(dirname(library!), '..', 'package.json'), 'utf8'),
+  );
+  expect(manifest.name).toBe('oidc-provider');
+  expect(manifest.version).toBe('9.16.4');
   const { default: Provider, errors } = await import(
     pathToFileURL(resolve(library!)).href
   );
@@ -298,6 +304,20 @@ test('SDK discovers loopback OAuth, uses PKCE and honors HEA consent and revocat
     ).rejects.toBeInstanceOf(UnauthorizedError);
     expect(discovery?.authorizationServerUrl).toBe(issuerServer.origin);
     expect(discovery?.resourceMetadata?.resource).toBe(adapter.resource);
+    const metadata = new URL(
+      '/.well-known/oauth-protected-resource/mcp',
+      adapter.resource,
+    );
+    expect(
+      (
+        await fetch(metadata, {
+          headers: { Origin: 'https://foreign.invalid' },
+        })
+      ).status,
+    ).toBe(403);
+    expect(consentPage?.searchParams.get('scope')?.split(' ').sort()).toEqual(
+      [...scopes].sort(),
+    );
     expect(consentPage?.searchParams.get('resource')).toBe(adapter.resource);
     expect(consentPage?.searchParams.get('code_challenge_method')).toBe('S256');
 
@@ -350,7 +370,6 @@ test('SDK discovers loopback OAuth, uses PKCE and honors HEA consent and revocat
       (await (await exchange({ code_verifier: 'x'.repeat(43) })).json()).error,
     ).toBe('invalid_grant');
     await firstTransport.finishAuth(code);
-    expect((await (await exchange({})).json()).error).toBe('invalid_grant');
     expect(tokens?.scope).toBe('dogs:read');
     const accessToken = tokens!.access_token;
     const transport = new StreamableHTTPClientTransport(
@@ -423,14 +442,19 @@ test('SDK discovers loopback OAuth, uses PKCE and honors HEA consent and revocat
     expiryClock += 120_000;
     expect(await status(accessToken)).toBe(401);
     expiryClock = Date.now();
+    expect((await (await exchange({})).json()).error).toBe('invalid_grant');
+    expect(await status(accessToken)).toBe(401);
+
+    const toRevoke = await fixtureToken(provider, adapter.resource);
+    expect(await status(toRevoke)).toBe(400); // Authorized transport, invalid JSON-RPC.
     const revoked = await fetch(issuerServer.origin + '/token/revocation', {
       method: 'POST',
-      body: new URLSearchParams({ token: accessToken, client_id: clientId }),
+      body: new URLSearchParams({ token: toRevoke, client_id: clientId }),
     });
     expect(revoked.status).toBe(200);
-    expect(await status(accessToken)).toBe(401);
+    expect(await status(toRevoke)).toBe(401);
     const fresh = await fixtureToken(provider, adapter.resource);
-    expect(await status(fresh)).toBe(400); // Authorized transport, invalid JSON-RPC.
+    expect(await status(fresh)).toBe(400);
     expect(
       (
         await request.patch('/api/user/mcp-connections/change', {
