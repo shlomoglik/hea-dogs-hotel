@@ -1,0 +1,35 @@
+# Local MCP OAuth interoperability proof
+
+The existing HEA loopback harness continues to use its trusted synthetic grant flow. An additional, explicitly enabled test exercises OAuth with the official MCP TypeScript SDK and a separate local instance of `oidc-provider` 9.16.4. The test suite installs neither an issuer nor new dependencies in the HEA app.
+
+## Basis
+
+The MCP authorization spec requires resource metadata discovery, authorization server discovery and audience-bound tokens. The client uses the SDK's Streamable HTTP OAuth support and `finishAuth`, while the reference library implements authorization codes, PKCE, introspection and revocation. [MCP authorization](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) · [Current authorization spec](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) · [Resource indicators](https://www.rfc-editor.org/rfc/rfc8707.html) · [Reference library](https://github.com/panva/node-oidc-provider)
+
+Firebase identity is checked separately by the existing HEA server. The proof creates a disposable verified emulator customer and uses the real HEA browser connection screen to select and approve just one scope. The test automates the issuer login and consent redirects with a private fixture. There is no new issuer consent screen in HEA. Firebase credentials and the old in-process consent credential stay out of OAuth token transport. [Firebase ID-token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens) · [Firebase Auth Emulator](https://firebase.google.com/docs/emulator-suite/connect_auth)
+
+## Run locally
+
+Install the pinned issuer outside the checkout and use the exact demo emulators. The issuer install and its cache can be discarded after the run.
+
+```sh
+trial_dir="$(mktemp -d)"
+npm --cache "$trial_dir/cache" install --prefix "$trial_dir" \
+  --ignore-scripts --no-audit --no-fund --save-exact oidc-provider@9.16.4
+npm run build:demo
+HEA_LOCAL_MCP_OAUTH_PROOF=1 \
+  HEA_TEST_OIDC_PROVIDER="$trial_dir/node_modules/oidc-provider/lib/index.js" \
+  npm run test:mcp:oauth
+```
+
+Set `HEA_CHROMIUM=/usr/bin/chromium` to use system Chromium. The runner starts local Auth and Firestore only. The reference issuer uses loopback, an in-memory token store, a preregistered public fixture client and a private test introspection credential. HEA's existing permission record is checked again per MCP request. The old synthetic grant is rejected as an OAuth bearer in proof mode. The separate OAuth harness has no Next.js routes and requires the same demo-project checks plus its own opt-in.
+
+## Ahead of any hosted trial
+
+A separately approved rollout would require HTTPS and stable resource and issuer identifiers, a vetted persistent issuer, an authenticated browser redirect and consent experience, explicit client registration and callback rules, protected token/session storage, and operational revocation, monitoring and abuse controls. The loopback server and automated interaction exist only for this proof. A real email, hosted Firebase, ChatGPT client onboarding and the 2026-07-28 wire protocol are outside this run.
+
+## Observed result
+
+At `633ac7c58a24425e51ed90bce82286ff70d7cd97`, the named **HEA official SDK OAuth proof** client used `@modelcontextprotocol/sdk` 1.32.2 and negotiated Streamable HTTP `2025-11-25`. The 14.5-second proof passed. It discovered RFC 9728 resource metadata and the separate issuer, requested two scopes and received only the one selected in HEA. The client initialized and listed and called `list_my_dogs`. A valid HEA token and the internal consent handle both failed as OAuth bearers. The tests rejected wrong audience, foreign issuer, unapproved scope, invalid verifier and code replay. Simulated expiry, issuer revocation and HEA revocation each blocked access. The initial run replayed the code before consuming the successful response at MCP, which triggered the reference issuer's replay protection. The passing run verifies the successful call before replay.
+
+The test reads the current transport's localhost and Origin guidance. The reference issuer issues opaque tokens. It checks the resource via authenticated introspection, and HEA independently checks active account and consent on each request. The fixture interaction and preregistered client are local test boundaries. [Current Streamable HTTP transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
