@@ -19,6 +19,7 @@ export async function exerciseInspector({
   revoke,
   browserDeliversCallback = false,
   readOnly = false,
+  verifyAuthorizationDenial,
 }: {
   binary: string;
   resource: string;
@@ -29,6 +30,7 @@ export async function exerciseInspector({
   revoke: () => Promise<void>;
   browserDeliversCallback?: boolean;
   readOnly?: boolean;
+  verifyAuthorizationDenial?: (url: URL) => Promise<void>;
 }) {
   const stateDir = await mkdtemp(join(tmpdir(), 'hea-inspector-oauth-'));
   const env: NodeJS.ProcessEnv = {
@@ -70,6 +72,7 @@ export async function exerciseInspector({
       child.on('close', resolve);
     });
     let interaction: Promise<void> | undefined;
+    let denied = false;
     const read = (chunk: Buffer) => {
       output = (output + chunk.toString()).slice(-32768);
       if (interaction) return;
@@ -87,6 +90,12 @@ export async function exerciseInspector({
         expect(url.searchParams.get('redirect_uri')).toBe(callback);
         expect(url.searchParams.get('resource')).toBe(resource);
         expect(url.searchParams.get('code_challenge_method')).toBe('S256');
+        if (verifyAuthorizationDenial) {
+          await verifyAuthorizationDenial(url);
+          denied = true;
+          child.kill();
+          return;
+        }
         const final = await completeInteraction(url);
         expect(final.href.split('?')[0]).toBe(callback);
         expect(final.searchParams.get('state')).toBe(
@@ -114,6 +123,7 @@ export async function exerciseInspector({
     } finally {
       clearTimeout(deadline);
     }
+    if (denied) return;
     if (code !== 0) {
       // Never reveal OAuth URLs, codes, tokens or raw CLI output in a failing test.
       const reason =

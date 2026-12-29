@@ -67,6 +67,8 @@ async function startIssuer(options: BrowserIssuerOptions) {
 }
 
 const inspector = process.env.HEA_TEST_INSPECTOR_OAUTH;
+const inspectorRefresh =
+  !!inspector && process.env.HEA_TEST_INSPECTOR_REFRESH === '1';
 test('OAuth interaction binding requires its browser proof, verified customer and live HEA consent', async ({
   browser,
 }) => {
@@ -340,8 +342,10 @@ test('OAuth interaction binding requires its browser proof, verified customer an
 });
 
 test(
-  (inspector ? 'Inspector 2.21.0' : 'The SDK') +
-    ' drives real issuer redirects, HEA sign-in and consent, PKCE exchange and scoped MCP',
+  inspectorRefresh
+    ? 'Inspector refresh solicitation is denied before offline consent'
+    : (inspector ? 'Inspector 2.21.0' : 'The SDK') +
+        ' drives real issuer redirects, HEA sign-in and consent, PKCE exchange and scoped MCP',
   async ({ browser, request }) => {
     const library = process.env.HEA_TEST_OIDC_PROVIDER;
     test.skip(
@@ -399,7 +403,7 @@ test(
       scopes,
       uid,
       cookieKey: randomUUID(),
-      refresh: !inspector,
+      refresh: !inspector || inspectorRefresh,
     };
     const verifierIssuer = await createBrowserIssuer(issuerOptions);
     issuerRuntime.verifier = verifierIssuer;
@@ -414,7 +418,7 @@ test(
       await restartIssuer();
       const t = labels('en');
       if (inspector) {
-        await exerciseInspector({
+        const inspectorJourney = exerciseInspector({
           binary: resolve(inspector),
           issuer,
           resource,
@@ -422,6 +426,26 @@ test(
           clientId: localMcpClient,
           readOnly: true,
           browserDeliversCallback: true,
+          ...(inspectorRefresh && {
+            async verifyAuthorizationDenial(url) {
+              const wanted = (url.searchParams.get('scope') ?? '').split(' ');
+              expect(wanted.includes('offline_access')).toBe(true);
+              const initial = await context.request.get(url.href, {
+                maxRedirects: 0,
+              });
+              const location = initial.headers().location;
+              const prompt = location ? new URL(location, issuer) : null;
+              expect(
+                prompt?.origin === issuer &&
+                  prompt.pathname.startsWith('/interaction/'),
+              ).toBe(true);
+              const denied = await context.request.get(prompt!.href, {
+                maxRedirects: 0,
+              });
+              expect(denied.status()).toBe(403);
+              expect(denied.headers().location).toBeUndefined();
+            },
+          }),
           async completeInteraction(url) {
             await page.goto(url.href);
             expect(new URL(page.url()).pathname).toBe(
@@ -464,17 +488,20 @@ test(
             ).toBeVisible();
           },
         });
-        const deniedRefresh = await request.post(issuer + '/token', {
-          form: {
-            grant_type: 'refresh_token',
-            client_id: localMcpClient,
-            refresh_token: 'unused-local-probe',
-            resource,
-          },
-        });
-        expect(['unsupported_grant_type', 'unauthorized_client']).toContain(
-          (await deniedRefresh.json()).error,
-        );
+        await inspectorJourney;
+        if (!inspectorRefresh) {
+          const deniedRefresh = await request.post(issuer + '/token', {
+            form: {
+              grant_type: 'refresh_token',
+              client_id: localMcpClient,
+              refresh_token: 'unused-local-probe',
+              resource,
+            },
+          });
+          expect(['unsupported_grant_type', 'unauthorized_client']).toContain(
+            (await deniedRefresh.json()).error,
+          );
+        }
         return;
       }
       let authorization: URL | undefined;
