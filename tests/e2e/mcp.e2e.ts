@@ -6,6 +6,7 @@ import { startEmulator } from '../../scripts/mcp/emulator';
 import { client, issuer, scopes } from '../../scripts/mcp/grants';
 import type { IAudit } from '../../scripts/mcp/tools';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
+import { customerSignal, reviewSignal } from '../../src/lib/boarding/signals';
 import admin from '../../src/lib/firebase/admin';
 import { labels, open, login, token, seed, capture } from './helpers';
 import { assertIsolated } from '../isolated';
@@ -363,7 +364,10 @@ for (const lang of ['he', 'en'] as const) {
       'MCP draft opens in HEA and only the signed-in customer can acknowledge in ' +
         variant,
       async ({ browser, request }) => {
-        const { sdk, uid, input, dogName } = await fixture(request, variant);
+        const { sdk, uid, input, dogName, identity } = await fixture(
+          request,
+          variant,
+        );
         const text = lang === 'he' ? 'בדיקה בלבד' : 'Synthetic test only';
         const version = 'test-' + lang;
         const pin = {
@@ -381,6 +385,19 @@ for (const lang of ['he', 'en'] as const) {
           });
           await agreement.create({ required: true, active: { [lang]: pin } });
           const draft = await sdk.call('create_booking_draft', input);
+          const editor = await connect(
+            await adapter.authorize(identity, options(['drafts:update'])),
+          );
+          const edit = {
+            id: draft.id,
+            revision: 1,
+            idempotencyKey: 'browser-edit',
+            changes: {
+              notes: lang === 'he' ? 'טיוטה מעודכנת' : 'Updated draft',
+            },
+          };
+          const updated = await editor.call('update_booking_draft', edit);
+          expect(updated).toEqual({ ...draft, revision: 2 });
           await login(page, lang, uid);
           await page
             .getByRole('navigation')
@@ -394,15 +411,17 @@ for (const lang of ['he', 'en'] as const) {
           );
           await link.click();
           await expect(page).toHaveURL(draft.url);
-          await page.goto(draft.url);
-          await expect(page.getByText(input.notes)).toBeVisible();
+          await page.goto(updated.url);
+          await expect(page.getByText(edit.changes.notes)).toBeVisible();
           await expect(
             page.getByRole('button', { name: t('viewCopy') }),
           ).toHaveCount(0);
           await capture(page, variant + '-assisted-draft');
           await page.getByRole('button', { name: t('edit') }).click();
           await expect(page.locator('.agreementText')).toHaveText(text);
-          await expect(page.getByLabel(t('notes'))).toHaveValue(input.notes);
+          await expect(page.getByLabel(t('notes'))).toHaveValue(
+            edit.changes.notes,
+          );
           const ack = page.getByRole('checkbox', {
             name: new RegExp(t('acknowledge')),
           });
@@ -422,14 +441,14 @@ for (const lang of ['he', 'en'] as const) {
           expect(submitted).toMatchObject({
             ownerId: uid,
             acknowledgement: { locale: lang, ...pin },
-            revision: 2,
+            revision: 3,
             status: 'send_for_confirmation',
           });
           expect(await sdk.call('create_booking_draft', input)).toEqual(draft);
           expect((await doc.get()).data()).toEqual(submitted);
           expect(await sdk.call('booking_status', { id: draft.id })).toEqual({
             ...draft,
-            revision: 2,
+            revision: 3,
             status: 'send_for_confirmation',
           });
           expect(failures).toEqual([]);
@@ -785,3 +804,158 @@ for (const lang of ['he', 'en'] as const) {
     },
   );
 }
+
+test('a scoped MCP patch edits only an owned draft and shares the form revision check', async ({
+  request,
+}) => {
+  const a = await fixture(request, 'edit-left');
+  const b = await fixture(request, 'edit-right');
+  const { id, url } = await a.sdk.call('create_booking_draft', {
+    ...a.input,
+    sHour: '10:30',
+    eHour: '11:45',
+  });
+  const headers = { Authorization: 'Bearer ' + a.identity };
+  const owner = db.doc('workspace/' + a.uid);
+  const ref = owner.collection('invitations').doc(id);
+  const initial = (await ref.get()).data()!;
+  const customerMarker = db.doc(customerSignal(a.uid));
+  const staffMarker = db.doc(reviewSignal);
+  const originalCustomer = (await customerMarker.get()).data();
+  const originalStaff = (await staffMarker.get()).data();
+  const job = db
+    .collection('managerNotificationJobs')
+    .doc(createHash('sha256').update(ref.path).digest('hex'));
+  const tool = 'update_booking_draft';
+  const grant = await adapter.authorize(a.identity, options(['drafts:update']));
+  const editor = await connect(grant);
+  const other = await connect(
+    await adapter.authorize(b.identity, options(['drafts:update'])),
+  );
+  expect(await editor.names()).toEqual([tool]);
+  const intent = {
+    id,
+    revision: 1,
+    idempotencyKey: 'patch-intent-1',
+    changes: { notes: 'Updated local draft note' },
+  };
+  expect(await a.sdk.call(tool, intent, true)).toEqual({ error: 'forbidden' });
+  expect(await other.call(tool, intent, true)).toEqual({ error: 'notFound' });
+  expect(await editor.call('booking_status', { id }, true)).toEqual({
+    error: 'forbidden',
+  });
+  for (const changes of [
+    {},
+    { status: 'confirmed' },
+    { status: 'send_for_confirmation' },
+    { status: 'cancelled' },
+    { ownerId: b.uid },
+    { ownerName: 'Not allowed' },
+    { acknowledgement: { locale: 'en' } },
+  ])
+    expect(await editor.call(tool, { ...intent, changes }, true)).toEqual({
+      error: 'invalid',
+    });
+  for (const [changes, error] of [
+    [{ endDate: hotelDay() }, 'reversedDates'],
+    [{ sHour: '25:00' }, 'invalidTime'],
+    [{ dogIds: b.input.dogIds }, 'invalidDog'],
+  ] as const)
+    expect(await editor.call(tool, { ...intent, changes }, true)).toEqual({
+      error,
+    });
+
+  await expect(ref.get().then((value) => value.data())).resolves.toEqual(
+    initial,
+  );
+  expect((await owner.collection('draftEditRequests').get()).empty).toBe(true);
+  expect((await customerMarker.get()).data()).toEqual(originalCustomer);
+  expect((await staffMarker.get()).data()).toEqual(originalStaff);
+  expect((await job.get()).exists).toBe(false);
+  expect((await ref.collection('bookingEmails').get()).empty).toBe(true);
+
+  const [result, replay] = await Promise.all([
+    editor.call(tool, intent),
+    editor.call(tool, intent),
+  ]);
+  expect(result).toEqual({ id, url, revision: 2 });
+  expect(replay).toEqual(result);
+  expect((await ref.get()).data()).toEqual({
+    ...initial,
+    notes: intent.changes.notes,
+    revision: 2,
+  });
+  expect((await owner.collection('draftEditRequests').get()).size).toBe(1);
+  expect(
+    await editor.call(
+      tool,
+      { ...intent, changes: { notes: 'Different intent' } },
+      true,
+    ),
+  ).toEqual({ error: 'conflict' });
+  expect(
+    await editor.call(
+      tool,
+      { ...intent, idempotencyKey: 'different-key' },
+      true,
+    ),
+  ).toEqual({ error: 'conflict' });
+  expect((await staffMarker.get()).data()).toEqual(originalStaff);
+  expect((await job.get()).exists).toBe(false);
+  expect((await ref.collection('bookingEmails').get()).empty).toBe(true);
+
+  const editThroughForm = (revision: number) =>
+    request.patch('/api/invitation/update', {
+      headers,
+      data: {
+        id,
+        revision,
+        ownerName: a.profile.ownerName,
+        phone: a.profile.phone,
+        identityNumber: a.profile.identityNumber,
+        dogIds: a.input.dogIds,
+        startDate: a.input.startDate,
+        endDate: a.input.endDate,
+        status: 'draft',
+        sHour: initial.sHour,
+        eHour: initial.eHour,
+        notes: 'Saved by HEA',
+      },
+    });
+  expect((await editThroughForm(1)).status()).toBe(409);
+  expect((await editThroughForm(2)).ok()).toBe(true);
+  expect(await editor.call(tool, intent)).toEqual(result);
+  expect((await ref.get()).get('notes')).toBe('Saved by HEA');
+
+  await ref.update({ archived: true });
+  expect(
+    await editor.call(
+      tool,
+      { ...intent, revision: 3, idempotencyKey: 'archived-intent' },
+      true,
+    ),
+  ).toEqual({ error: 'invalidState' });
+  await ref.update({ archived: false, status: 'confirmed' });
+  const committed = (await ref.get()).data();
+  expect(
+    await editor.call(
+      tool,
+      { ...intent, revision: 3, idempotencyKey: 'committed-intent' },
+      true,
+    ),
+  ).toEqual({ error: 'invalidState' });
+  expect(await editor.call(tool, intent, true)).toEqual({
+    error: 'invalidState',
+  });
+  expect((await ref.get()).data()).toEqual(committed);
+  const body = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: { name: tool, arguments: intent },
+  });
+  await expect(httpStatus(undefined, undefined, body)).resolves.toBe(401);
+  adapter.revoke(grant);
+  await expect(httpStatus(grant, undefined, body)).resolves.toBe(401);
+  expect(JSON.stringify(log)).not.toContain(intent.changes.notes);
+});

@@ -274,6 +274,7 @@ export async function saveExistingDraft(
         revision: revision + 1,
       });
       tx.create(retry.ref, { fingerprint: retry.fingerprint });
+      signalBookingChange(tx, db, actor.uid, 'draft', old.status);
       return { id, revision: revision + 1, replay: false };
     }
 
