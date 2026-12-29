@@ -9,6 +9,7 @@ const env = {
   ...process.env,
   HEA_BUILD_PROJECT: '',
   HEA_LOCAL_MCP_CONNECTIONS: '',
+  HEA_LOCAL_MCP_OAUTH_PROOF: '',
   HEA_RUNTIME_PROJECT: '',
   HEA_STAGING_STAFF_UIDS: '',
   HEA_STAGING_ADMIN_UIDS: '',
@@ -81,6 +82,13 @@ function runPrivateMcpTests(command, args) {
   });
 }
 const which = process.argv[2];
+const oauth = which === 'mcp-oauth';
+if (oauth) {
+  if (process.env.HEA_LOCAL_MCP_OAUTH_PROOF !== '1' || !process.env.HEA_TEST_OIDC_PROVIDER)
+    throw new Error('Enable the OAuth proof explicitly and supply the reference issuer entry.');
+  env.HEA_LOCAL_MCP_OAUTH_PROOF = '1';
+}
+const mcp = which === 'mcp' || oauth;
 if (which === 'build') run('next', ['build', '--webpack']);
 else if (which === 'manager-notifications') run('tsx', ['scripts/simulate-manager-notifications.ts']);
 else if (which === 'mcp-client') {
@@ -88,25 +96,25 @@ else if (which === 'mcp-client') {
   run('tsx', ['scripts/mcp/local-client.ts']);
 }
 else if (which === 'email-retry') run('tsx', ['scripts/retry-email.ts']);
-else if (which === 'test' || which === 'dev' || which === 'mcp') {
-  if (which === 'mcp' || (which === 'dev' && process.env.HEA_LOCAL_MCP_CONNECTIONS === '1'))
+else if (which === 'test' || which === 'dev' || mcp) {
+  if (mcp || (which === 'dev' && process.env.HEA_LOCAL_MCP_CONNECTIONS === '1'))
     env.HEA_LOCAL_MCP_CONNECTIONS = '1';
   // Let the emulator suite provide its own host variables to the child process.
   delete env.FIREBASE_AUTH_EMULATOR_HOST;
   delete env.FIRESTORE_EMULATOR_HOST;
   delete env.FIREBASE_STORAGE_EMULATOR_HOST;
   delete env.STORAGE_EMULATOR_HOST;
-  const launch = which === 'mcp' ? runPrivateMcpTests : run;
+  const launch = mcp ? runPrivateMcpTests : run;
   launch('firebase', [
     'emulators:exec',
     '--project',
     project,
     '--only',
-    which === 'mcp' ? 'auth,firestore' : 'auth,firestore,storage',
+    mcp ? 'auth,firestore' : 'auth,firestore,storage',
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
       : which === 'mcp'
         ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts mcp-connections.e2e.ts mcp-handoff.e2e.ts'
-        : 'playwright test',
+        : oauth ? 'playwright test mcp-oauth.e2e.ts' : 'playwright test',
   ]);
-} else throw new Error('Choose build, test, mcp, mcp-client, dev, email-retry or manager-notifications');
+} else throw new Error('Choose build, test, mcp, mcp-oauth, mcp-client, dev, email-retry or manager-notifications');

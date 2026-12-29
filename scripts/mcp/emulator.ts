@@ -1,3 +1,6 @@
+import { getOAuthProtectedResourceMetadataUrl } from '@modelcontextprotocol/sdk/server/auth/router.js';
+import { localMcpConnectionsEnabled } from '../../src/lib/api/localMcpConnections';
+import type { McpScope } from '../../src/lib/boarding/mcpConnections';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
@@ -6,10 +9,24 @@ import { assertIsolated } from '../../tests/isolated';
 import { syntheticLinker } from './grants';
 import { createTools, type IAudit } from './tools';
 
+// A test reference issuer supplies validated claims and an independently
+// approved HEA connection. The existing opaque credential stays server-side.
+type OAuthProof = {
+  issuer: URL;
+  scopes: McpScope[];
+  verifyAccessToken: (token: string) => Promise<{
+    subject: string;
+    audience: string;
+    scopes: string[];
+    consentToken: string;
+  } | null>;
+};
+
 type IOptions = {
   enabled?: boolean;
   now?: () => number;
   audit?: (event: IAudit) => void;
+  oauthProof?: OAuthProof;
   observeProtocol?: (method: string, version: string | undefined) => void;
 };
 
@@ -18,6 +35,18 @@ type IOptions = {
 export async function startEmulator(options: IOptions = {}) {
   if (options.enabled !== true) throw new Error('adapter_disabled');
   assertIsolated();
+  const oauth = options.oauthProof;
+  if (
+    oauth &&
+    (!localMcpConnectionsEnabled() ||
+      process.env.HEA_LOCAL_MCP_OAUTH_PROOF !== '1' ||
+      oauth.issuer.protocol !== 'http:' ||
+      oauth.issuer.hostname !== '127.0.0.1' ||
+      !oauth.issuer.port ||
+      oauth.issuer.href !== oauth.issuer.origin + '/')
+  )
+    throw new Error('oauth_proof_disabled');
+
   const audit =
     options.audit ?? ((event: IAudit) => console.info(JSON.stringify(event)));
   const http = createServer();
@@ -28,6 +57,7 @@ export async function startEmulator(options: IOptions = {}) {
   if (!addr || typeof addr === 'string') throw new Error('no_loopback');
   const url = new URL('http://127.0.0.1:' + addr.port + '/mcp');
   const links = syntheticLinker(url.href, options.now);
+  const metadata = new URL(getOAuthProtectedResourceMetadataUrl(url));
   http.on('request', async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store');
     const stop = (code: number) => {
@@ -40,6 +70,17 @@ export async function startEmulator(options: IOptions = {}) {
         (req.headers.origin !== undefined && req.headers.origin !== url.origin)
       )
         return stop(403);
+      if (oauth && req.url === metadata.pathname && req.method === 'GET') {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        return res.end(
+          JSON.stringify({
+            resource: url.href,
+            authorization_servers: [oauth.issuer.origin],
+            bearer_methods_supported: ['header'],
+            scopes_supported: oauth.scopes,
+          }),
+        );
+      }
       if (req.url !== url.pathname) return stop(404);
       if (req.method !== 'POST') {
         res.setHeader('Allow', 'POST');
@@ -53,7 +94,34 @@ export async function startEmulator(options: IOptions = {}) {
         if (size > 64 * 1024) return stop(413);
         parts.push(part);
       }
-      const linked = await links.authenticate(req.headers.authorization);
+      const bearer = req.headers.authorization;
+      let linked = null;
+      if (oauth) {
+        const token = /^Bearer ([A-Za-z0-9_-]{1,512})$/i.exec(
+          bearer ?? '',
+        )?.[1];
+        const claims = token ? await oauth.verifyAccessToken(token) : null;
+        if (claims?.audience === url.href) {
+          const approved = await links.authenticate(
+            'Bearer ' + claims.consentToken,
+          );
+          const narrowed = oauth.scopes.filter((scope) =>
+            claims.scopes.includes(scope),
+          );
+          if (
+            approved?.actor.uid === claims.subject &&
+            narrowed.length > 0 &&
+            narrowed.length === claims.scopes.length &&
+            narrowed.every((scope) => approved.grant.scopes.includes(scope))
+          )
+            linked = {
+              ...approved,
+              grant: { ...approved.grant, scopes: narrowed },
+            };
+        }
+      } else {
+        linked = await links.authenticate(bearer);
+      }
       if (!linked) {
         audit({
           at: new Date().toISOString(),
@@ -64,7 +132,10 @@ export async function startEmulator(options: IOptions = {}) {
           revision: null,
           outcome: 'denied',
         });
-        res.setHeader('WWW-Authenticate', 'Bearer');
+        res.setHeader(
+          'WWW-Authenticate',
+          oauth ? 'Bearer resource_metadata="' + metadata.href + '"' : 'Bearer',
+        );
         return stop(401);
       }
       let body: unknown;
