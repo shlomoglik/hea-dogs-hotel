@@ -71,6 +71,7 @@ for (const [lang, mobile] of [
           'drafts:create',
           'bookings:discover',
           'handoffs:read',
+          'dogs:profile:read',
         ]);
         const otherPending = await adapter.requestConnection(other, [
           'dogs:read',
@@ -85,6 +86,7 @@ for (const [lang, mobile] of [
             'drafts:create',
             'bookings:discover',
             'handoffs:read',
+            'dogs:profile:read',
           ],
           expires: expect.any(Number),
         });
@@ -160,6 +162,7 @@ for (const [lang, mobile] of [
         for (const scope of [
           'mcpDiscoverBookings',
           'mcpSuggestHandoffs',
+          'mcpReadDogProfile',
         ] as const)
           await expect(
             page.getByRole('checkbox', { name: t(scope) }),
