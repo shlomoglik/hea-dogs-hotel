@@ -61,13 +61,13 @@ export async function listLocalConnections(context: ICustomerContext) {
   const records = await ownConnections(context);
   const snapshot = await records.orderBy('expires', 'desc').get();
   const now = Date.now();
-  return snapshot.docs.flatMap(({ id, data }): McpConnection[] => {
-    const parsed = recordSchema.safeParse(data());
+  return snapshot.docs.flatMap((doc): McpConnection[] => {
+    const parsed = recordSchema.safeParse(doc.data());
     if (!parsed.success) return [];
     const record = parsed.data;
     return [
       {
-        id,
+        id: doc.id,
         ...record,
         state:
           record.state !== 'revoked' && record.expires <= now

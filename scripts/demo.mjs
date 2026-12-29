@@ -5,6 +5,7 @@ const project = 'demo-hea-boarding';
 const env = {
   ...process.env,
   HEA_BUILD_PROJECT: '',
+  HEA_LOCAL_MCP_CONNECTIONS: '',
   HEA_RUNTIME_PROJECT: '',
   HEA_STAGING_STAFF_UIDS: '',
   HEA_STAGING_ADMIN_UIDS: '',
@@ -54,8 +55,14 @@ function run(command, args) {
 const which = process.argv[2];
 if (which === 'build') run('next', ['build', '--webpack']);
 else if (which === 'manager-notifications') run('tsx', ['scripts/simulate-manager-notifications.ts']);
+else if (which === 'mcp-client') {
+  env.HEA_LOCAL_MCP_CONNECTIONS = '1';
+  run('tsx', ['scripts/mcp/local-client.ts']);
+}
 else if (which === 'email-retry') run('tsx', ['scripts/retry-email.ts']);
 else if (which === 'test' || which === 'dev' || which === 'mcp') {
+  if (which === 'mcp' || (which === 'dev' && process.env.HEA_LOCAL_MCP_CONNECTIONS === '1'))
+    env.HEA_LOCAL_MCP_CONNECTIONS = '1';
   // Let the emulator suite provide its own host variables to the child process.
   delete env.FIREBASE_AUTH_EMULATOR_HOST;
   delete env.FIRESTORE_EMULATOR_HOST;
@@ -70,7 +77,7 @@ else if (which === 'test' || which === 'dev' || which === 'mcp') {
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
       : which === 'mcp'
-        ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts'
+        ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts mcp-connections.e2e.ts'
         : 'playwright test',
   ]);
-} else throw new Error('Choose build, test, mcp, dev, email-retry or manager-notifications');
+} else throw new Error('Choose build, test, mcp, mcp-client, dev, email-retry or manager-notifications');

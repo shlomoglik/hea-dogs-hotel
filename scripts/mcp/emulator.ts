@@ -106,11 +106,15 @@ export async function startEmulator(options: IOptions = {}) {
     resource: url.href,
     authorize: links.authorize,
     revoke: links.revoke,
+    requestConnection: links.requestConnection,
     async close() {
-      links.clear();
-      await new Promise<void>((resolve, reject) =>
-        http.close((error) => (error ? reject(error) : resolve())),
-      );
+      try {
+        await links.clear();
+      } finally {
+        await new Promise<void>((resolve, reject) =>
+          http.close((error) => (error ? reject(error) : resolve())),
+        );
+      }
     },
   };
 }

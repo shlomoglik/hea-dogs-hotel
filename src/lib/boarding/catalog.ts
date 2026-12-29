@@ -8,6 +8,25 @@ function words(en: string, he: string): IText {
 }
 
 export const catalog = {
+  mcpConnections: words('Local assistant connections', 'חיבורי עוזר מקומיים'),
+  mcpLocalOnly: words('Available in the local emulator only.', 'זמין רק באמולטור המקומי.'),
+  mcpNoConnections: words('No connection requests or grants.', 'אין בקשות חיבור או הרשאות.'),
+  mcpChooseScopes: words('Choose allowed operations', 'בחירת פעולות מותרות'),
+  mcpConsent: words('I allow this client to perform the selected operations.', 'אני מאשר/ת ללקוח הזה לבצע את הפעולות שנבחרו.'),
+  mcpAllow: words('Allow connection', 'אישור חיבור'),
+  mcpRevoke: words('Revoke access', 'ביטול הרשאה'),
+  mcpDecline: words('Decline request', 'דחיית בקשה'),
+  mcpPending: words('Awaiting permission', 'ממתין להרשאה'),
+  mcpActive: words('Active', 'פעיל'),
+  mcpRevoked: words('Revoked', 'בוטל'),
+  mcpExpired: words('Expired', 'פג תוקף'),
+  mcpExpires: words('Expires', 'תוקף עד'),
+  mcpReadBookings: words('Read my bookings', 'צפייה בהזמנות שלי'),
+  mcpReadDogs: words('Read my dogs', 'צפייה בכלבים שלי'),
+  mcpCreateDraft: words('Create booking drafts', 'יצירת טיוטות הזמנה'),
+  mcpEditDraft: words('Edit booking drafts', 'עריכת טיוטות הזמנה'),
+  mcpCreateDog: words('Add dog profiles', 'הוספת פרופילים לכלבים'),
+  mcpEditDog: words('Edit dog profiles', 'עריכת פרופילים לכלבים'),
   mailReceived: words('Request received', 'בקשת האירוח התקבלה'),
   mailPending: words(
     'Booking request pending review',

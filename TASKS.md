@@ -1,6 +1,6 @@
 # MCP local grant lifecycle · 2026-12-29 UTC
 
-#18 · `feature-mcp-draft-update` from verified `ce5a11d`. Checkpoint adds the exact demo/runtime gate and owner-scoped, transactional grant metadata changes. Next connect the loopback adapter, add bilingual settings and exercise the browser journey. Keep hosted OAuth, #17 and GitHub Actions separate.
+#18 · `feature-mcp-draft-update` from verified `ce5a11d`. Implemented owner-scoped grant management, loopback request staging, and bilingual Profile settings. Next verify with a fresh demo build and isolated `npm run test:mcp`. The first browser run exposed an unbound Firestore snapshot method in listing; corrected before rerunning. Keep hosted OAuth, #17 and GitHub Actions separate.
 
 # MCP independent client · 2026-12-29 UTC
 

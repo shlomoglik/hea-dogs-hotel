@@ -13,7 +13,7 @@ The [MCP lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/bas
 
 A protected hosted MCP endpoint would need OAuth support, including protected-resource metadata discovery via the `WWW-Authenticate` challenge or the well-known URL, authorization-server metadata or OpenID Connect discovery, authorization code with PKCE, and validation of the granted scopes and intended resource. Today the loopback endpoint returns a simple Bearer challenge and supplies none of that discovery or OAuth functionality. See the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization).
 
-The smallest next onboarding slice is a synthetic in-app view of one's own local grants, showing client, allowed operations, expiry, and explicit revoke. Require confirmed current identity and scope selection for new grants, and prove that revocation prevents further calls without changing data. This would exercise user control before adding a standards-compliant OAuth authorization server or choosing any hosted provider.
+The local connection prototype below exercises the grant lifecycle before any selection of a hosted OAuth issuer.
 
 ## Reproduce the independent CLI check
 
@@ -32,3 +32,29 @@ HEA_INSPECTOR_CLI="$inspector_dir/node_modules/@modelcontextprotocol/inspector-c
 Set `HEA_CHROMIUM=/usr/bin/chromium` if using system Chromium. If `HEA_INSPECTOR_CLI` is absent, the compatibility test is skipped and the in-repository SDK suite still runs. The test verifies the installed CLI version and starts a fresh CLI process for each call. It captures output without printing CLI arguments, synthetic grants or bearer headers. The screenshot is saved locally at `.local/screenshots/mcp-inspector-owned-summary-en.png`.
 
 Inspector 1.0.10 is deprecated and reaches end of life on January 1, 2027. Use it only for this disposable loopback reproduction. The full current Inspector 2.21.0 install was attempted separately with `npm install --prefix <scratch-path> --ignore-scripts --no-audit --no-fund --save-exact @modelcontextprotocol/inspector@2.21.0` and failed with npm exit 228 and `ENOSPC` while unpacking dependencies. Current Inspector v2 runtime compatibility remains open.
+
+## Local connection settings
+
+The synthetic customer opens **Profile → Local assistant connections**. A trusted loopback client first prepares a short-lived request for that verified demo account. The customer chooses a subset of the proposed operations and checks a separate connection permission box before enabling that client. Changing the selection clears the checkbox. An existing grant cannot expand its scope. The settings show the client, scopes, expiry and current state, with a revoke action on active grants.
+
+The browser and authenticated settings API handle grant metadata only. The trusted local client retains its opaque credential in memory, outside the browser and logs. Firestore holds pending/active/revoked metadata under the authenticated account, with direct browser Firestore access denied by existing rules. MCP checks the live record and current account eligibility before each request. Revocation and expiry reject new calls, including from an already-connected client. An operation already authorized and dispatched may complete. The five-minute lifetime starts when the request is staged and is never extended by approval. Orderly client shutdown removes its metadata from the disposable Firestore emulator.
+
+### Try it manually
+
+From the repo, start the loopback demo with Auth, Firestore and Storage emulators in the first terminal.
+
+```sh
+HEA_LOCAL_MCP_CONNECTIONS=1 npm run dev:demo
+```
+
+In a second trusted shell, supply `HEA_MCP_DEMO_PASSWORD` privately as an environment variable with a disposable password of at least eight characters, then run
+
+```sh
+npm run demo:mcp-client
+```
+
+Sign in at `http://127.0.0.1:3300` as `demo-mcp-local-customer@example.test`. Open **Profile → Local assistant connections**, choose the scopes and allow the connection. Press Enter in the client terminal to list its tools. Revoke in the browser and press Enter again to see the connection denied. Type `quit` to finish and remove the synthetic account and grant. This helper expects a fresh demo session with no pre-existing fixture account.
+
+For automated evidence, use `npm run build:demo` and `npm run test:mcp` on the clean demo emulators. `HEA_CHROMIUM=/usr/bin/chromium` selects system Chromium. `HEA_INSPECTOR_CLI` adds the previously documented standalone Inspector interoperability check. The local lifecycle tests are in `tests/e2e/mcp-connections.e2e.ts`, with Hebrew mobile and English desktop captures at `.local/screenshots/mcp-connection-{he,en}-{consent,revoked}.png`.
+
+The screen and management APIs require the explicit local opt-in, the exact demo project and both loopback emulators. No OAuth discovery, public client registration, hosted credential delivery, or modern Inspector 2.x compatibility is established. Connection permission cannot acknowledge booking terms, submit a booking, or authorize staff operations.
