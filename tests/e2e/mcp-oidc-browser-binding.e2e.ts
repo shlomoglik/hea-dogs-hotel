@@ -725,6 +725,11 @@ test(
         'invalid_grant',
       );
       await denyAccess(replacement.access_token);
+      await page.goto(landing);
+      await page.getByRole('button', { name: t('mcpRevoke') }).click();
+      await expect(
+        page.getByRole('button', { name: t('mcpRevoke') }),
+      ).toHaveCount(0);
 
       const expiryFamily = await newTokens();
       const opaqueModel = await verifierIssuer.provider.AccessToken.find(
