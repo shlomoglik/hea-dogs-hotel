@@ -42,10 +42,11 @@ export async function readConnection(ref: DocumentReference) {
   return parsed.success ? parsed.data : null;
 }
 
-async function ownConnections({ db, actor }: ICustomerContext) {
-  const records = connectionRecords(db, actor.uid);
-  if (actor.role !== 'customer' || !actor.uid.startsWith('demo-'))
-    throw new BoardingError('forbidden', 403);
+export async function requireLocalMcpCustomer(
+  actor: ICustomerContext['actor'],
+) {
+  if (!localMcpConnectionsEnabled()) throw new BoardingError('notFound', 404);
+  if (actor.role !== 'customer') throw new BoardingError('forbidden', 403);
   const account = await admin.auth().getUser(actor.uid);
   if (
     account.disabled ||
@@ -54,7 +55,12 @@ async function ownConnections({ db, actor }: ICustomerContext) {
     account.email !== actor.email
   )
     throw new BoardingError('forbidden', 403);
-  return records;
+  return account;
+}
+
+async function ownConnections({ db, actor }: ICustomerContext) {
+  await requireLocalMcpCustomer(actor);
+  return connectionRecords(db, actor.uid);
 }
 
 export async function listLocalConnections(context: ICustomerContext) {
