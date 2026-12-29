@@ -1,3 +1,7 @@
+# MCP independent client · 2026-12-29 UTC
+
+#18 · `feature-mcp-draft-update`, last verified draft-edit head `9449e01`. Inspector compatibility is underway. The full Inspector 2.21.0 bundle hit local disk limits; trying the official standalone CLI. See [client and authorization notes](docs/mcp-inspector.md). Next action is the isolated CLI draft journey. No PR, Actions, hosted changes or changes to #17.
+
 # MCP draft edits · 2026-12-26 UTC
 
 #16 · `feature-mcp-draft-update` on master `d93f90e`. The scoped MCP tool edits the caller's existing draft through the shared booking command. See [local reproduction and tool contract](docs/mcp-emulator.md). GitHub Actions is unavailable for this slice and no PR or CI is opened. Keep #17 and hosted Staging separate.
