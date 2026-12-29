@@ -1,3 +1,7 @@
+# MCP persistent local issuer
+
+On `feature-mcp-draft-update` from `138d8d0c0c72230fedb86289eaf0d3b4e718481e`, added an emulator-only Firestore adapter for the selected `oidc-provider` 9.16.4 library. The restart fixture uses the existing HEA browser consent with synthetic accounts and exercises the actual issuer token endpoints. The first persistence run passed. An expanded exact-head run is in progress. The actual Firebase-to-issuer browser redirect and consent bridge remains the next local slice. No hosted setup, PR or Actions. [Contract and test](docs/mcp-oidc-persistence.md)
+
 # MCP Hydra candidate gate
 
 On `feature-mcp-draft-update` from `0165e46cf11f44ec7d72620734996c516add694a`, pinned the official Hydra OSS v26.2.0 Linux SQLite distribution and added an opt-in loopback probe. At test revision `be1fa6d35a2ca8bb45b2f1e4662a16bfdbd0e805`, `node --check scripts/mcp/probe-hydra.mjs` and `npm run lint` passed. The probe refused startup without opt-in. Both flag modes reached login for an unregistered standard `resource` but rejected an unregistered Ory `audience`. Stop before login acceptance, Firebase integration or token exchange. Next decision is to evaluate a verified newer distribution or obtain owner approval for a different issuer evaluation. No hosted setup, PR or Actions. [Hydra evidence and reproduction](docs/mcp-hydra-candidate.md)
