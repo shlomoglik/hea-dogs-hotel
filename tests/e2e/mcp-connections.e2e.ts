@@ -314,7 +314,9 @@ test('dashboard connection entry respects the emulator flag and customer role', 
     }
     if (enabled) {
       await page.goto('/app/settings/connections');
-      await expect(page.getByRole('alert')).toHaveText(t('forbidden'));
+      await expect(
+        page.getByRole('alert').filter({ hasText: t('forbidden') }),
+      ).toBeVisible();
       await expect(
         page.getByRole('heading', { name: t('mcpGuide') }),
       ).toHaveCount(0);
