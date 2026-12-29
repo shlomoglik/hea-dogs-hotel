@@ -1360,9 +1360,18 @@ for (const lang of ['he', 'en'] as const) {
         });
         await page.goto(profile.url);
         await expect(page.getByLabel(t('dogName'))).toHaveValue(edit.dogName);
-        await expect(page.getByLabel(t('care'), { exact: true })).toHaveValue(
+        await expect(page.locator('textarea[name="care"]')).toHaveValue(
           'Private care fixture',
         );
+        await expect(
+          page.getByRole('button', { name: t('dogBread') + ' Unknown breed' }),
+        ).toBeVisible();
+        await page.getByRole('button', { name: t('dogAge') + ':' }).click();
+        const age = page.getByRole('dialog', { name: t('chooseDogAge') });
+        await expect(
+          age.getByLabel(t('ageBirthMonth'), { exact: true }),
+        ).toHaveValue('2024-02');
+        await page.keyboard.press('Escape');
         await capture(page, lang + '-mcp-existing-dog', true);
         expect(
           log.filter(
