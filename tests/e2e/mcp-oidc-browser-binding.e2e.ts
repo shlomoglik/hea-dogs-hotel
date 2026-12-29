@@ -334,6 +334,7 @@ test('the SDK drives real issuer redirects, HEA sign-in and consent, PKCE exchan
   const uid = 'demo-oidc-routed-owner';
   const credentials = await seed(uid);
   await admin.auth().updateUser(uid, { emailVerified: true });
+  const runtime: { provider?: InstanceType<typeof Provider> } = {};
   const mcp = await startEmulator({
     enabled: true,
     audit: () => {},
@@ -341,7 +342,7 @@ test('the SDK drives real issuer redirects, HEA sign-in and consent, PKCE exchan
       issuer: new URL(issuer),
       scopes,
       async verifyAccessToken(bearer) {
-        const token = await provider.AccessToken.find(bearer);
+        const token = await runtime.provider?.AccessToken.find(bearer);
         if (!token?.grantId || token.clientId !== localMcpClient) return null;
         const approval = await grants.approved(token.grantId);
         if (!approval || token.accountId !== approval.uid) return null;
@@ -390,6 +391,7 @@ test('the SDK drives real issuer redirects, HEA sign-in and consent, PKCE exchan
       },
     },
   });
+  runtime.provider = provider;
   const route = localOidcBrowserRoute(
     provider,
     { issuer, redirect, resource, scopes },
