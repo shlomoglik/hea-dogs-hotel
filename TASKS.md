@@ -1,6 +1,6 @@
 # MCP persistent local issuer
 
-On `feature-mcp-draft-update` from `138d8d0c0c72230fedb86289eaf0d3b4e718481e`, added an emulator-only Firestore adapter for the selected `oidc-provider` 9.16.4 library. The restart fixture uses the existing HEA browser consent with synthetic accounts and exercises the actual issuer token endpoints. The first persistence run passed. An expanded exact-head run is in progress. The actual Firebase-to-issuer browser redirect and consent bridge remains the next local slice. No hosted setup, PR or Actions. [Contract and test](docs/mcp-oidc-persistence.md)
+On `feature-mcp-draft-update` from `138d8d0c0c72230fedb86289eaf0d3b4e718481e`, added the emulator-only Firestore adapter for the selected `oidc-provider` 9.16.4 library. Exact test revision `2a43f41e82646cb3160caca2efc7da5849bf55a9` passed type-check, lint and the local restart test including wrong client and resource denial, expiry, concurrent replay, revocation and private Firestore access. The demo build and SDK OAuth regression also passed before the final test-only assertion. The restart fixture uses existing HEA consent in a real browser and seeds authorized synthetic codes in the test worker. The verified Firebase-to-issuer browser redirect and consent bridge is the next local slice. No hosted setup, PR or Actions. [Contract and test](docs/mcp-oidc-persistence.md)
 
 # MCP Hydra candidate gate
 
