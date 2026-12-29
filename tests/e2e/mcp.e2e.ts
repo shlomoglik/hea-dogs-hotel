@@ -5,6 +5,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { startEmulator } from '../../scripts/mcp/emulator';
 import { client, issuer, scopes } from '../../scripts/mcp/grants';
 import type { IAudit } from '../../scripts/mcp/tools';
+import { shiftMonth } from '../../src/lib/boarding/calendar';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 import { customerSignal, reviewSignal } from '../../src/lib/boarding/signals';
 import admin from '../../src/lib/firebase/admin';
@@ -1099,7 +1100,9 @@ test('discover bookings and prepare a draft with regular handoff suggestions', a
     error: 'invalid',
   });
 
-  const closed = moveDay(hotelDay(), 70);
+  // Reserve month +11 for this suite. Earlier browser suites keep revision
+  // records for dated overrides in months +2 through +10.
+  const closed = shiftMonth(hotelDay(), 11).slice(0, 7) + '-08';
   const appointment = moveDay(closed, 1);
   const arrival = moveDay(closed, 2);
   const pickup = moveDay(closed, 3);
@@ -1117,10 +1120,15 @@ test('discover bookings and prepare a draft with regular handoff suggestions', a
     { day: pickup, windows: [regular] },
   ];
   const restriction = db.doc('settings/calendar/restrictions/' + pickup);
+  let scheduleCreated = false;
+  let restrictionCreated = false;
   const { page: ui, context } = await open(browser, 'en', false);
   try {
+    const setup = db.batch();
     for (const rule of rules)
-      await days.doc(rule.day).create({ ...rule, revision: 1 });
+      setup.create(days.doc(rule.day), { ...rule, revision: 1 });
+    await setup.commit();
+    scheduleCreated = true;
     expect(
       await planner.call(
         'suggest_handoff',
@@ -1176,6 +1184,7 @@ test('discover bookings and prepare a draft with regular handoff suggestions', a
       reason: 'Private fixture reason',
       revision: 1,
     });
+    restrictionCreated = true;
     expect(
       await planner.call('suggest_handoff', {
         handoff: 'pickup',
@@ -1184,6 +1193,7 @@ test('discover bookings and prepare a draft with regular handoff suggestions', a
       }),
     ).toMatchObject({ slot: null });
     await restriction.delete();
+    restrictionCreated = false;
     expect((await records.get()).docs.map((doc) => doc.data())).toEqual(before);
 
     const t = labels('en');
@@ -1241,9 +1251,15 @@ test('discover bookings and prepare a draft with regular handoff suggestions', a
     now += 6 * 60 * 1000;
     expect(await httpStatus(expiring)).toBe(401);
   } finally {
-    await restriction.delete();
-    for (const rule of rules) await days.doc(rule.day).delete();
-    await context.close();
+    try {
+      const cleanup = db.batch();
+      if (restrictionCreated) cleanup.delete(restriction);
+      if (scheduleCreated)
+        for (const rule of rules) cleanup.delete(days.doc(rule.day));
+      await cleanup.commit();
+    } finally {
+      await context.close();
+    }
   }
 });
 
