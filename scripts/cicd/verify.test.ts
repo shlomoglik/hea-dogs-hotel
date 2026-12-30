@@ -59,7 +59,28 @@ const baseResponses: Record<string, unknown> = {
     source: { files: [{ name: 'firestore.rules', content: localRules }] },
   },
   'Firestore indexes': { indexes: [] },
-  'Firestore field overrides': { fields: [] },
+  'Firestore field overrides': {
+    fields: [
+      {
+        name:
+          resource +
+          '/databases/(default)/collectionGroups/invitations/fields/status',
+        indexConfig: {
+          usesAncestorConfig: false,
+          indexes: [
+            { queryScope: 'COLLECTION', order: 'ASCENDING' },
+            { queryScope: 'COLLECTION', order: 'DESCENDING' },
+            { queryScope: 'COLLECTION', arrayConfig: 'CONTAINS' },
+            { queryScope: 'COLLECTION_GROUP', order: 'ASCENDING' },
+          ].map(({ queryScope, ...mode }) => ({
+            queryScope,
+            state: 'READY',
+            fields: [{ fieldPath: 'status', ...mode }],
+          })),
+        },
+      },
+    ],
+  },
   'Private Storage bucket': {
     name: stagingImageBucket,
     projectNumber: '123456789012',
