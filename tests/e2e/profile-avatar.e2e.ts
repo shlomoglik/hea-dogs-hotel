@@ -36,6 +36,9 @@ for (const [lang, mobile] of [
       });
       try {
         if (!mobile) await page.setViewportSize({ width: 1280, height: 800 });
+        const signInSubmit = page.locator('form > :last-child');
+        await expect(signInSubmit).toHaveRole('button');
+        await expect(signInSubmit).toHaveAccessibleName(t('signin'));
         await login(page, lang, uid);
         await page.route(
           '**' + endpoint,
@@ -62,6 +65,23 @@ for (const [lang, mobile] of [
         release();
         const empty = panel.getByRole('img', { name: t('avatarEmpty') });
         await expect(empty).toBeVisible();
+        const contactForm = page.locator('main form:last-child');
+        await expect(
+          contactForm.locator(':scope > :last-child').getByRole('button', {
+            name: t('save'),
+            exact: true,
+          }),
+        ).toBeVisible();
+        const methods = page.getByRole('heading', { name: t('signInMethods') });
+        await expect(methods).toBeVisible();
+        const methodsPosition = await methods.boundingBox();
+        const contactPosition = await contactForm.boundingBox();
+        expect(methodsPosition!.y).toBeLessThan(contactPosition!.y);
+        if (mobile)
+          await contactForm
+            .getByRole('button', { name: t('save'), exact: true })
+            .scrollIntoViewIfNeeded();
+        await capture(page, lang + '-profile-actions');
         expect((await frame.boundingBox())?.height).toBe(size?.height);
         const upload = async (
           key: 'avatarAdd' | 'avatarReplace',
