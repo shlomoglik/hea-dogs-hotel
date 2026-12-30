@@ -1,3 +1,4 @@
+import { PlacementHistory } from './PlacementHistory';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useOperations } from '@/lib/context/operations';
@@ -112,6 +113,14 @@ export function StaffBooking({
               )}
               <h3>{t('snapshot')}</h3>
               <BookingDetails booking={booking} />
+              {!booking.archived &&
+                (booking.status === 'checked_in' ||
+                  booking.status === 'done') && (
+                  <PlacementHistory
+                    ownerId={booking.ownerId}
+                    bookingId={booking.id}
+                  />
+                )}
               {!readOnly && <StaffNotes booking={booking} />}
             </>
           )}

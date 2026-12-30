@@ -1,3 +1,4 @@
+import { checkoutPlacements } from './placements';
 import { queueManagerNotification } from './managerNotifications';
 import { FieldValue } from 'firebase-admin/firestore';
 import { agreementForSubmission } from './agreements';
@@ -106,6 +107,7 @@ export function changeStatus(asStaff: boolean) {
           ? undefined
           : await agreementForSubmission(tx, db, false, acknowledgement);
         if (checkHandoff) await enforceHandoffHours(tx, db, old);
+        if (status === 'done') await checkoutPlacements(tx, db, old, actor.uid);
         await email?.queue(tx);
         const at = new Date().toISOString();
         tx.update(ref, {
