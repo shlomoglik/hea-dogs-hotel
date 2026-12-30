@@ -30,24 +30,27 @@ export function StaffBooking({
   booking,
   refresh,
   open = false,
+  readOnly = false,
 }: {
   booking: IBooking;
   refresh: () => Promise<void>;
   open?: boolean;
+  readOnly?: boolean;
 }) {
   const { user, t, role, notify } = useUserContext();
   const { today, rules } = useOperations();
 
-  const late = booking.archived
-    ? null
-    : booking.status === 'checked_in' && booking.endDate < today
-      ? 'lateDeparture'
-      : booking.status === 'confirmed' && booking.startDate < today
-        ? 'lateArrival'
-        : booking.status === 'send_for_confirmation' &&
-            booking.startDate < today
-          ? 'latePending'
-          : null;
+  const late =
+    readOnly || booking.archived
+      ? null
+      : booking.status === 'checked_in' && booking.endDate < today
+        ? 'lateDeparture'
+        : booking.status === 'confirmed' && booking.startDate < today
+          ? 'lateArrival'
+          : booking.status === 'send_for_confirmation' &&
+              booking.startDate < today
+            ? 'latePending'
+            : null;
   const hasFlags =
     !booking.archived && rules.some((rule) => affected(booking, rule));
   const [expanded, setExpanded] = useState(open);
@@ -56,7 +59,8 @@ export function StaffBooking({
     booking: IBooking;
   }>();
   const action = useAction();
-  const actions = booking.archived ? [] : transitions(booking.status, role);
+  const actions =
+    readOnly || booking.archived ? [] : transitions(booking.status, role);
   function commit() {
     if (!decision) return;
     const {
@@ -103,10 +107,12 @@ export function StaffBooking({
               <Link href={'/app/admin/users/' + booking.ownerId}>
                 {t('viewCustomer')}
               </Link>
-              {!booking.archived && <CareChanges booking={booking} />}
+              {!readOnly && !booking.archived && (
+                <CareChanges booking={booking} />
+              )}
               <h3>{t('snapshot')}</h3>
               <BookingDetails booking={booking} />
-              <StaffNotes booking={booking} />
+              {!readOnly && <StaffNotes booking={booking} />}
             </>
           )}
         </div>
@@ -188,8 +194,10 @@ export function StaffBookings({
   items,
   refresh,
   showCare = false,
+  readOnly = false,
 }: {
   showCare?: boolean;
+  readOnly?: boolean;
   items: IBooking[];
   refresh: () => Promise<void>;
 }) {
@@ -203,6 +211,7 @@ export function StaffBookings({
           key={booking.ownerId + '/' + booking.id}
           booking={booking}
           open={showCare}
+          readOnly={readOnly}
           refresh={refresh}
         />
       ))}

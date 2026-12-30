@@ -200,6 +200,31 @@ export const catalog = {
     'Scheduled counts include approved stays. Overnight counts exclude the departure date.',
     'הספירה כוללת הזמנות שאושרו. לינה אינה נספרת ביום העזיבה.',
   ),
+  live: words('Today · live', 'היום · מצב בפועל'),
+  forecast: words('Approved forecast', 'תחזית מאושרת'),
+  recorded: words('Recorded history', 'היסטוריה מתועדת'),
+  unknown: words('Plan only · history unavailable', 'תכנון בלבד · חסר תיעוד'),
+  unresolved: words('Unresolved requests', 'בקשות ללא החלטה'),
+  liveHelp: words(
+    'Arrivals and pickups include overdue dogs. Day care also appears in pickups. Tonight excludes dogs due to leave.',
+    'כניסות ויציאות כוללות איחורים. פנסיון יום מופיע גם ביציאות. לינה אינה כוללת כלבים שאמורים לצאת היום.',
+  ),
+  forecastHelp: words(
+    'Approved plans include both handoff days. Pickup day excludes the night.',
+    'התכנון המאושר כולל את שני ימי המסירה. יום היציאה אינו כולל לינה.',
+  ),
+  recordedHelp: words(
+    'Recorded movements only. Plans without reliable history are listed separately.',
+    'תנועות מתועדות בלבד. תכנון ללא היסטוריה אמינה מוצג בנפרד.',
+  ),
+  pendingHelp: words(
+    'Pending requests do not reserve space.',
+    'בקשות ממתינות אינן שומרות מקום.',
+  ),
+  emptyGroup: words(
+    'No matches here. Select another group or date.',
+    'אין התאמות. בחרו קבוצה או תאריך אחרים.',
+  ),
   more: words('Show more', 'הצגת עוד'),
   dogTotal: words('Dogs', 'כלבים'),
   bookingTotal: words('Bookings', 'הזמנות'),

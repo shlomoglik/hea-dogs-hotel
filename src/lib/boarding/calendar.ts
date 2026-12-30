@@ -1,6 +1,12 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { z } from 'zod';
-import { hotelZone, overnight, overlaps, type IStay } from './dates';
+import {
+  serviceFor,
+  hotelZone,
+  overnight,
+  overlaps,
+  type IStay,
+} from './dates';
 import {
   revisionSchema,
   type IBooking,
@@ -188,6 +194,11 @@ export function recordedStay(b: IBooking) {
 
 // Compile once per booking snapshot, then reuse for every day in the grid.
 export function operationsFor(items: IBooking[], today: string) {
+  const visits = new Set(
+    items.filter(
+      (b) => b.startDate === b.endDate && serviceFor(b) === 'dayCare',
+    ),
+  );
   const active = items.filter((b) => !b.archived);
   const approved = active.filter(
     (b) => b.status === 'confirmed' || b.status === 'checked_in',
@@ -202,7 +213,8 @@ export function operationsFor(items: IBooking[], today: string) {
     .filter((b) => b.status === 'checked_in')
     .sort((a, b) => a.endDate.localeCompare(b.endDate));
   return (day: string) => {
-    const mode = day === today ? 'live' : day > today ? 'forecast' : 'recorded';
+    const mode: 'live' | 'forecast' | 'recorded' =
+      day === today ? 'live' : day > today ? 'forecast' : 'recorded';
     const pending = requests.filter((b) => overlaps(b, day, day));
     const current = mode === 'live' ? present : [];
     const stays = approved.filter((b) => overlaps(b, day, day));
@@ -252,7 +264,11 @@ export function operationsFor(items: IBooking[], today: string) {
     departures.sort((a, b) =>
       (a.endDate + a.eHour).localeCompare(b.endDate + b.eHour),
     );
+    const dayCare = (
+      mode === 'live' ? current : mode === 'forecast' ? stays : actual
+    ).filter((b) => visits.has(b));
     return {
+      dayCare,
       mode,
       stays,
       arrivals,

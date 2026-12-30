@@ -102,3 +102,7 @@ Check the remote default branch before branching. Use `feature-…`, `dev-…` o
 ### Stay type (#69)
 
 Valid same-day requests require two ordered Jerusalem times and are day care. Boarding spans at least one night and keeps optional handoff times. Switching to day care uses the arrival date for both handoffs and retains the previous boarding pickup date for switching back. Invalid legacy values remain unknown. UI, MCP drafts and imported stays use the same dates with no extra API field, scope or backfill. Opening hours and restrictions still apply at handoff. Day care contributes zero booked nights and has no new pricing policy.
+
+### Calendar (#70)
+
+The grid and detail filters share one date projection. Pending counts are requests overlapping either handoff or any day between. Other operational counts use distinct dogs per group. Groups overlap, especially day care and pickups. No pending request reserves space. Past cards are read-only and forecast cards allow only request decisions.

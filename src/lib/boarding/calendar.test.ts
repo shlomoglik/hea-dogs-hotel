@@ -241,3 +241,31 @@ test('Early check-in, overdue arrival, future plan, archived and pending stay di
   expect(view(stay.endDate).pending).toHaveLength(1);
   expect(boardFor([booking], stay.endDate, []).arrivals).toEqual([booking]);
 });
+
+test('Day care is visible on overlapping filters only after check-in and stays actionable overnight if overdue', () => {
+  const day = stay.startDate;
+  const visit = { ...booking, endDate: day };
+  const present = { ...visit, status: 'checked_in' as const };
+  const view = (item: IBooking, today = day) =>
+    operationsFor([item], today)(today);
+  expect(view(visit)).toMatchObject({
+    arrivals: [visit],
+    dayCare: [],
+    departures: [],
+    nights: [],
+  });
+  for (const date of [day, stay.endDate])
+    expect(view(present, date)).toMatchObject({
+      arrivals: [],
+      dayCare: [present],
+      departures: [present],
+      current: [present],
+      nights: [],
+    });
+  expect(view({ ...present, status: 'done' })).toMatchObject({
+    dayCare: [],
+    current: [],
+    departures: [],
+  });
+  expect(operationsFor([visit], '2026-02-01')(day).dayCare).toEqual([visit]);
+});

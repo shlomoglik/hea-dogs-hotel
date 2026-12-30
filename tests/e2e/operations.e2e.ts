@@ -123,13 +123,13 @@ for (const lang of ['he', 'en'] as const) {
         await expect(
           page.locator('.monthGrid [aria-current=date]'),
         ).toHaveAccessibleName(
-          new RegExp(t('nights') + ': ' + (before + 2) + '(?:,|$)'),
+          new RegExp(t('tonight') + ': ' + before + '(?:,|$)'),
         );
         await expect(row.getByText('08:15')).toBeVisible();
         await capture(page, variant + '-calendar');
         await page
           .locator('.segmented button')
-          .filter({ hasText: t('departures') })
+          .filter({ hasText: t('awaitingDeparture') })
           .click();
         await expect(row).toHaveCount(0);
         if (start.endDate.slice(0, 7) !== today.slice(0, 7))
@@ -144,6 +144,7 @@ for (const lang of ['he', 'en'] as const) {
         await nav('dashboard');
         await page.locator('.metric.arrivals').click();
         await decide('checkIn');
+        await expect(page.locator('.metric.nights strong')).toHaveText(String(before + 2));
         await expect(page.locator('.metric.current strong')).toHaveText(
           String(current + 2),
         );
