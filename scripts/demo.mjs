@@ -61,6 +61,9 @@ else if (which === 'test' || which === 'dev' || which === 'kennels' || which ===
   delete env.FIRESTORE_EMULATOR_HOST;
   delete env.FIREBASE_STORAGE_EMULATOR_HOST;
   delete env.STORAGE_EMULATOR_HOST;
+  const kennelChecks = process.argv[3] === '--regression'
+    ? 'playwright test /access.e2e.ts booking-signals.e2e.ts firestore.e2e.ts operations.e2e.ts realtime.e2e.ts'
+    : 'playwright test kennels.e2e.ts';
   run('firebase', [
     'emulators:exec',
     '--project',
@@ -69,7 +72,7 @@ else if (which === 'test' || which === 'dev' || which === 'kennels' || which ===
     which === 'mcp' || which === 'kennels' ? 'auth,firestore' : 'auth,firestore,storage',
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
-      : which === 'kennels' ? 'playwright test kennels.e2e.ts' : which === 'mcp'
+      : which === 'kennels' ? kennelChecks : which === 'mcp'
         ? 'playwright test mcp.e2e.ts'
         : 'playwright test',
   ]);

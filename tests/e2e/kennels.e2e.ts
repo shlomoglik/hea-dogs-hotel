@@ -209,6 +209,20 @@ test('concurrent moves, exact override context and cross-owner historical labels
     (await config({ action: 'archive', id: home, revision: 2 })).status(),
   ).toBe(200);
   const ended = await (await history(manager)).json();
+  for (const id of [owner, other, desk, manager]) {
+    const direct = await request.get(
+      'http://127.0.0.1:8180/v1/projects/demo-hea-boarding/databases/(default)/documents/placementIntervals/' +
+        ended[0].intervalId,
+      { headers: headers(id) },
+    );
+    expect(direct.status()).toBe(403);
+  }
+  const guest = await open(browser, 'en', true);
+  await login(guest.page, 'en', a);
+  await guest.page.goto('/app/admin/placements');
+  await expect(guest.page.getByText(labels('en')('forbidden'))).toBeVisible();
+  await expect(guest.page.getByText('Lime')).toHaveCount(0);
+  await guest.context.close();
   expect(ended[2].shared[0].end).toEqual(ended[2].end);
   expect(ended[2].shared[0].start).toBeLessThan(ended[2].end);
   expect(ended.every((e: { end: number | null }) => e.end !== null)).toBe(true);
@@ -217,37 +231,37 @@ test('concurrent moves, exact override context and cross-owner historical labels
       .filter((r) => rooms.includes(r.id))
       .every((r) => r.count === 0),
   ).toBe(true);
-  for (const lang of ['he', 'en'] as const) {
-    const t = labels(lang);
-    const { page, context, failures } = await open(
-      browser,
-      lang,
-      lang === 'he',
-    );
-    await login(page, lang, 'demo-desk');
-    await page
-      .getByRole('link', { name: t('operations'), exact: true })
-      .click();
-    await page
-      .getByRole('navigation')
-      .getByRole('link', { name: t('requests'), exact: true })
-      .click();
-    const row = page
-      .locator('article.staffBooking')
-      .filter({ hasText: 'Hazel' });
-    await row.locator('button.expand').click();
-    await row.getByRole('button', { name: t('kennelHistory') }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByText('Lime', { exact: true })).toBeVisible();
-    await expect(dialog.getByText('North 11', { exact: true })).toHaveCount(2);
-    await capture(
-      page,
-      'kennel-history-' + lang + (lang === 'he' ? '-mobile' : '-desktop'),
-    );
-    await dialog.getByRole('button', { name: t('kennelClose') }).click();
-    expect(failures).toEqual([]);
-    await context.close();
-  }
+  for (const lang of ['he', 'en'] as const)
+    for (const mobile of [true, false]) {
+      const t = labels(lang);
+      const { page, context, failures } = await open(browser, lang, mobile);
+      await login(page, lang, 'demo-desk');
+      await page
+        .getByRole('link', { name: t('operations'), exact: true })
+        .click();
+      await page
+        .getByRole('navigation')
+        .getByRole('link', { name: t('requests'), exact: true })
+        .click();
+      const row = page
+        .locator('article.staffBooking')
+        .filter({ hasText: 'Hazel' });
+      await row.locator('button.expand').click();
+      await row.getByRole('button', { name: t('kennelHistory') }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByText('Lime', { exact: true })).toBeVisible();
+      await expect(dialog.getByText('North 11', { exact: true })).toHaveCount(
+        2,
+      );
+      await capture(
+        page,
+        'kennel-history-' + lang + (mobile ? '-mobile' : '-desktop'),
+        true,
+      );
+      await dialog.getByRole('button', { name: t('kennelClose') }).click();
+      expect(failures).toEqual([]);
+      await context.close();
+    }
 });
 
 test('staff placement races, capacity confirmation, move and atomic multi-dog checkout', async ({
@@ -402,6 +416,19 @@ test('staff placement races, capacity confirmation, move and atomic multi-dog ch
   ).toBeVisible();
   await expect(observerAction('kennelMove')).toBeVisible();
   await capture(observer.page, 'kennel-board-en-desktop');
+  await page
+    .locator('section')
+    .filter({ hasText: 'Cedar' })
+    .scrollIntoViewIfNeeded();
+  await capture(page, 'kennel-board-he-mobile');
+  await observer.page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1360, height: 920 });
+  await observer.page
+    .locator('section')
+    .filter({ hasText: 'Cedar' })
+    .scrollIntoViewIfNeeded();
+  await capture(observer.page, 'kennel-board-en-mobile');
+  await capture(page, 'kennel-board-he-desktop');
   const cedar = (await board()).guests.find(
     (g) => g.ownerId === ownerId && g.dogId === 'Cedar',
   )!;
