@@ -1,3 +1,7 @@
+# Public CI correction · 2026-12-30 UTC
+
+HEA uses free standard GitHub-hosted runners as a public repository. Earlier local notes about waiting for the private repository's Actions quota are historical and do not apply to HEA. Production and Staging deployment gates remain unchanged.
+
 # Staging Developer Connect owner IAM checkpoint
 
 On `feature-mcp-draft-update` from `284e9795d284dfbbd66341dbfafe02a51c38e100`, recorded the owner's December 30 policy correction. The dedicated Staging project now reports `fetchReadToken=GRANTED` and `fetchReadWriteToken=NOT_GRANTED` for its deployer. The owner confirmed both current repository links resolve to the HEA repository. Review IAM before linking another repository. Preserve the failed conditional binding for separately approved cleanup. Inspected the workflow and verifier. After Actions capacity and owner approval, the next dry run checks WIF and repository-link metadata GET. Live `fetchReadToken` and rollout remain separate gates. No cloud action, code change, CI dispatch or deployment in this checkpoint. [Evidence and commands](docs/mcp-staging-preflight.md#owner-verified-developer-connect-policy-december-30)
@@ -85,6 +89,16 @@ Reviewed `d93f90e..38e4a79` on `feature-mcp-draft-update`. Fixed stale unverifie
 No GitHub CI or PR for this branch. Inspector 2.21.0 could not install here (`ENOSPC`). VS Code, ChatGPT, hosted OAuth and deployment remain unverified. Next proposed #18 slice is synthetic user-visible grant lifecycle (scope selection, listing and revoke). Keep #17 and hosted Staging separate.
 
 #16 · `feature-mcp-draft-update` on master `d93f90e`. The scoped MCP tool edits the caller's existing draft through the shared booking command. See [local reproduction and tool contract](docs/mcp-emulator.md). GitHub Actions is unavailable for this slice and no PR or CI is opened. Keep #17 and hosted Staging separate.
+
+# Form actions and dog history · 2026-12-30 UTC
+
+Review branch `feature-form-action-layout` from `master` at `d93f90e37637ff118312386efa3b5c4a391ecb21`. The [design rule](DESIGN.md) sets the end-of-form placement. Dog Details and Booking History are independent tabs. The booking history reuses the existing owner-scoped data and links. The root sign-in and profile contact submit controls also end their forms.
+
+The [route and dialog audit](docs/form-action-audit.md) records the full inventory, before and after, scoped controls, and the booking care decision pending under [#9](https://github.com/shlomoglik/hea-dogs-hotel/issues/9). Dog Details and the booking dialog still use the shared DogForm.
+
+**Local evidence at implementation SHA `e13de467fab4017b858a251af7e70ceb20c7226c`.** Type-check, lint, 178 unit tests, the synthetic migration dry run, both builds and three offline Staging checks passed. Playwright passed ten focused emulator tests and four route audits. The full emulator suite passed 110 of 117 tests. Seven Google sign-in cases stopped on HTTP 403 from the Cloud network for the public Google iframe script. The test commands and scope are in the audit. Browser screenshots use only synthetic fixtures.
+
+**Review status.** Branch review only. The requested GitHub Actions and PR hold remains in place through Dec 31. All browser verification ran against local emulators or offline fixtures.
 
 # Secure Staging and Production CI/CD · 2026-12-21 UTC
 

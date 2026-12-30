@@ -266,6 +266,7 @@ export const catalog = {
   addNote: words('Add note', 'הוספת הערה'),
   staffNotes: words('Private staff notes', 'הערות לצוות בלבד'),
   noNotes: words('No staff notes yet', 'אין עדיין הערות צוות'),
+  dogDetails: words('Dog details', 'פרטי כלב'),
   dogHistory: words('Booking history for this dog', 'היסטוריית אירוח לכלב'),
   detailsFor: words('Customer details', 'פרטי הלקוח'),
   linkedDogs: words('Registered dogs', 'כלבים רשומים'),

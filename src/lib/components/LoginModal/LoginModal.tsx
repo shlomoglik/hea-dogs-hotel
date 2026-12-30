@@ -128,6 +128,46 @@ export function LoginModal({
             )}
           </p>
         </div>
+        {signInMethodsEnabled && !signup && (
+          <>
+            <Button
+              type='button'
+              variant='outlined'
+              disabled={busy}
+              onClick={() => {
+                setEmailMode(!emailMode);
+                setError(undefined);
+                setSent(false);
+              }}
+            >
+              {t(emailMode ? 'usePassword' : 'useEmailLink')}
+            </Button>
+            <Button
+              type='button'
+              variant='outlined'
+              disabled={busy}
+              onClick={google}
+            >
+              {t('continueGoogle')}
+            </Button>
+          </>
+        )}
+        {!emailMode && (
+          <div className='center'>
+            {t(signup ? 'already' : 'newHere')}{' '}
+            <button
+              type='button'
+              disabled={busy}
+              className='textButton'
+              onClick={() => {
+                setSignup(!signup);
+                setError(undefined);
+              }}
+            >
+              {t(signup ? 'signin' : 'signup')}
+            </button>
+          </div>
+        )}
         <Field
           label='email'
           name='email'
@@ -169,46 +209,6 @@ export function LoginModal({
                   : 'signin',
           )}
         </Button>
-        {signInMethodsEnabled && !signup && (
-          <>
-            <Button
-              type='button'
-              variant='outlined'
-              disabled={busy}
-              onClick={() => {
-                setEmailMode(!emailMode);
-                setError(undefined);
-                setSent(false);
-              }}
-            >
-              {t(emailMode ? 'usePassword' : 'useEmailLink')}
-            </Button>
-            <Button
-              type='button'
-              variant='outlined'
-              disabled={busy}
-              onClick={google}
-            >
-              {t('continueGoogle')}
-            </Button>
-          </>
-        )}
-        {!emailMode && (
-          <div className='center'>
-            {t(signup ? 'already' : 'newHere')}{' '}
-            <button
-              type='button'
-              disabled={busy}
-              className='textButton'
-              onClick={() => {
-                setSignup(!signup);
-                setError(undefined);
-              }}
-            >
-              {t(signup ? 'signin' : 'signup')}
-            </button>
-          </div>
-        )}
       </form>
     </AuthCard>
   );
