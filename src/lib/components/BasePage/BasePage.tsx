@@ -122,6 +122,7 @@ export function BasePage({ children }: PropsWithChildren) {
       <main className='main' inert={changing} aria-busy={changing}>
         {inStaff &&
         path !== '/app/admin/kennels' &&
+        path !== '/app/admin/placements' &&
         !path.startsWith('/app/admin/settings') ? (
           <OperationsProvider>{children}</OperationsProvider>
         ) : (

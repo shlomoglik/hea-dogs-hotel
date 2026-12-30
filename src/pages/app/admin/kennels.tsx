@@ -152,7 +152,15 @@ export default function Kennels() {
   return (
     <div className='narrow stack'>
       <Link href='/app/admin'>{t('returnToDesk')}</Link>
-      <Heading title='kennels' subtitle={t('kennelHint')} />
+      <Heading title='kennels' subtitle={t('kennelHint')}>
+        <Button
+          component={Link}
+          href='/app/admin/placements'
+          variant='outlined'
+        >
+          {t('kennelBoard')}
+        </Button>
+      </Heading>
       {editor && manager ? (
         <KennelEditor
           editor={editor}

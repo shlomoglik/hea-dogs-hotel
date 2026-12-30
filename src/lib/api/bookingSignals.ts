@@ -45,10 +45,12 @@ export function signalBookingChange(
   const marker = { changedAt: FieldValue.serverTimestamp() };
   tx.set(db.doc(customerSignal(uid)), marker);
   if (
+    next === 'checked_in' ||
+    next === 'done' ||
     next === 'send_for_confirmation' ||
     previous === 'send_for_confirmation'
   ) {
-    // Publish current membership atomically with entry to or exit from review.
+    // Publish current membership atomically with review and stay changes.
     signalStaffChange(tx, db);
   }
 }

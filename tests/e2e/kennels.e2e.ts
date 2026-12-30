@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import type { IBoard } from '../../src/lib/boarding/placements';
 import { test, expect } from '@playwright/test';
 import { token, open, login, labels, capture } from './helpers';
 import admin from '../../src/lib/firebase/admin';
@@ -67,6 +69,172 @@ test('inventory authorization, normalized races, revisions, occupied archive and
     expect(direct.status()).toBe(403);
   }
 });
+test('staff placement races, capacity confirmation, move and atomic multi-dog checkout', async ({
+  request,
+  browser,
+}) => {
+  test.setTimeout(100000);
+  const ownerId = 'demo-kennel-guest';
+  const bookingId = 'stay';
+  const [desk, manager, owner] = await Promise.all(
+    ['demo-desk', 'demo-manager', ownerId].map(token),
+  );
+  const headers = (id: string) => ({ Authorization: 'Bearer ' + id });
+  const board = async (): Promise<IBoard> => {
+    const result = await request.get(path + '/board', {
+      headers: headers(desk),
+    });
+    expect(result.status()).toBe(200);
+    return result.json();
+  };
+  const place = (data: unknown, id = desk) =>
+    request.post(path + '/place', { headers: headers(id), data });
+  const status = (status: string, revision: number) =>
+    request.patch('/api/admin/invitations/status', {
+      headers: headers(desk),
+      data: { id: bookingId, ownerId, status, revision },
+    });
+  const db = admin.firestore();
+  await db.doc('workspace/' + ownerId + '/invitations/' + bookingId).create({
+    status: 'confirmed',
+    revision: 1,
+    ownerName: 'Demo Stay',
+    history: [],
+    dogs: ['Birch', 'Cedar', 'Pine'].map((id) => ({ id, dogName: id })),
+  });
+  const rooms = await Promise.all(
+    ['East', 'West'].map(async (label) => {
+      const result = await request.patch(path + '/update', {
+        headers: headers(manager),
+        data: { action: 'create', label, size: 'L', capacity: 1 },
+      });
+      expect(result.status()).toBe(200);
+      return (await result.json()).id as string;
+    }),
+  );
+  const command = (kennelId: string) => ({
+    ownerId,
+    bookingId,
+    bookingRevision: 2,
+    kennelId,
+    kennelRevision: 1,
+    occupancyRevision: 0,
+    dogId: 'Birch',
+    intervalId: null,
+    requestId: randomUUID(),
+  });
+  expect(
+    (await request.get(path + '/board', { headers: headers(owner) })).status(),
+  ).toBe(403);
+  expect((await place(command(rooms[0]), owner)).status()).toBe(403);
+  expect(
+    (await place({ ...command(rooms[0]), bookingRevision: 1 })).status(),
+  ).toBe(409);
+  expect((await status('checked_in', 1)).status()).toBe(200);
+  expect(
+    (await board()).guests.filter((g) => g.ownerId === ownerId && !g.kennelId),
+  ).toHaveLength(3);
+  const commands = rooms.map(command);
+  const race = await Promise.all([
+    place(commands[0]),
+    place(commands[1], manager),
+  ]);
+  expect(race.map((r) => r.status()).sort()).toEqual([200, 409]);
+  const winner = race.findIndex((r) => r.ok());
+  const first = await race[winner].json();
+  expect(
+    await (await place(commands[winner], [desk, manager][winner])).json(),
+  ).toEqual(first);
+  const target = rooms[1 - winner];
+  const move = await place({
+    ...command(target),
+    intervalId: first.intervalId,
+  });
+  expect(move.status()).toBe(200);
+  const moved = await move.json();
+  const read = async (id: string) =>
+    (await db.doc('placementIntervals/' + id).get()).data()!;
+  expect(
+    (await read(first.intervalId)).endedAt.isEqual(
+      (await read(moved.intervalId)).startedAt,
+    ),
+  ).toBe(true);
+  const second = { ...command(target), dogId: 'Cedar', occupancyRevision: 1 };
+  expect((await place(second)).status()).toBe(409);
+  const override = {
+    confirmed: true,
+    capacity: 1,
+    targetCount: 2,
+    reason: 'Staff review',
+  };
+  expect(
+    (
+      await place({ ...second, override: { ...override, reason: '   ' } })
+    ).status(),
+  ).toBe(400);
+  expect(
+    (
+      await place({ ...second, override: { ...override, confirmed: false } })
+    ).status(),
+  ).toBe(400);
+  const t = labels('he');
+  const { page, context, failures } = await open(browser, 'he', true);
+  await login(page, 'he', 'demo-desk');
+  for (const key of ['operations', 'kennels', 'kennelBoard'] as const)
+    await page.getByRole('link', { name: t(key), exact: true }).click();
+  await page
+    .getByRole('button', { name: t('kennelAssign') + ' Cedar' })
+    .click();
+  await page.getByLabel(t('kennelLabel')).selectOption(target);
+  await expect(page.getByRole('alert')).toContainText(t('kennelWarning'));
+  await page.getByLabel(t('reason')).fill(override.reason);
+  await page.getByLabel(t('kennelConfirm')).check();
+  await capture(page, 'kennel-override-he-mobile');
+  await page.getByRole('button', { name: t('confirmAction') }).click();
+  await expect(
+    page.getByRole('button', { name: t('kennelMove') + ' Cedar' }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: t('kennelMove') + ' Cedar' }),
+  ).toBeVisible();
+  const cedar = (await board()).guests.find(
+    (g) => g.ownerId === ownerId && g.dogId === 'Cedar',
+  )!;
+  const audit = await read(cedar.intervalId!);
+  expect(audit).toMatchObject({
+    actorId: 'demo-desk',
+    dogId: 'Cedar',
+    bookingId,
+    capacity: 1,
+    targetCount: 2,
+    override,
+  });
+  expect(audit.startedAt.toMillis()).toBeGreaterThan(0);
+  expect((await place({ ...second, dogId: 'Pine', override })).status()).toBe(
+    409,
+  );
+  expect((await status('done', 2)).status()).toBe(200);
+  await expect(
+    page.getByRole('button', { name: t('kennelMove') + ' Cedar' }),
+  ).toHaveCount(0);
+  expect(
+    (await board()).guests.filter((g) => g.ownerId === ownerId),
+  ).toHaveLength(0);
+  for (const id of [moved.intervalId, cedar.intervalId!])
+    expect((await read(id)).endReason).toBe('checkout');
+  expect(
+    (
+      await db
+        .collection('currentPlacements')
+        .where('ownerId', '==', ownerId)
+        .get()
+    ).empty,
+  ).toBe(true);
+  expect(failures).toEqual([]);
+  await context.close();
+});
+
 for (const lang of ['en', 'he'] as const)
   for (const mobile of [true, false]) {
     const variant = lang + (mobile ? '-mobile' : '-desktop');
