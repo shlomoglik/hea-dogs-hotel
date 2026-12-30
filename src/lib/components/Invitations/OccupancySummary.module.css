@@ -1,0 +1,32 @@
+.summary h3,
+.summary dl,
+.summary dd,
+.summary p {
+  margin: 0;
+}
+.summary dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 6px 20px;
+  margin-block: 10px;
+}
+.summary dl div,
+.summary dt,
+.pending {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.summary dl div {
+  justify-content: space-between;
+}
+.summary dd {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.summary .pending {
+  border-top: 1px solid var(--border);
+  padding-block-start: 8px;
+  color: #865409;
+  font-weight: 700;
+}

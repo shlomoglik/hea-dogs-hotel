@@ -1,4 +1,5 @@
 import {
+  serviceFor,
   dateError,
   displayDay,
   hotelDay,
@@ -79,4 +80,13 @@ test('Requests retain leading zeros and original notes. No user supplied owner o
   ]) {
     expect(requestSchema.safeParse({ ...input, ...bad }).success).toBe(false);
   }
+});
+
+test('Service comes from valid dates and times only, even for old drafts', () => {
+  const visit = { ...stay, endDate: stay.startDate };
+  expect(serviceFor(visit)).toBe('dayCare');
+  expect(serviceFor({ ...stay, sHour: '', eHour: '' })).toBe('boarding');
+  for (const sHour of ['', '14:00', '15:00', '02:15', 'bad'])
+    expect(serviceFor({ ...visit, sHour })).toBe('unknownService');
+  expect(serviceFor({ ...stay, endDate: 'invalid' })).toBe('unknownService');
 });

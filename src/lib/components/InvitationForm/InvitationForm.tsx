@@ -17,7 +17,13 @@ import DialogContent from '@mui/material/DialogContent';
 import AddRounded from '@mui/icons-material/AddRounded';
 import { useUserContext } from '@/lib/context/userContext';
 import { api, useResource } from '@/lib/boarding/client';
-import { dateError, hotelDay } from '@/lib/boarding/dates';
+import { ServiceLabel } from '../Invitations/ServiceLabel';
+import {
+  dateError,
+  hotelDay,
+  serviceFor,
+  type Service,
+} from '@/lib/boarding/dates';
 import { requestSchema, type IBooking, type IDog } from '@/lib/boarding/model';
 import { ContactFields } from '../UserProfileForm';
 import DogForm from '../Dogs/DogForm';
@@ -59,7 +65,25 @@ export default function InvitationForm({
     endDate: initial?.endDate ?? '',
     eHour: initial?.eHour ?? '',
   }));
-  const dates = stayValues(entered);
+  const [service, setService] = useState<Service>(() =>
+    initial && serviceFor(initial) === 'dayCare' ? 'dayCare' : 'boarding',
+  );
+  const dayCare = service === 'dayCare';
+  // Keep the last overnight end date while editing a single-date visit.
+  const effective = (raw: typeof entered) =>
+    stayValues(dayCare ? { ...raw, endDate: raw.startDate } : raw);
+  const dates = effective(entered);
+  function validate(stay: typeof dates) {
+    const error = dateError(stay, hotelDay());
+    if (
+      !dayCare &&
+      stay.startDate === stay.endDate &&
+      (!error || error === 'sameDayTimes')
+    )
+      return 'boardingHelp';
+    return error;
+  }
+
   const invalidField = errorField(dates, action.error);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,6 +91,7 @@ export default function InvitationForm({
       (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') ===
       'draft';
     const values = Object.fromEntries(new FormData(event.currentTarget));
+    delete values.serviceChoice;
     const input = {
       ...values,
       ...dates,
@@ -74,7 +99,7 @@ export default function InvitationForm({
       ...(!draft && acknowledged ? { acknowledgement: answers[lang] } : {}),
       status: draft ? 'draft' : 'send_for_confirmation',
     };
-    const problem = dateError(dates, hotelDay());
+    const problem = validate(dates);
     if (problem) {
       action.setError(problem);
       const key = errorField(dates, problem);
@@ -152,40 +177,70 @@ export default function InvitationForm({
           </Loaded>
         </Panel>
         <Panel title='stayDates'>
+          <fieldset
+            className='stack small'
+            style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
+          >
+            <legend>{t('service')}</legend>
+            <div className='actions'>
+              {(['dayCare', 'boarding'] as const).map((value) => (
+                <label key={value} className='dogOption'>
+                  <input
+                    type='radio'
+                    name='serviceChoice'
+                    value={value}
+                    checked={service === value}
+                    onChange={() => {
+                      setService(value);
+                      action.setError(undefined);
+                    }}
+                  />
+                  <ServiceLabel service={value} />
+                </label>
+              ))}
+            </div>
+            <p aria-live='polite'>
+              {t(dayCare ? 'dayCareHelp' : 'boardingHelp')}
+            </p>
+          </fieldset>
           <div className='fields'>
             {(['startDate', 'sHour', 'endDate', 'eHour'] as const).map(
               (key) => {
+                if (dayCare && key === 'endDate') return null;
                 const arrival = key === 'startDate' || key === 'sHour';
                 const updateDates = (next: typeof entered) => {
                   if (invalidField)
-                    action.setError(
-                      dateError(stayValues(next), hotelDay()) ?? undefined,
-                    );
+                    action.setError(validate(effective(next)) ?? undefined);
                   setEntered(next);
                 };
                 return (
                   <StayField
                     key={key}
                     label={key}
+                    required={dayCare}
                     error={invalidField === key ? action.error : undefined}
                     value={entered[key]}
                     handoff={arrival ? 'arrival' : 'pickup'}
                     forTime={arrival ? dates.sHour : dates.eHour}
-                    opposite={{
-                      date: arrival ? dates.endDate : dates.startDate,
-                      time: arrival ? dates.eHour : dates.sHour,
-                      apply: ({ date, time }) =>
-                        updateDates(
-                          arrival
-                            ? { ...entered, startDate: date, sHour: time }
-                            : { ...entered, endDate: date, eHour: time },
-                        ),
-                    }}
+                    opposite={
+                      dayCare
+                        ? undefined
+                        : {
+                            date: arrival ? dates.endDate : dates.startDate,
+                            time: arrival ? dates.eHour : dates.sHour,
+                            apply: ({ date, time }) =>
+                              updateDates(
+                                arrival
+                                  ? { ...entered, startDate: date, sHour: time }
+                                  : { ...entered, endDate: date, eHour: time },
+                              ),
+                          }
+                    }
                     forDate={
                       key === 'sHour'
                         ? (calendarDate(entered.startDate) ?? undefined)
                         : key === 'eHour'
-                          ? (calendarDate(entered.endDate) ?? undefined)
+                          ? (calendarDate(dates.endDate) ?? undefined)
                           : undefined
                     }
                     reference={

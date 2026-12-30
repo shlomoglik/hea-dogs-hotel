@@ -21,3 +21,7 @@ Structural observations were made with read-only, bounded metadata, header, form
 Use Asia/Jerusalem for operational days and times and ILS for monetary values. No inferred capacity, prices, financial actions, cancellation terms, real notifications or automatic document sharing. Retain the existing business system as authoritative pending separate, explicit sign-off on any staging, deployment, migration, permissions and cutover.
 
 Implementation evidence is tracked in [acceptance](ACCEPTANCE.md) and [the current checkpoint](TASKS.md). See the [access audit](docs/firestore-access.md), [agreement contract](docs/agreements.md), [mapping and exceptions](docs/migration.md) and [release procedure](docs/cutover.md).
+
+### Staff operations (#68)
+
+In Jerusalem, outstanding arrivals and pickups include overdue work. Presence follows active check-in even outside the plan. Tonight requires both check-in and a planned night. Future dates use active approved plans. Historical counts require ordered recorded movements, including an open check-in for an active stay. Unverified plans stay separate. Reports and restrictions retain their planned boundaries.

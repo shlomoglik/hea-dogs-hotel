@@ -100,12 +100,16 @@ for (const [lang, mobile, dateNumber] of [
         await expect(cell(day)).toHaveAccessibleName(
           [
             displayDay(day, lang),
+            t('forecast'),
+            t('pending') + ': 0',
             t('arrivals') + ': 2',
             t('departures') + ': 2',
+            t('dayCare') + ': 2',
+            t('nights') + ': 0',
             t('review'),
           ].join(', '),
         );
-        await expect(cell(day).locator('svg')).toHaveCount(2);
+        await expect(cell(day).locator('svg')).toHaveCount(3);
         if (next.slice(0, 7) === day.slice(0, 7)) {
           await expect(cell(next)).toHaveAccessibleName(
             new RegExp(t('nights') + ': 1'),
@@ -117,7 +121,10 @@ for (const [lang, mobile, dateNumber] of [
           page.locator('.flagText').getByText('Synthetic calendar flag'),
         ).toBeVisible();
         await expect(
-          page.getByRole('button', { name: t('stays') + ' · 1', exact: true }),
+          page.getByRole('button', {
+            name: t('dayCare') + ' · 2',
+            exact: true,
+          }),
         ).toBeVisible();
         await expect(
           page.getByRole('button', {
@@ -144,9 +151,9 @@ for (const [lang, mobile, dateNumber] of [
           await capture(page, variant + '-compact-calendar-month', true);
         }
         await page
-          .getByRole('button', { name: t('nights'), exact: true })
+          .getByRole('button', { name: t('nights') + ' · 0', exact: true })
           .click();
-        await expect(page.getByText(t('noResults'))).toBeVisible();
+        await expect(page.getByText(t('emptyGroup'))).toBeVisible();
         await page
           .getByRole('button', { name: t('next'), exact: true })
           .click();
@@ -162,7 +169,10 @@ for (const [lang, mobile, dateNumber] of [
         await empty.click();
         await expect(empty).toHaveAttribute('aria-pressed', 'true');
         await expect(
-          page.getByRole('button', { name: t('stays'), exact: true }),
+          page.getByRole('button', {
+            name: t('pending') + ' · 0',
+            exact: true,
+          }),
         ).toBeVisible();
         expect(failures).toEqual([]);
       } finally {
