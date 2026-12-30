@@ -41,6 +41,18 @@ export const catalog = {
   mcpEditDraft: words('Edit booking drafts', 'עריכת טיוטות הזמנה'),
   mcpCreateDog: words('Add dog profiles', 'הוספת פרופילים לכלבים'),
   mcpEditDog: words('Edit dog profiles', 'עריכת פרופילים לכלבים'),
+  managerNotificationSettings: words(
+    'Booking notifications',
+    'התראות על הזמנות',
+  ),
+  managerNotificationOptIn: words(
+    'Receive simulated booking notifications',
+    'קבלת התראות מדומות על הזמנות',
+  ),
+  managerNotificationDemoHelp: words(
+    'This preference applies to your account in the demo. Deliveries go to the simulated inbox.',
+    'ההגדרה חלה על החשבון שלך בהדגמה. ההתראות נשלחות לתיבת ההודעות המדומה.',
+  ),
   mailReceived: words('Request received', 'בקשת האירוח התקבלה'),
   mailPending: words(
     'Booking request pending review',
