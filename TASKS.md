@@ -6,6 +6,44 @@ Local Node 22 evidence only. `npm test -- --runInBand scripts/cicd` passed 20 te
 
 No PR, CI dispatch, hosted probe, IAM change or rollout in this checkpoint. Owner grant remains unconfirmed. Coordinate review and fresh CI. Preserve the [failed deployment](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/52751991614/job/163271095442) snapshot. Keep #87 open pending authorized latest passing master Staging deployment, rules/index checks, active SHA and synthetic smoke.
 
+# Kennel PR #72 · master integration
+
+Integrated master `c052aaa1a476ac7df07179bd3d7bdebc943df29c` in `83e802cbd7af77599296007ecc227f7532648844`. The calendar keeps its read-only rules and can show staff placement history on an actual stay. The kennel board continues to use checked-in status, including same-day care, while the calendar uses its existing date and history rules. Checkout closes placements in the booking transaction.
+
+The earlier CI run on `caaf0f61c56541672bdea7bab4b17597caa349f2` failed the Hebrew and English slow-navigation checks. Both failures were reproduced after integration with 20 earlier approved bookings. The approval response and customer booking revision showed that the write succeeded. The staff list sorts approved stays after pending stays and limits the first page to 20 entries. The updated tests use the staff search and verify the exact localized status, customer revision, delayed care load and inactive outgoing dashboard. [Earlier CI run](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/52731456577)
+
+Tested code `9942cf267c2c0aa883859208aa1f612046428031`. On Node 22 and Java 21, `npm run type-check` (commit hook), `npm run lint`, `npm test -- --runInBand` (206 tests) and `npm run build:demo` passed. Firebase `emulators:exec --project demo-hea-boarding --only auth,firestore 'playwright test slow-navigation.e2e.ts kennels.e2e.ts'` with the demo runner environment passed all nine cases. The full `npm run test:emulator` was started separately. The PR remains in draft while the parent thread coordinates hosted checks.
+
+# Physical kennels · [#66](https://github.com/shlomoglik/hea-dogs-hotel/issues/66)
+
+Independent `feature-kennel-settings` from master `d93f90e37637ff118312386efa3b5c4a391ecb21`. [Architecture, permissions and acceptance](docs/kennels.md) · [Synthetic screen review](docs/kennel-screens/README.md). No PR, Actions, live access, email delivery, deployment or merge.
+
+- Enter at `/` → Operations → Kennels → Current placements. Admins can also open Kennels from Settings. Staff can open Placement history on the board or from an expanded checked-in or completed booking. Start empty. No automatic assignment, backfill or compatibility recommendations.
+- Inventory `6e8ae20`, index `d27398e`, actual-stay placement `226c92f`, history `75f24cb0fe4f3201aa740dfda1700bcd469c169f`. The demo build and initial 7/7 focused tests passed on the history implementation. Revision `ada17d82eaa28dd6cf5b13401a22f7d19e227382` adds only test-runner and browser coverage changes. Local type-check and lint passed. Jest passed 195 tests in 25 suites. The isolated normal build also passed. All 7 expanded kennel scenarios passed. All 16 access, marker, Firestore, operations and realtime regression cases passed.
+- Final implementation `9892f500ec0b159fe68f15a153f190253dcff745` distinguishes positive sub-second durations from zero time. Type-check, lint and all 195 tests passed again. Demo build and 7/7 focused scenarios passed again. Reviewed and linked 17 captures from this revision. The normal build and broader regression checks above preceded this display-only change.
+- Covered manager-only changes, staff reads, direct Firestore and customer denials, duplicate races, restore, check-in eligibility, replay, concurrent moves and checkout, stale overage confirmation after both configuration and occupancy changes, two live staff boards, multi-dog closure, shared time, archived labels and identical local dog IDs across owners. Owner-approved overages require explicit staff confirmation plus a reason. No change to dog care or customer booking responses.
+- Next gate requires separate authorization. Full emulator suite, CI, physical devices, hosted indexes and high-volume history costs remain unverified. No hosted use until release review.
+
+Reproduction on the selected Cloud computer uses Node 22.24.0, Java 21, system Chromium and the cached Firestore emulator. Run in the repository with its installed dependencies. The separate normal build directory preserves the demo server output. Both Playwright runs use only Auth and Firestore on loopback 9099/8180 and `demo-hea-boarding`.
+
+```sh
+export PATH=/workspace/hea-tools/node_modules/.bin:$PATH
+export FIREBASE_EMULATORS_PATH=/workspace/hea-tools/emulators NEXT_TELEMETRY_DISABLED=1
+node_modules/.bin/next typegen
+npm run type-check
+npm run lint
+npm test -- --runInBand
+build_dir=$(mktemp -d /tmp/hea-kennel-build.XXXXXX)
+git archive HEAD | tar -x -C "$build_dir"
+ln -s "$PWD/node_modules" "$build_dir/node_modules"
+(cd "$build_dir" && npm run build)
+npm run build:demo
+mkdir -p /tmp/hea-config
+export PATH=$PWD/node_modules/.bin:$PATH XDG_CONFIG_HOME=/tmp/hea-config HEA_CHROMIUM=/usr/bin/chromium CI=1
+node scripts/demo.mjs kennels
+node scripts/demo.mjs kennels --regression
+```
+
 # Public CI correction · 2026-12-30 UTC
 
 HEA uses free standard GitHub-hosted runners as a public repository. Earlier local notes about waiting for the private repository's Actions quota are historical and do not apply to HEA. Production and Staging deployment gates remain unchanged.
