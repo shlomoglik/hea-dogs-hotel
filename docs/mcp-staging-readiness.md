@@ -42,4 +42,6 @@ The local Hydra OSS evaluation stopped at the RFC 8707 resource allow-list gate 
 | Minimal scope and recovery | Start with synthetic read consent, test resource and account denial, and verify disconnect and rollback. Keep refresh disabled until the hosted client's rotation, expiry, persistence and recovery have been reviewed. The local bounded SDK fixture is evidence for that review. |
 | Independent private ChatGPT acceptance | Verify actual workspace support and owner-configured static registration, then perform the browser consent/read/disconnect drill in that workspace as a separately approved trial. |
 
+Local decision: retain authorization code with PKCE and interactive reauthorization for Inspector. The local negative test shows the advertised refresh variant asks for unapproved offline access and is denied. The SDK rotation proof covers a separate local policy for an already approved read. Keep hosted authorization and deployment on hold until the gates above are approved and verified. [Local client evidence](mcp-oidc-browser.md#inspector-and-refresh-policy)
+
 [Local OAuth evidence and exact limits](mcp-local-oauth.md)
