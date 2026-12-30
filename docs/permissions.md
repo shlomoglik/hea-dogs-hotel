@@ -9,7 +9,9 @@ The shared [capability catalog](../src/lib/boarding/access.ts) defines the exact
 | Key | Operations and disclosure | Requires |
 | --- | --- | --- |
 | Signed in | Own profile, dogs, private photos, own bookings and drafts, safe scheduling projections, offered agreement and own accepted text. All customer writes retain UID, ownership, policy and transition checks. | Verified account |
-| deskRead | Staff overview, booking queue and watch, daily care, calendar, restrictions read, dog and customer directory, history, private notes read, recorded agreement by owner ID, reports derived from those rows. No separate export endpoint. | — |
+| deskRead | Staff overview, booking queue and watch, kennel inventory, occupancy and co-housing history, daily care, calendar, restrictions read, dog and customer directory, history, private notes read, recorded agreement by owner ID, reports derived from those rows. No separate export endpoint. | — |
+| placeDogs | Place and move checked-in dogs including confirmed over-capacity exceptions | deskRead |
+| manageKennels | Create, edit, archive and restore kennel inventory | deskRead |
 | bookingDecide | Approve or decline pending requests | deskRead |
 | stayCare | Check in or out and append private notes | deskRead |
 | notifyReview | Own opt-in, simulated delivery and receipt-bound booking link in the local emulator only | deskRead |
@@ -40,6 +42,8 @@ No automatic importer or startup migration. Run `npm test -- --runInBand scripts
 
 ## Integration boundaries
 
-This branch started at d93f90e and reconciles master c052aaa through #77. Day care and overnight bookings use the same decision and care permissions. The operations provider retains its selected day, actual and planned occupancy, and read-only historical rows never expose decision or note actions. The #74 demo preference uses notifyReview on both GET and PATCH and stays hidden outside Demo. No #66 kennel branch was imported. On integration replace any new generic staff endpoint checks with explicit catalog capabilities. Use deskRead for existing booking read projections only. Review kennel placement and co-housing writes and other operational mutations independently, introduce separate keys, dependencies and tests before enabling them. Never automatically extend existing Staff grants when adding a key.
+The reconciliation includes master 18dfd64 through #72 and #77. Day care and overnight bookings use the same decision and care permissions. The operations provider retains its selected day, actual and planned occupancy. Historical rows keep placement history and never expose decision or note actions. The #74 demo preference uses notifyReview on both GET and PATCH and stays hidden outside Demo.
+
+The Staff preset and migration proposals do not automatically include either kennel mutation. Grant them explicitly after review. The disposable demo desk fixture includes placeDogs for the placement walkthrough. Checkout still requires stayCare and closes all open placements atomically even without placeDogs. Follow the [kennel rollback precautions](kennels.md) to avoid orphaning active intervals.
 
 Invitations and delivery are deferred pending provider, IAM and delivery approval. A follow-up should bind short-lived single-use hashed credentials to verified same-project email and UID on explicit acceptance, recheck revocation/expiry transactionally, rate-limit retries, audit all lifecycle changes and prohibit administrator invitations. No invitation permission is required here.

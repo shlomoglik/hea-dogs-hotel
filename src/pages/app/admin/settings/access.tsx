@@ -91,7 +91,7 @@ function Edit({
               (title, i) => (
                 <Panel key={title} title={title}>
                   {capabilities
-                    .slice([0, 4, 7][i], [4, 7, capabilities.length][i])
+                    .slice([0, 5, 9][i], [5, 9, capabilities.length][i])
                     .map((k) => {
                       const required = needs[k];
                       return (

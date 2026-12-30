@@ -179,6 +179,12 @@ test('removing a reviewer ends an open watch before the next queue timestamp is 
   assertIsolated();
   const prior = 'demo-desk';
   const headers = { Authorization: 'Bearer ' + (await token('demo-manager')) };
+  const original = (
+    await admin
+      .firestore()
+      .doc('applicationGrants/' + prior)
+      .get()
+  ).get('capabilities');
   const setDesk = async (capabilities: string[]) => {
     const revision = (
       await admin
@@ -250,7 +256,7 @@ test('removing a reviewer ends an open watch before the next queue timestamp is 
       });
     }
   } finally {
-    await setDesk(['deskRead', 'bookingDecide', 'stayCare']);
+    await setDesk(original);
     stop();
     await prepareReviewWatch(db);
     await signOut(auth);

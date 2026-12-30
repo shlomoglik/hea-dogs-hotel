@@ -6,6 +6,8 @@ export const capabilities = [
   'bookingDecide',
   'stayCare',
   'notifyReview',
+  'placeDogs',
+  'manageKennels',
   'manageRestrictions',
   'manageHours',
   'manageBreeds',
@@ -24,6 +26,8 @@ export const needs: Partial<Record<Capability, Capability>> = {
   bookingDecide: 'deskRead',
   stayCare: 'deskRead',
   notifyReview: 'deskRead',
+  placeDogs: 'deskRead',
+  manageKennels: 'deskRead',
   manageRestrictions: 'deskRead',
   termsEdit: 'termsRead',
   termsPublish: 'termsRead',
@@ -48,6 +52,7 @@ export function settingsAllowed({ role, capabilities: c }: Access) {
       c.includes('notifyReview')) ||
     c.some((k) =>
       [
+        'manageKennels',
         'manageHours',
         'manageBreeds',
         'manageRestrictions',

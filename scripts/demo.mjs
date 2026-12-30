@@ -103,7 +103,7 @@ else if (which === 'mcp-client') {
   run('tsx', ['scripts/mcp/local-client.ts']);
 }
 else if (which === 'email-retry') run('tsx', ['scripts/retry-email.ts']);
-else if (which === 'test' || which === 'dev' || mcp) {
+else if (which === 'test' || which === 'dev' || which === 'kennels' || mcp) {
   if (mcp || (which === 'dev' && process.env.HEA_LOCAL_MCP_CONNECTIONS === '1'))
     env.HEA_LOCAL_MCP_CONNECTIONS = '1';
   // Let the emulator suite provide its own host variables to the child process.
@@ -117,13 +117,16 @@ else if (which === 'test' || which === 'dev' || mcp) {
     '--project',
     project,
     '--only',
-    mcp ? 'auth,firestore' : 'auth,firestore,storage',
-    'tsx scripts/review.ts && ' + (
-      which === 'dev' ? 'next dev -H 127.0.0.1 -p 3300'
+    mcp || which === 'kennels' ? 'auth,firestore' : 'auth,firestore,storage',
+    'tsx scripts/review.ts && ' + (which === 'kennels'
+      ? process.argv[3] === '--regression'
+        ? 'playwright test /access.e2e.ts booking-signals.e2e.ts firestore.e2e.ts operations.e2e.ts realtime.e2e.ts day-care.e2e.ts slow-navigation.e2e.ts'
+        : 'playwright test kennels.e2e.ts'
+      : which === 'dev' ? 'next dev -H 127.0.0.1 -p 3300'
       : which === 'mcp' ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts mcp-connections.e2e.ts mcp-handoff.e2e.ts'
       : browserBinding ? 'playwright test mcp-oidc-browser-binding.e2e.ts'
       : persistence ? 'playwright test mcp-oidc-persistence.e2e.ts'
       : oauth ? 'playwright test mcp-oauth.e2e.ts' : 'playwright test'
     ),
   ]);
-} else throw new Error('Choose build, test, mcp, mcp-oauth, mcp-oauth-persistence, mcp-client, dev, email-retry or manager-notifications');
+} else throw new Error('Choose build, test, kennels, mcp, mcp-oauth, mcp-oauth-persistence, mcp-client, dev, email-retry or manager-notifications');

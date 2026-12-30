@@ -27,6 +27,11 @@ export async function prepareReviewWatch(db: Firestore) {
   });
 }
 
+export function signalStaffChange(tx: Transaction, db: Firestore) {
+  tx.set(reviewers(db), { uids: audience() });
+  tx.set(db.doc(reviewSignal), { changedAt: FieldValue.serverTimestamp() });
+}
+
 export function signalBookingChange(
   tx: Transaction,
   db: Firestore,
@@ -37,11 +42,12 @@ export function signalBookingChange(
   const marker = { changedAt: FieldValue.serverTimestamp() };
   tx.set(db.doc(customerSignal(uid)), marker);
   if (
+    next === 'checked_in' ||
+    next === 'done' ||
     next === 'send_for_confirmation' ||
     previous === 'send_for_confirmation'
   ) {
-    // Publish current membership atomically with entry to or exit from review.
-    tx.set(reviewers(db), { uids: audience() });
-    tx.set(db.doc(reviewSignal), marker);
+    // Publish current membership atomically with review and stay changes.
+    signalStaffChange(tx, db);
   }
 }

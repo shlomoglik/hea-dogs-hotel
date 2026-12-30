@@ -6,7 +6,7 @@ async function seedReviewers() {
   assertIsolated();
   // Only seed new disposable emulator fixtures. Never overwrite a revocation.
   for (const [uid, capabilities] of Object.entries({
-    'demo-desk': presets.staff,
+    'demo-desk': [...presets.staff, 'placeDogs'],
     'demo-editor': presets.termsAuthor,
   })) {
     const ref = admin.firestore().doc('applicationGrants/' + uid);

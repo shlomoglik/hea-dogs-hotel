@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import admin from '../../src/lib/firebase/admin';
 import { readFileSync } from 'node:fs';
 import { login, open, labels, token } from './helpers';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
@@ -23,6 +24,23 @@ for (const lang of ['he', 'en'] as const) {
       const post = async (path: string, data: unknown) =>
         (await request.post('/api/' + path, { data, headers })).json();
       const name = 'Demo Gate ' + lang;
+      const db = admin.firestore();
+      // A full first page of earlier approved stays reproduces a busy queue.
+      const earlier = db.collection(
+        'workspace/demo-earlier-' + lang + '/invitations',
+      );
+      const batch = db.batch();
+      const since = moveDay(hotelDay(), -5);
+      for (let index = 0; index < 20; index++) {
+        batch.create(earlier.doc(String(index)), {
+          status: 'confirmed',
+          revision: 2,
+          startDate: since,
+          endDate: moveDay(since, 1),
+          dogs: [],
+          history: [],
+        });
+      }
       const { ids } = await post('dogs/create', [
         {
           dogName: name,
@@ -55,6 +73,7 @@ for (const lang of ['he', 'en'] as const) {
         await route.continue();
       });
       try {
+        await batch.commit();
         await login(page, lang, 'demo-desk');
         await page.getByRole('link', { name: t('operations') }).click();
         await expect(
@@ -122,20 +141,37 @@ for (const lang of ['he', 'en'] as const) {
         }
         await expect(dialog.getByRole('status')).toHaveCount(0);
         await expect(confirm).toBeEnabled();
+        const approval = page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname ===
+              '/api/admin/invitations/status' &&
+            response.request().method() === 'PATCH',
+        );
         await confirm.click();
-        await expect(
-          row.getByText(t('confirmed'), { exact: true }),
-        ).toBeVisible();
+        expect(await (await approval).json()).toEqual({
+          id,
+          status: 'confirmed',
+        });
         const records = await (
           await request.get('/api/invitation', { headers })
         ).json();
         expect(records).toMatchObject([
           { id, status: 'confirmed', revision: 2 },
         ]);
+        // Approval changes the sorting group. Find the booking through search
+        // even when it falls beyond the first page of the requests list.
+        await page.getByRole('searchbox', { name: t('search') }).fill(name);
+        await expect(
+          row.getByText(t('confirmed'), { exact: true }),
+        ).toBeVisible();
         expect(failures).toEqual([]);
       } finally {
         release();
         await context.close();
+        const cleanup = db.batch();
+        for (const booking of (await earlier.get()).docs)
+          cleanup.delete(booking.ref);
+        await cleanup.commit();
       }
     },
   );

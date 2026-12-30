@@ -162,6 +162,11 @@ export default function Settings() {
             {t('userAccess')}
           </Button>
         )}
+        {c.includes('manageKennels') && (
+          <Button component={Link} href='/app/admin/kennels' variant='outlined'>
+            {t('kennels')}
+          </Button>
+        )}
         {c.includes('manageHours') && (
           <Button
             component={Link}
