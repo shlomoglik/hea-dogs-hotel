@@ -283,7 +283,7 @@ export default function TermsEditor({
           busy={action.busy}
           confirm={change}
           onClose={() => {
-            if (action.error) void refresh();
+            if (action.error) void action.run(refresh);
             setReview(undefined);
             action.setError(undefined);
           }}

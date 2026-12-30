@@ -1,3 +1,4 @@
+import { loadSettings } from './settings';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -11,7 +12,7 @@ import { assertLocalAdc, checkStaging, StagingError } from './check';
 
 async function run() {
   if (existsSync('.env.local.staging'))
-    process.loadEnvFile('.env.local.staging');
+    loadSettings(readFileSync('.env.local.staging', 'utf8'), process.env);
   const action = process.argv[2];
   if (!['check', 'dev'].includes(action) || process.argv.length !== 3)
     throw new StagingError(

@@ -64,7 +64,14 @@ export async function listAccounts(
   { db }: { db: Firestore },
   { cursor, q }: z.output<typeof listInput>,
 ): Promise<Directory> {
-  const page = await admin.auth().listUsers(25, cursor);
+  const auth = admin.auth();
+  // Resolve an exact address directly even when the directory spans many pages.
+  const page = z.email().safeParse(q).success
+    ? {
+        users: (await auth.getUsers([{ email: q }])).users,
+        pageToken: undefined,
+      }
+    : await auth.listUsers(25, cursor);
   const users = page.users.filter(
     (u) =>
       [u.email, u.displayName].some((s) =>

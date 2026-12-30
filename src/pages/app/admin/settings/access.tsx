@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import Button from '@mui/material/Button';
 import {
   capabilities,
@@ -156,9 +156,14 @@ export default function UserAccess() {
   const [pages, page] = useState<string[]>([]);
   const [selected, choose] = useState<AccountAccess>();
   const cursor = pages.at(-1);
+  const searchPage = useCallback(
+    () => api<Directory>(user, 'admin/access/search', 'POST', { q, cursor }),
+    [user, q, cursor],
+  );
   const resource = useResource<Directory>(
     user,
-    'admin/access?' + new URLSearchParams({ q, ...(cursor ? { cursor } : {}) }),
+    JSON.stringify([q, cursor]),
+    searchPage,
   );
   return (
     <div className='narrow stack' style={{ overflowWrap: 'anywhere' }}>

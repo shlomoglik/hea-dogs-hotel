@@ -108,20 +108,20 @@ export const catalog = {
     'כדי לשלוח בקשה יש לקרוא ולאשר את ההסכם העדכני.',
   ),
   agreementChanged: words(
-    'This version has changed. Reload the agreement and review it again.',
-    'הגרסה השתנתה. טענו את ההסכם מחדש וקראו אותו שוב.',
+    'The agreement has changed. Reload the agreement and review it again.',
+    'ההסכם השתנה. טענו את ההסכם מחדש וקראו אותו שוב.',
   ),
   versionInUse: words(
     'That version is already in use for this language. Choose a new version.',
     'הגרסה הזו כבר בשימוש בשפה זו. בחרו גרסה חדשה.',
   ),
   agreementUnavailable: words(
-    'This recorded version is unavailable.',
-    'הגרסה שתועדה אינה זמינה.',
+    'The accepted agreement is unavailable.',
+    'ההסכם שאושר אינו זמין.',
   ),
   noApprovedAgreement: words(
-    'No approved version is available in this language. You can save a draft.',
-    'אין גרסה מאושרת בשפה זו. ניתן לשמור טיוטה.',
+    'No approved agreement is available in this language. You can save a draft.',
+    'אין הסכם מאושר בשפה זו. ניתן לשמור טיוטה.',
   ),
   reloadAgreement: words('Reload agreement', 'טעינה מחדש של ההסכם'),
   viewCopy: words('Read accepted agreement', 'קריאת ההסכם שאושר'),
@@ -133,10 +133,6 @@ export const catalog = {
     'רעננו ובדקו שוב את הנוסח והמדיניות לפני אישור נוסף.',
   ),
   suggestVersion: words('Suggest a different version', 'הצעת גרסה אחרת'),
-  demoTerms: words(
-    'Local demo · Use synthetic text only',
-    'הדגמה מקומית · לשימוש בטקסט בדיקה בלבד',
-  ),
   termsDraft: words('Edit draft', 'עריכת טיוטה'),
   termsLocale: words('Draft language', 'שפת הטיוטה'),
   termsText: words('Terms in plain text', 'תוכן התנאים בטקסט פשוט'),
@@ -199,8 +195,8 @@ export const catalog = {
     'ביטול העריכות המקומיות וטעינה מחדש',
   ),
   noAcknowledgement: words(
-    'No versioned acknowledgement is recorded for this booking.',
-    'לא תועד אישור של גרסה מסוימת בהזמנה זו.',
+    'No agreement acceptance is recorded for this booking.',
+    'לא תועד אישור להסכם בהזמנה זו.',
   ),
   agreementHelp: words(
     'Each language requires independent approval.',
