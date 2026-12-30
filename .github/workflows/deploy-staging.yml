@@ -26,7 +26,7 @@ on:
         default: ""
         type: string
       dry_run_auth_check:
-        description: "Read-only WIF authentication & metadata check (no cloud mutations; allowed while STAGING_DEPLOY_ENABLED=false)"
+        description: "Read-only WIF authentication, metadata & runtime IAM check (no cloud mutations; allowed while STAGING_DEPLOY_ENABLED=false)"
         required: false
         default: false
         type: boolean
@@ -226,6 +226,8 @@ jobs:
             echo "::error::Candidate $TARGET_SHA became stale while waiting in queue (origin/master is now $LATEST_MASTER)."
             exit 1
           fi
+          # Keep today's runtime guard even when the approved rollback predates it.
+          git show "$LATEST_MASTER:scripts/cicd/staging-runtime.mjs" > "$RUNNER_TEMP/staging-runtime.mjs"
           git checkout --detach "$TARGET_SHA"
           test "$(git rev-parse HEAD)" = "$TARGET_SHA"
 
@@ -240,6 +242,7 @@ jobs:
 
       - name: Authenticate to Google Cloud via Workload Identity Federation
         if: steps.gate.outputs.proceed == 'true'
+        id: staging-auth
         uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed # v2
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
@@ -269,6 +272,13 @@ jobs:
             echo "GOOGLE_GHA_CREDS_PATH=$CRED_FILE"
           } >> "$GITHUB_ENV"
 
+      - name: Check Staging runtime delegation with the authenticated deployer
+        id: runtime
+        if: steps.gate.outputs.proceed == 'true'
+        env:
+          WIF_ACCESS_TOKEN: ${{ steps.staging-auth.outputs.access_token }}
+        run: node "$RUNNER_TEMP/staging-runtime.mjs"
+
       - name: Preflight metadata check (auto-rollout disabled) and rollback snapshot
         id: preflight
         if: steps.gate.outputs.proceed == 'true'
@@ -296,12 +306,13 @@ jobs:
               echo "- Service account: \`$GCP_DEPLOYER_SA\`"
               echo "- Backend: \`$EXPECTED_BACKEND\` (\`$STAGING_APPHOSTING_LOCATION\`)"
               echo "- Commit: \`$TARGET_SHA\`"
+              echo "- Runtime actAs confirmed. No read-token fetch, build or rollout verified."
               echo "- Cloud mutations performed: **none** (\`dry_run_auth_check=true\`)"
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Deploy Firestore security rules to Staging
-        if: steps.gate.outputs.mutate == 'true'
+        if: steps.gate.outputs.mutate == 'true' && steps.runtime.outcome == 'success' && steps.preflight.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -311,7 +322,7 @@ jobs:
             --non-interactive
 
       - name: Deploy Firestore indexes to Staging (non-destructive)
-        if: steps.gate.outputs.mutate == 'true'
+        if: steps.gate.outputs.mutate == 'true' && steps.runtime.outcome == 'success' && steps.preflight.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -322,7 +333,7 @@ jobs:
 
       - name: Deploy Storage security rules to Staging (when explicitly approved)
         if: >-
-          steps.gate.outputs.mutate == 'true' &&
+          steps.gate.outputs.mutate == 'true' && steps.runtime.outcome == 'success' && steps.preflight.outcome == 'success' &&
           needs.validate.outputs.deploy_storage_rules == 'true' &&
           vars.STAGING_STORAGE_RULES_ENABLED == 'true'
         shell: bash
@@ -334,7 +345,7 @@ jobs:
             --non-interactive
 
       - name: Verify rules and index readiness before App Hosting rollout
-        if: steps.gate.outputs.mutate == 'true'
+        if: steps.gate.outputs.mutate == 'true' && steps.runtime.outcome == 'success' && steps.preflight.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -351,7 +362,7 @@ jobs:
             "${EXTRA_ARGS[@]}"
 
       - name: Roll out exact commit on existing Staging App Hosting backend
-        if: steps.gate.outputs.mutate == 'true'
+        if: steps.gate.outputs.mutate == 'true' && steps.runtime.outcome == 'success' && steps.preflight.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -362,7 +373,7 @@ jobs:
             --non-interactive
 
       - name: Verify deployed Staging rules, indexes and App Hosting rollout
-        if: steps.gate.outputs.mutate == 'true'
+        if: steps.gate.outputs.mutate == 'true' && steps.runtime.outcome == 'success' && steps.preflight.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
@@ -417,7 +428,7 @@ jobs:
           retention-days: 90
 
       - name: Upload verified Staging release evidence (success only)
-        if: steps.gate.outputs.mutate == 'true' && success() && steps.scan-artifacts.outcome == 'success'
+        if: steps.gate.outputs.mutate == 'true' && steps.runtime.outcome == 'success' && steps.preflight.outcome == 'success' && success() && steps.scan-artifacts.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: staging-release-evidence-${{ needs.validate.outputs.target_sha }}

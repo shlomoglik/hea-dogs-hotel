@@ -435,3 +435,158 @@ test('scripts/cicd/evidence.mjs reproduces google-github-actions/auth gha-creds-
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('Staging requires current runtime guard and snapshot before every mutation, including rollback', () => {
+  const { doc } = loadWorkflow('deploy-staging.yml');
+  const steps = doc.jobs['deploy-staging'].steps ?? [];
+  const index = (part: string) => {
+    const position = steps.findIndex((step) => step.run?.includes(part));
+    expect(position).toBeGreaterThanOrEqual(0);
+    return position;
+  };
+  const checkout = steps[index('git checkout --detach')].run!;
+  expect(checkout).toMatch(
+    /git show "\$LATEST_MASTER:scripts\/cicd\/staging-runtime.mjs" > "\$RUNNER_TEMP\/staging-runtime.mjs"[\s\S]*git checkout --detach "\$TARGET_SHA"/,
+  );
+  const runtime = index('node "$RUNNER_TEMP/staging-runtime.mjs"');
+  expect(steps[runtime]).toMatchObject({
+    id: 'runtime',
+    if: "steps.gate.outputs.proceed == 'true'",
+    env: { WIF_ACCESS_TOKEN: '${{ steps.staging-auth.outputs.access_token }}' },
+  });
+  expect(steps.slice(0, runtime)).toContainEqual(
+    expect.objectContaining({
+      id: 'staging-auth',
+      with: expect.objectContaining({
+        service_account: '${{ vars.GCP_DEPLOYER_SA }}',
+        token_format: 'access_token',
+      }),
+    }),
+  );
+  const snapshot = index('verify-deploy.ts preflight');
+  expect(runtime).toBeLessThan(snapshot);
+  const mutations = steps.filter((s) =>
+    /firebase (deploy|apphosting:rollouts:create)/.test(s.run ?? ''),
+  );
+  expect(mutations).toHaveLength(4);
+  for (const step of mutations) {
+    expect(steps.indexOf(step)).toBeGreaterThan(snapshot);
+    expect(step.if).toMatch(
+      /^steps.gate.outputs.mutate == 'true' && steps.runtime.outcome == 'success' && steps.preflight.outcome == 'success'(?: &&|$)/,
+    );
+    expect(step.if).not.toMatch(/\|\||always\(/);
+  }
+  expect(index('--only firestore:indexes')).toBeLessThan(
+    index('--skip-apphosting'),
+  );
+  expect(index('--skip-apphosting')).toBeLessThan(
+    index('apphosting:rollouts:create'),
+  );
+  expect(index('apphosting:rollouts:create')).toBeLessThan(
+    index('--out .local/staging-release-evidence.json'),
+  );
+});
+
+const project = 'hea-dogs-hotel-staging';
+const account =
+  'firebase-app-hosting-compute@' + project + '.iam.gserviceaccount.com';
+const backend = {
+  name: 'projects/' + project + '/locations/us-central1/backends/hea-staging',
+  environment: 'staging',
+  serviceAccount: account,
+};
+const grant = { permissions: ['iam.serviceAccounts.actAs'] };
+
+function checkRuntime(metadata: object, result: unknown, overrides = {}) {
+  // Preload a synthetic transport in the actual workflow CLI. No ambient credentials.
+  const stub = `
+    import assert from 'node:assert/strict';
+    const result = ${JSON.stringify(result)};
+    globalThis.fetch = async (url, options) => {
+      assert.equal(options.headers.Authorization, 'Bearer synthetic-secret');
+      assert.equal(options.headers['x-goog-user-project'], '${project}');
+      assert.equal(options.redirect, 'error');
+      if (options.method === 'GET') {
+        assert.equal(url, 'https://firebaseapphosting.googleapis.com/v1beta/${backend.name}');
+        return Response.json(${JSON.stringify(metadata)});
+      }
+      console.log('IAM probe');
+      assert.equal(options.method, 'POST');
+      assert.equal(url, 'https://iam.googleapis.com/v1/projects/${project}/serviceAccounts/${account}:testIamPermissions');
+      assert.deepEqual(JSON.parse(options.body), ${JSON.stringify(grant)});
+      if (result === 'timeout') throw new Error('synthetic-secret');
+      if (result === 'invalid') return new Response('synthetic-secret');
+      if (result === 'denied') return new Response('synthetic-secret', {status: 403});
+      return Response.json(result);
+    };
+  `;
+  const run = spawnSync(
+    process.execPath,
+    [
+      '--import',
+      'data:text/javascript,' + encodeURIComponent(stub),
+      'scripts/cicd/staging-runtime.mjs',
+    ],
+    {
+      encoding: 'utf8',
+      env: {
+        NODE_ENV: 'test',
+        GITHUB_ACTIONS: 'true',
+        EXPECTED_PROJECT: project,
+        EXPECTED_BACKEND: 'hea-staging',
+        STAGING_APPHOSTING_LOCATION: 'us-central1',
+        GCP_DEPLOYER_SA:
+          'hea-staging-deployer@' + project + '.iam.gserviceaccount.com',
+        WIF_ACCESS_TOKEN: 'synthetic-secret',
+        ...overrides,
+      },
+    },
+  );
+  expect(run.stdout + run.stderr).not.toContain('synthetic-secret');
+  return run;
+}
+
+test('runtime CLI accepts only explicit actAs on the exact backend account', () => {
+  for (const serviceAccount of [
+    account,
+    'projects/' + project + '/serviceAccounts/' + account,
+  ]) {
+    const run = checkRuntime({ ...backend, serviceAccount }, grant);
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain('IAM probe');
+  }
+  for (const response of [
+    {},
+    { permissions: [] },
+    { permissions: ['iam.serviceAccounts.get'] },
+    { permissions: 'iam.serviceAccounts.actAs' },
+    'timeout',
+    'invalid',
+    'denied',
+  ]) {
+    const run = checkRuntime(backend, response);
+    expect(run.status).toBe(1);
+    expect(run.stdout).toContain('IAM probe');
+    expect(run.stderr).toContain('iam.serviceAccounts.actAs unconfirmed');
+  }
+});
+
+test('wrong Staging identity or target stops before even testing IAM', () => {
+  for (const run of [
+    checkRuntime(backend, grant, { GCP_DEPLOYER_SA: account }),
+    checkRuntime(backend, grant, { WIF_ACCESS_TOKEN: '' }),
+    ...[
+      { name: backend.name.replace(project, 'another-project') },
+      { name: backend.name.replace('us-central1', 'us-east4') },
+      { name: backend.name + '-other' },
+      { environment: 'production' },
+      { serviceAccount: undefined },
+      { serviceAccount: 'projects/other/serviceAccounts/' + account },
+      { serviceAccount: account.replace(project, 'another-project') },
+    ].map((change) => checkRuntime({ ...backend, ...change }, grant)),
+  ]) {
+    expect(run.status).toBe(1);
+    expect(run.stdout).not.toContain('IAM probe');
+    expect(run.stderr).toContain('iam.serviceAccounts.actAs unconfirmed');
+  }
+});
