@@ -185,6 +185,11 @@ export function recordedStay(b: IBooking) {
       start,
       end,
       arrival: start.toZonedDateTimeISO(hotelZone).toPlainDate().toString(),
+      lastPresent: end
+        ?.subtract({ nanoseconds: 1 })
+        .toZonedDateTimeISO(hotelZone)
+        .toPlainDate()
+        .toString(),
       departure: end?.toZonedDateTimeISO(hotelZone).toPlainDate().toString(),
     };
   } catch {
@@ -235,13 +240,7 @@ export function operationsFor(items: IBooking[], today: string) {
           nights.push(b);
         if (
           stay.arrival <= day &&
-          (!stay.departure ||
-            stay.departure > day ||
-            (stay.departure === day &&
-              stay.end
-                ?.toZonedDateTimeISO(hotelZone)
-                .toPlainTime()
-                .toString() !== '00:00:00'))
+          (!stay.lastPresent || stay.lastPresent >= day)
         )
           actual.push(b);
       }

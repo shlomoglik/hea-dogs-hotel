@@ -230,6 +230,13 @@ export const catalog = {
   bookingTotal: words('Bookings', 'הזמנות'),
   schedule: words('Day schedule', 'סדר היום'),
   noCurrent: words('No dogs are checked in', 'אין כלבים שנקלטו בפנסיון'),
+  loadSummary: words('Occupancy', 'תפוסה'),
+  daytime: words('Dogs during the day', 'כלבים במהלך היום'),
+  peak: words('Peak simultaneous dogs', 'שיא כלבים בו־זמנית'),
+  missingHours: words(
+    'Peak unavailable · missing or invalid handoff times',
+    'אין נתוני שיא · שעות מסירה חסרות או שגויות',
+  ),
   occupancy: words('Overnight occupancy', 'תפוסת לילה'),
   noRestrictions: words('No active restrictions', 'אין הגבלות פעילות'),
   restrictions: words('Restricted dates', 'תאריכים מוגבלים'),

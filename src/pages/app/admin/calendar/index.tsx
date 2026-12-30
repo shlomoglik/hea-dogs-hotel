@@ -1,3 +1,4 @@
+import { OccupancySummary } from '@/lib/components/Invitations/OccupancySummary';
 import PendingActionsRounded from '@mui/icons-material/PendingActionsRounded';
 import WbSunnyRounded from '@mui/icons-material/WbSunnyRounded';
 import PetsOutlined from '@mui/icons-material/PetsOutlined';
@@ -210,7 +211,7 @@ export default function Calendar() {
                   : 'forecastHelp',
             )}
           </p>
-          <p>{t('pendingHelp')}</p>
+          <OccupancySummary day={day} />
           <div className='segmented'>
             {groups.map(({ key, Icon }) => (
               <button

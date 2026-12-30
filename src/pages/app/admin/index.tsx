@@ -1,3 +1,4 @@
+import { OccupancySummary } from '@/lib/components/Invitations/OccupancySummary';
 import Link from 'next/link';
 import { useState } from 'react';
 import PetsOutlined from '@mui/icons-material/PetsOutlined';
@@ -68,6 +69,7 @@ export default function Dashboard() {
             );
           })}
         </div>
+        <OccupancySummary day={today} />
         <div className='spread'>
           <h2>{t(liveLabel(selected))}</h2>
           <Link
