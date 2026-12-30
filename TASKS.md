@@ -1,3 +1,7 @@
+# MCP Staging read-only architecture review
+
+On `feature-mcp-draft-update` from `05c517e094d0264eb1a8fe5f494e846904e0ced3`, prepared the hosted topology, cost assumptions and Mac metadata/IAM checklist. Verified the repository gate, remote master and prior rollout failure step from GitHub metadata. The incident record identifies `developerconnect.gitRepositoryLinks.fetchReadToken` as the 403. Current IAM and backend metadata remain unverified. The Console IAM read and GitHub environment-variable read returned 403, and this workspace had no approved Cloud CLI/ADC read path. Both documented Bash blocks passed syntax checks and local links resolved. Next is an authorized metadata reader checking the exact Staging repository link and deployer permissions, followed by a separate owner go/no-go decision. No cloud changes, PR, Actions or deployment. [Hosted preflight](docs/mcp-staging-preflight.md)
+
 # MCP routed Inspector and refresh lifecycle
 
 On `feature-mcp-draft-update` from `c9dc7928e955553d3f32c965396b3307dba22a1b`, exact implementation `7ae21b9bba8cb51d52b05c0df15567390f40457c` passed type-check, lint, 178 unit tests, demo build, both SDK and both Inspector browser tests, issuer persistence and the reference OAuth test. The full default-off suite passed with 121 passes and 11 planned opt-in skips. The SDK rotated an approved read refresh after a new issuer process. Wrong client and resource, scope expansion, replay, consent expiry and disconnect were denied. Concurrent replay closed the grant family in the persistence suite.

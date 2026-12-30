@@ -4,6 +4,8 @@
 
 This document describes a proposed trial. The owner selected `oidc-provider` for local preparation. The pinned library, Firestore adapter and browser interaction route are exercised on loopback with Firebase emulators. Hosted issuer and resource deployment, client registration, operational funding and access remain separate approvals. [Local persistence](mcp-oidc-persistence.md) · [Browser bridge](mcp-oidc-browser.md)
 
+The read-only Staging review records the prior Developer Connect failure, Mac policy verification commands, the proposed isolated Cloud Run topology and a regional costing example. [Hosted preflight and go/no-go plan](mcp-staging-preflight.md)
+
 The existing application backend is `hea-staging` in project `hea-dogs-hotel-staging`. The repo's `apphosting.staging.yaml` sets the Staging build and runtime targets and relies on Application Default Credentials at runtime. The Staging workflow validates an exact commit on `master` with a successful Boarding checks run, then uses the Staging GitHub environment, WIF and an exact-SHA App Hosting rollout. That workflow also has independent gates for rules publication and rollback. Deployment and repository-link access must be reverified by the owner against the current backend and IAM state. The local proof does not change those settings. [HEA deployment runbook](cicd.md) · [Staging deployment workflow](../.github/workflows/deploy-staging.yml) · [Staging app configuration](../apphosting.staging.yaml)
 
 ## Decisions for the owner
