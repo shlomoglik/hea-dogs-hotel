@@ -21,7 +21,7 @@ npm run build
 
 Use `npm run dev:demo` for local development on `http://127.0.0.1:3300/`. Only disposable synthetic accounts belong in this environment. The demo config selects the demo project explicitly. It requires Auth on 127.0.0.1:9099 and Firestore on 127.0.0.1:8180. It never needs the default Firebase project.
 
-For a manual staff review, set the environment variable `HEA_DEMO_PASSWORD` to a disposable local value of at least six characters before starting `npm run dev:demo`. That command seeds `desk@example.test` (staff), `manager@example.test` (administrator) and `publisher@example.test` (administrator with additional terms publishing permission) when the variable is set. Register a synthetic customer in a separate browser context. Stop the process to discard emulator state. Never use a real password.
+For a manual staff review, set the environment variable `HEA_DEMO_PASSWORD` to a disposable local value of at least six characters before starting `npm run dev:demo`. That command seeds `desk@example.test` (staff), `manager@example.test` (administrator) and `publisher@example.test` (second bootstrap administrator), plus `editor@example.test` (draft editor) when the variable is set. Register a synthetic customer in a separate browser context. Stop the process to discard emulator state. Never use a real password.
 
 ## Reproduce the browser and access checks
 
@@ -45,13 +45,13 @@ The local demo records a pending-review receipt on submission and a separate con
 2. Save a draft for later or submit it. The customer can edit the draft. A submitted request awaits staff review and remains visible under My bookings.
 3. Authorized staff open Staff desk and review the details before deciding. A submission appears in the open pending queue. Approval updates the customer's open booking list and detail page. Drafts stay private.
 
-The server verifies an ID token and obtains the UID from it. It checks server-only `ADMIN_UIDS` and `STAFF_UIDS` allowlists. Staging uses its own `HEA_STAGING_ADMIN_UIDS` and `HEA_STAGING_STAFF_UIDS` exclusively. Neither profile data nor a browser flag can grant a role. Browsers may watch only the [scoped booking change markers](docs/firestore-access.md#booking-updates). The authenticated API supplies all records. All status changes validate the expected record revision in a transaction.
+The server verifies an ID token and obtains the UID from it. Only bootstrap administrators use server-only Firebase UID configuration, `ADMIN_UIDS` for the isolated demo or existing legacy server and `HEA_STAGING_ADMIN_UIDS` for Staging. For local Staging see [private configuration](docs/staging.md). Open **Staff desk → Settings → Users & permissions** to review and change registered users’ grants. See the [capability matrix and migration rehearsal](docs/permissions.md). Neither profile data nor a browser flag can grant a role. Browsers may watch only the [scoped booking change markers](docs/firestore-access.md#booking-updates). The authenticated API supplies all records. All status changes validate the expected record revision in a transaction.
 
 ## Agreement review
 
 Customers see only independently approved Hebrew and English versions. No legal copy is installed by default. The server pins each acknowledgement to the language, version, exact text digest and acceptance time. Customers and authorized staff can reopen that specific version. With a required agreement and no available copy for the selected language, a customer can still save a draft. See [agreement evidence](docs/agreements.md) for approval boundaries and test coverage.
 
-In the local demo, open **Staff desk → Settings → Booking terms** to prepare and preview synthetic drafts. Only the designated demo publisher can activate a saved version or change the acknowledgement requirement, using separate confirmations. See the [review walkthrough](docs/agreements.md#review-in-the-local-emulators). Hosted management stays disabled.
+In the local demo, open **Staff desk → Settings → Booking terms** to prepare and preview synthetic drafts. Grant draft editing, publication and acknowledgement policy separately. Settings-only delegates enter through Settings directly. See the [review walkthrough](docs/agreements.md#review-in-the-local-emulators). Hosted use requires separate deployment, IAM and policy review.
 
 ## Staff operations
 
@@ -72,7 +72,9 @@ Run `npm run migration:dry-run` to reconcile the built-in current and historical
 ```text
 customerBookingSignals/{uid}       timestamp only, readable by that account
 staffBookingSignals/review         timestamp only, readable by reviewers
-bookingSignalAccess/review         private server-derived reviewer UIDs
+bookingSignalAccess/bootstrap      private bootstrap reviewer UIDs
+applicationGrants/{uid}             private capabilities and revision
+    audit/{revision}                immutable assignment event
 workspace/{uid}                    profile, contact and revision
   bookingRequests/{keyDigest}      private form retry fingerprint and booking reference
   dogs/{dogId}                     pet details, care and revision
