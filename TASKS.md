@@ -1,3 +1,11 @@
+# Staging runtime delegation · [#87](https://github.com/shlomoglik/hea-dogs-hotel/issues/87)
+
+Branch `hotfix-staging-actas-87` from verified remote master `c052aaa1a476ac7df07179bd3d7bdebc943df29c`. Code and tests at `ddf74c0b277995bff6a8c8a0f3a1f00d2c0292a6`. The [workflow](.github/workflows/deploy-staging.yml) checks the existing backend and current WIF deployer's runtime delegation before mutations, even for approved historical rollbacks. See [owner verification and revocation](docs/cicd.md#staging-runtime-delegation-and-revocation-owner-only).
+
+Local Node 22 evidence only. `npm test -- --runInBand scripts/cicd` passed 20 tests, including the workflow CLI with synthetic fetch. `npm run type-check`, `npm run lint`, `npm test -- --runInBand` (192 tests), `npm run migration:dry-run` (zero writes), `npm run build`, `npm run test:staging:offline` (3 each with default and `HEA_TEST_STAGING_FEATURES=1`) and `npm run build:demo` passed. Chromium intake at `/` passed in Hebrew and English using a temporary copy of the demo runner restricted to `emulators:exec --project demo-hea-boarding --only auth,firestore` and `playwright test intake.e2e.ts`. Full Storage-enabled emulator suite excluded under the local emulator restriction.
+
+No PR, CI dispatch, hosted probe, IAM change or rollout in this checkpoint. Owner grant remains unconfirmed. Coordinate review and fresh CI. Preserve the [failed deployment](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/52751991614/job/163271095442) snapshot. Keep #87 open pending authorized latest passing master Staging deployment, rules/index checks, active SHA and synthetic smoke.
+
 # Kennel PR #72 · master integration
 
 Integrated master `c052aaa1a476ac7df07179bd3d7bdebc943df29c` in `83e802cbd7af77599296007ecc227f7532648844`. The calendar keeps its read-only rules and can show staff placement history on an actual stay. The kennel board continues to use checked-in status, including same-day care, while the calendar uses its existing date and history rules. Checkout closes placements in the booking transaction.

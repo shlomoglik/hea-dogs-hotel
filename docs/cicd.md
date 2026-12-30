@@ -1,6 +1,6 @@
 # Secure Staging and Production CI/CD Runbook
 
-**Staging activation gate:** The earlier bootstrap recorded Staging WIF/IAM in project `hea-dogs-hotel-staging` (`509318076303`) and GitHub environment deployment flags set to `false`. Verify current flags before any dispatch. The December 30 owner correction passed Developer Connect policy troubleshooting for `fetchReadToken` while preserving denial of `fetchReadWriteToken`. Fresh WIF, actual token fetch and rollout remain unverified. Keep deployment disabled pending separate owner approval. [Owner policy evidence and next checks](mcp-staging-preflight.md#owner-verified-developer-connect-policy-december-30)
+**Staging activation gate:** The earlier bootstrap recorded Staging WIF/IAM in project `hea-dogs-hotel-staging` (`509318076303`) and GitHub environment deployment flags set to `false`. Verify current flags before any dispatch. The December 30 owner correction passed Developer Connect policy troubleshooting for `fetchReadToken` while preserving denial of `fetchReadWriteToken`. A later WIF run reached build creation and failed runtime delegation. See the [#87 recovery steps](#staging-runtime-delegation-and-revocation-owner-only). Keep deployment disabled pending separate owner approval. [Owner policy evidence and next checks](mcp-staging-preflight.md#owner-verified-developer-connect-policy-december-30)
 
 ## 1. CI/CD Architecture
 
@@ -18,6 +18,7 @@ Three GitHub Actions workflows enforce strict separation between untrusted PR te
    - Revalidates `TARGET_SHA` against `origin/master` **after** acquiring the concurrency lock and **before** authenticating.
    - Installs dependencies (`--frozen-lockfile --ignore-scripts`) **before** `google-github-actions/auth` so package installation executes with zero cloud credentials.
    - Authenticates via Workload Identity Federation (WIF) as `hea-staging-deployer@hea-dogs-hotel-staging.iam.gserviceaccount.com` with `cleanup_credentials: true`.
+   - Checks the existing Staging runtime and WIF caller’s effective `iam.serviceAccounts.actAs` before any deployment. See [runtime delegation](#staging-runtime-delegation-and-revocation-owner-only).
    - Runs fail-closed `preflight` (verifying project, Firestore Native DB, `hea-staging` backend environment `staging`, connected GitHub repo `shlomoglik/hea-dogs-hotel`, **automatic rollouts disabled**, and capturing required prior rulesets and active build `source.codebase.hash`).
    - Deploys scoped Firebase resources (`--only firestore:rules`, non-destructive `--only firestore:indexes` without `--force`, optional `--only storage` when explicitly enabled), verifies normalized rules/indexes/fieldOverrides with bounded polling, triggers `firebase apphosting:rollouts:create hea-staging --project hea-dogs-hotel-staging --git-commit "$TARGET_SHA" --force --non-interactive`, verifies 100% traffic split + `READY` build with matching `source.codebase.hash` + `SUCCEEDED` rollout, scrubs artifacts for credential patterns, always preserves `staging-pre-deploy-<sha>-<run_id>`, and uploads `staging-release-evidence-<sha>` only on full success.
 3. **Production Promotion ([`.github/workflows/deploy-production.yml`](../.github/workflows/deploy-production.yml))**
@@ -54,11 +55,12 @@ Keep `hea-local-dev` (existing local developer ADC account) completely separate�
 
 ### Staging Deployer (`hea-staging-deployer@hea-dogs-hotel-staging.iam.gserviceaccount.com`)
 
-Scope all bindings strictly to project `hea-dogs-hotel-staging` (no `roles/owner`, no `roles/editor`, no `datastore.entities.*`, no `firebaseauth.*`, no `iam.*`, no `datastore.indexes.delete`, no `storage.objects.*`, no service account keys, no `FIREBASE_TOKEN`):
+Scope all bindings strictly to project `hea-dogs-hotel-staging` (no `roles/owner`, no `roles/editor`, no `datastore.entities.*`, no `firebaseauth.*`, no project-level `iam.*`, no `datastore.indexes.delete`, no `storage.objects.*`, no service account keys, no `FIREBASE_TOKEN`):
 
 | Purpose | Verified Permissions (checked against `firebase-tools@15.40.0` and Google Cloud IAM) |
 | --- | --- |
 | WIF impersonation (on the SA only) | `roles/iam.workloadIdentityUser` bound only to the Staging WIF federated principal |
+| Attach the Staging runtime only | `roles/iam.serviceAccountUser` on `firebase-app-hosting-compute@hea-dogs-hotel-staging.iam.gserviceaccount.com` for the Staging deployer only |
 | Project & API usage verification | `firebase.projects.get`, `resourcemanager.projects.get`, `serviceusage.services.get`, `serviceusage.services.use` |
 | Firestore rules compilation, publication & verification | `firebaserules.rulesets.test`, `firebaserules.rulesets.create`, `firebaserules.rulesets.get`, `firebaserules.releases.list`, `firebaserules.releases.get`, `firebaserules.releases.create`, `firebaserules.releases.update` |
 | Non-destructive Firestore indexes & field overrides | `datastore.databases.get`, `datastore.databases.getMetadata`, `datastore.indexes.list`, `datastore.indexes.get`, `datastore.indexes.create`, `datastore.indexes.update`, `datastore.schemas.list`, `datastore.schemas.get`, `datastore.schemas.create`, `datastore.schemas.update` |
@@ -211,6 +213,49 @@ gcloud iam service-accounts add-iam-policy-binding "$STAGING_SA" \
 # 7. Print GCP_WIF_PROVIDER for GitHub Environment "staging"
 echo "projects/${STAGING_PROJECT_NUMBER}/locations/global/workloadIdentityPools/${STAGING_POOL}/providers/${STAGING_PROVIDER}"
 ```
+
+### Staging runtime delegation and revocation (owner only)
+
+[Incident #87](https://github.com/shlomoglik/hea-dogs-hotel/issues/87) reached Firestore rules/index readiness before [build creation failed](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/52751991614/job/163271095442) with HTTP 403 on `iam.serviceAccounts.actAs`. Preserve that rollback artifact and compare the deployed rules/indexes with the still-active application before recovery. The grant is unconfirmed. Do not replay the failed SHA or treat a cancelled CI run as passing.
+
+1. Use the existing owner's private shell. Verify project number, selected account, and the existing [backend](https://firebase.google.com/docs/reference/apphosting/rest/v1beta/projects.locations.backends) using the [read-only inventory](mcp-staging-preflight.md#mac-read-only-checks-for-an-already-authorized-operator) or Firebase Console. Confirm the exact region matches `STAGING_APPHOSTING_LOCATION`, backend `hea-staging`, environment `staging`, and runtime below. Stop on mismatch. Inspect the current direct policy and effective access first.
+
+```bash
+project=hea-dogs-hotel-staging
+runtime="firebase-app-hosting-compute@$project.iam.gserviceaccount.com"
+deployer="hea-staging-deployer@$project.iam.gserviceaccount.com"
+gcloud auth list --filter=status:ACTIVE --format='value(account)'
+gcloud projects describe "$project" --format='value(projectNumber)' # expect 509318076303
+check_staging_delegation() {
+  gcloud iam service-accounts get-iam-policy "$runtime" --project="$project" \
+    --flatten='bindings[].members' \
+    --filter="bindings.role=roles/iam.serviceAccountUser AND bindings.members=serviceAccount:$deployer" \
+    --format='table(bindings.role,bindings.members,bindings.condition)' || return 1
+  gcloud policy-troubleshoot iam "//iam.googleapis.com/projects/$project/serviceAccounts/$runtime" \
+    --project="$project" --principal-email="$deployer" --permission=iam.serviceAccounts.actAs
+}
+check_staging_delegation
+```
+
+2. Only if approved and missing, grant [Service Account User](https://docs.cloud.google.com/iam/docs/attach-service-accounts) on this one account. Attaching it allows deployed code to use its privileges. Never grant project-wide delegation, Token Creator, keys, or access to other runtimes. Do not modify the runtime's own roles. After propagation require the exact unconditional binding and effective `GRANTED`. Stop on unknown, denial, or conflicting policy.
+
+```bash
+gcloud iam service-accounts add-iam-policy-binding "$runtime" --project="$project" \
+  --member="serviceAccount:$deployer" --role=roles/iam.serviceAccountUser --condition=None
+check_staging_delegation
+```
+
+3. After separate approval, use a fresh passing master push SHA containing this fix. The workflow loads the [standalone guard](../scripts/cicd/staging-runtime.mjs) from master even during an approved historical rollback. Running `verify-deploy.ts preflight` alone checks metadata without testing delegation. Both dry and real runs read the configured backend and use the current WIF action's access token for [service account testIamPermissions](https://docs.cloud.google.com/iam/docs/reference/rest/v1/projects.serviceAccounts/testIamPermissions). Only an explicit `actAs` passes. A failed request can indicate an unavailable API, malformed response or expired credentials. Check configuration before changing policy. Never log tokens or response bodies. Policy Troubleshooter predicts access, synthetic tests validate control flow, and only the hosted probe tests the current WIF caller. A dry run allows automatic rollouts to be enabled and performs no deployment. Require independent confirmation that automatic rollouts are disabled before a real run. Keep #87 open until authorized deployment verifies rules, indexes, active build SHA, traffic, release evidence and synthetic smoke through `/`.
+
+4. To revoke after owner approval, remove only the unconditional grant added here. Coordinate with the release owner since subsequent deployments and rollbacks will be blocked. Verify the direct row disappears and effective access is `NOT_GRANTED`. Investigate inherited or conditional grants if still allowed. Unknown is inconclusive. An approved WIF dry run should now stop at the runtime check. Revocation does not revert deployed rules or detach the running service.
+
+```bash
+gcloud iam service-accounts remove-iam-policy-binding "$runtime" --project="$project" \
+  --member="serviceAccount:$deployer" --role=roles/iam.serviceAccountUser --condition=None
+check_staging_delegation
+```
+
+**Other permissions.** Existing GETs exercise project, database, rules release, backend, repository link, traffic and any prior build reads. The CLI also lists backends, builds and rollouts, fetches a Developer Connect read token, creates a build and rollout, and polls operations. Listing and GETs on existing builds, rollouts and operations can be tested read-only. They cannot prove create permissions or access to a future operation. [Project testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v1/projects/testIamPermissions) can screen individual project grants from the table above, including rules/index writes, App Hosting create/list/get and Developer Connect permissions, without changing policy. It cannot establish conditional access on a specific child resource. The [App Hosting API](https://firebase.google.com/docs/reference/apphosting/rest) documents no equivalent backend permission probe. Avoid requiring extra API enablement or broader grants for a proxy check. No repository credentials are minted by preflight. Token issuance, actual writes, service-agent access, optional bucket operations and successful rollout remain separate evidence. Access or configuration may change after preflight. Keep rollback snapshots.
 
 ### Copyable Owner-Only Bootstrap Commands — Production (Blocked Until Readiness Approved)
 
@@ -409,9 +454,9 @@ gcloud auth print-access-token | xargs -I{} curl -sS -X PATCH \
 Use the [current owner-approved validation path](mcp-staging-preflight.md#next-non-mutating-validation-gated-on-approval) for the next read-only check. The bootstrap commands above document the original design. Reconcile them with the owner's verified current bindings before considering changes.
 
 - [ ] Merge PR #64 into `master` and confirm `Boarding checks` passes on `master` (Staging deploy stays safely skipped while `STAGING_DEPLOY_ENABLED=false`).
-- [ ] After confirmed Actions capacity and owner approval, run read-only WIF verification with `dry_run_auth_check=true` as documented in the current validation path. Confirm metadata preflight and cleanup. This does not call `fetchReadToken` or prove that auto-rollouts are off.
+- [ ] After confirmed Actions capacity and owner approval, run read-only WIF verification with `dry_run_auth_check=true` as documented in the current validation path. Confirm runtime delegation, metadata preflight and cleanup. This does not call `fetchReadToken` or prove that auto-rollouts are off.
 - [ ] Confirm `hea-staging` region, `environment: staging`, and Developer Connect `gitRepositoryLink` resource name in Firebase Console.
-- [ ] Run the Staging WIF & scoped IAM bootstrap commands above as project owner.
+- [ ] Reconcile existing Staging WIF and scoped IAM, including the runtime binding above. Do not rerun bootstrap on existing resources.
 - [ ] Verify `hea-local-dev` was not modified.
 - [ ] Configure GitHub Environment `staging` (`master` branch policy and required variables).
 - [ ] Disable Firebase Console automatic rollouts on `hea-staging`.
