@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useOperations } from '@/lib/context/operations';
-import { hotelDay, overlaps } from '@/lib/boarding/dates';
+import { overlaps } from '@/lib/boarding/dates';
 import { affected } from '@/lib/boarding/calendar';
 import CareChanges from './CareChanges';
 import StaffNotes from './StaffNotes';
@@ -36,8 +36,8 @@ export function StaffBooking({
   open?: boolean;
 }) {
   const { user, t, role, notify } = useUserContext();
-  const { rules } = useOperations();
-  const today = hotelDay();
+  const { today, rules } = useOperations();
+
   const late = booking.archived
     ? null
     : booking.status === 'checked_in' && booking.endDate < today

@@ -1,4 +1,6 @@
 import {
+  useEffect,
+  useState,
   createContext,
   useContext,
   useCallback,
@@ -12,7 +14,9 @@ import type { IBooking } from '@/lib/boarding/model';
 import { useUserContext } from './userContext';
 import { Loaded } from '../components/common/Boarding';
 
+import { hotelDay } from '../boarding/dates';
 type IOperations = {
+  today: string;
   items: IBooking[];
   rules: IRestriction[];
   refresh: () => Promise<void>;
@@ -25,8 +29,21 @@ export function OperationsProvider({ children }: PropsWithChildren) {
   const { refresh: reloadBookings } = bookings;
   const { refresh: reloadFlags } = flags;
   const { pathname } = useRouter();
+  const [today, setToday] = useState(() => hotelDay());
+  useEffect(() => {
+    const update = () => setToday(hotelDay());
+    const timer = setInterval(update, 15000);
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
   const reviews =
-    pathname === '/app/admin' || pathname === '/app/admin/invitations';
+    pathname === '/app/admin/calendar' ||
+    pathname === '/app/admin/daily' ||
+    pathname === '/app/admin' ||
+    pathname === '/app/admin/invitations';
   useBookingUpdates(reviews ? 'review' : undefined, reloadBookings);
   const refresh = useCallback(async () => {
     await Promise.all([reloadBookings(), reloadFlags()]);
@@ -36,7 +53,7 @@ export function OperationsProvider({ children }: PropsWithChildren) {
       {(items) => (
         <Loaded resource={flags}>
           {(rules) => (
-            <StaffContext.Provider value={{ items, rules, refresh }}>
+            <StaffContext.Provider value={{ today, items, rules, refresh }}>
               {children}
             </StaffContext.Provider>
           )}

@@ -1,6 +1,6 @@
 import { Temporal } from '@js-temporal/polyfill';
 import { z } from 'zod';
-import { overnight, overlaps, type IStay } from './dates';
+import { hotelZone, overnight, overlaps, type IStay } from './dates';
 import {
   revisionSchema,
   type IBooking,
@@ -156,15 +156,124 @@ export const moves: Partial<Record<IStatus, 'checkIn' | 'checkOut'>> = {
   confirmed: 'checkIn',
   checked_in: 'checkOut',
 };
+// Only recorded movements can establish a historical interval. Imported
+// snapshots with no transitions are still available to planned reports.
+export function recordedStay(b: IBooking) {
+  if (!Array.isArray(b.history)) return;
+  try {
+    const events = b.history.filter(
+      (e) => e.status === 'checked_in' || e.status === 'done',
+    );
+    const open = b.status === 'checked_in' && !b.archived;
+    if (
+      (!open && b.status !== 'done') ||
+      events.length !== (open ? 1 : 2) ||
+      events[0].status !== 'checked_in' ||
+      (!open && events[1].status !== 'done')
+    )
+      return;
+    const start = Temporal.Instant.from(events[0].at);
+    const end = open ? undefined : Temporal.Instant.from(events[1].at);
+    if (end && Temporal.Instant.compare(start, end) >= 0) return;
+    return {
+      start,
+      end,
+      arrival: start.toZonedDateTimeISO(hotelZone).toPlainDate().toString(),
+      departure: end?.toZonedDateTimeISO(hotelZone).toPlainDate().toString(),
+    };
+  } catch {
+    return;
+  }
+}
+
+// Compile once per booking snapshot, then reuse for every day in the grid.
+export function operationsFor(items: IBooking[], today: string) {
+  const active = items.filter((b) => !b.archived);
+  const approved = active.filter(
+    (b) => b.status === 'confirmed' || b.status === 'checked_in',
+  );
+  const requests = active
+    .filter((b) => b.status === 'send_for_confirmation')
+    .sort(byArrival);
+  const history = items
+    .filter(scheduled)
+    .map((b) => ({ booking: b, stay: recordedStay(b) }));
+  const present = approved
+    .filter((b) => b.status === 'checked_in')
+    .sort((a, b) => a.endDate.localeCompare(b.endDate));
+  return (day: string) => {
+    const mode = day === today ? 'live' : day > today ? 'forecast' : 'recorded';
+    const pending = requests.filter((b) => overlaps(b, day, day));
+    const current = mode === 'live' ? present : [];
+    const stays = approved.filter((b) => overlaps(b, day, day));
+    const unknown: IBooking[] = [];
+    const arrivals: IBooking[] = [],
+      departures: IBooking[] = [],
+      nights: IBooking[] = [],
+      actual: IBooking[] = [];
+    if (mode === 'recorded') {
+      for (const { booking: b, stay } of history) {
+        if (!stay) {
+          if (overlaps(b, day, day)) unknown.push(b);
+          continue;
+        }
+        if (stay.arrival === day) arrivals.push(b);
+        if (stay.departure === day) departures.push(b);
+        if (stay.arrival <= day && (!stay.departure || stay.departure > day))
+          nights.push(b);
+        if (
+          stay.arrival <= day &&
+          (!stay.departure ||
+            stay.departure > day ||
+            (stay.departure === day &&
+              stay.end
+                ?.toZonedDateTimeISO(hotelZone)
+                .toPlainTime()
+                .toString() !== '00:00:00'))
+        )
+          actual.push(b);
+      }
+    } else if (mode === 'forecast') {
+      for (const b of stays) {
+        if (b.startDate === day) arrivals.push(b);
+        if (b.endDate === day) departures.push(b);
+        if (overnight(b, day)) nights.push(b);
+      }
+    } else {
+      arrivals.push(
+        ...approved.filter(
+          (b) => b.status === 'confirmed' && b.startDate <= day,
+        ),
+      );
+      departures.push(...current.filter((b) => b.endDate <= day));
+      nights.push(...current.filter((b) => overnight(b, day)));
+    }
+    arrivals.sort(byArrival);
+    departures.sort((a, b) =>
+      (a.endDate + a.eHour).localeCompare(b.endDate + b.eHour),
+    );
+    return {
+      mode,
+      stays,
+      arrivals,
+      departures,
+      nights,
+      current,
+      pending,
+      unknown,
+      actual,
+    };
+  };
+}
 export function boardFor(items: IBooking[], today: string, flags: IFlag[]) {
-  const { stays, arrivals, departures, nights } = scheduleFor(items, today);
+  const { stays, arrivals, departures, nights, current } = operationsFor(
+    items,
+    today,
+  )(today);
   const operational = items.filter((b) => !b.archived);
   const pending = operational
     .filter((b) => b.status === 'send_for_confirmation')
     .sort(byArrival);
-  const current = operational
-    .filter((b) => b.status === 'checked_in')
-    .sort((a, b) => a.endDate.localeCompare(b.endDate));
   const live = operational.filter(
     (b) =>
       b.status === 'checked_in' ||
@@ -177,4 +286,14 @@ export function boardFor(items: IBooking[], today: string, flags: IFlag[]) {
       flags.some((f) => affected(b, f)),
   );
   return { stays, arrivals, departures, nights, pending, current, alerts };
+}
+
+export function liveLabel<T extends string>(key: T) {
+  return key === 'arrivals'
+    ? 'awaitingArrival'
+    : key === 'departures'
+      ? 'awaitingDeparture'
+      : key === 'nights'
+        ? 'tonight'
+        : key;
 }

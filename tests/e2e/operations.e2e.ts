@@ -116,7 +116,7 @@ for (const lang of ['he', 'en'] as const) {
         await capture(page, variant + '-dashboard');
         await decide('approve');
         await expect(page.locator('.metric.nights strong')).toHaveText(
-          String(before + 2),
+          String(before),
         );
         await expect(row).toHaveCount(0);
         await nav('calendar');
