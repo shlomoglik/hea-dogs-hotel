@@ -177,6 +177,23 @@ test('staff placement races, capacity confirmation, move and atomic multi-dog ch
       await place({ ...second, override: { ...override, confirmed: false } })
     ).status(),
   ).toBe(400);
+  const observer = await open(browser, 'en', false);
+  await login(observer.page, 'en', 'demo-manager');
+  const en = labels('en');
+  for (const key of ['operations', 'kennels', 'kennelBoard'] as const)
+    await observer.page
+      .getByRole('link', { name: en(key), exact: true })
+      .click();
+  const observerAction = (key: 'kennelMove' | 'kennelAssign') =>
+    observer.page.getByRole('button', { name: en(key) + ' Cedar' });
+  await expect(observerAction('kennelAssign')).toBeVisible();
+  await observer.page.evaluate(() =>
+    window.addEventListener(
+      'focus',
+      (event) => event.stopImmediatePropagation(),
+      true,
+    ),
+  );
   const t = labels('he');
   const { page, context, failures } = await open(browser, 'he', true);
   await login(page, 'he', 'demo-desk');
@@ -186,7 +203,9 @@ test('staff placement races, capacity confirmation, move and atomic multi-dog ch
     .getByRole('button', { name: t('kennelAssign') + ' Cedar' })
     .click();
   await page.getByLabel(t('kennelLabel')).selectOption(target);
-  await expect(page.getByRole('alert')).toContainText(t('kennelWarning'));
+  await expect(page.getByRole('main').getByRole('alert')).toContainText(
+    t('kennelWarning'),
+  );
   await page.getByLabel(t('reason')).fill(override.reason);
   await page.getByLabel(t('kennelConfirm')).check();
   await capture(page, 'kennel-override-he-mobile');
@@ -198,6 +217,8 @@ test('staff placement races, capacity confirmation, move and atomic multi-dog ch
   await expect(
     page.getByRole('button', { name: t('kennelMove') + ' Cedar' }),
   ).toBeVisible();
+  await expect(observerAction('kennelMove')).toBeVisible();
+  await capture(observer.page, 'kennel-board-en-desktop');
   const cedar = (await board()).guests.find(
     (g) => g.ownerId === ownerId && g.dogId === 'Cedar',
   )!;
@@ -231,6 +252,9 @@ test('staff placement races, capacity confirmation, move and atomic multi-dog ch
         .get()
     ).empty,
   ).toBe(true);
+  await expect(observerAction('kennelMove')).toHaveCount(0);
+  expect(observer.failures).toEqual([]);
+  await observer.context.close();
   expect(failures).toEqual([]);
   await context.close();
 });
