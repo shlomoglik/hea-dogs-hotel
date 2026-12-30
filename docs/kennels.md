@@ -1,21 +1,35 @@
-# Physical kennels · #66
+# Physical kennels · [#66](https://github.com/shlomoglik/hea-dogs-hotel/issues/66)
 
-## Inventory
+Open **Operations → Kennels** from the signed-in home page. Managers can also enter through **Settings → Kennels**. **Current placements** shows checked-in dogs. Open **Placement history** from a placed dog or expand a checked-in or completed booking in staff bookings. No deployment, seed data or migration is required for the local demo. Existing stays start without placement evidence. There is no backfill.
 
-Operations → Kennels for staff, also Settings → Kennels for managers. Authenticated Pages API reads for staff/admin, strict admin mutations only. No customer, MCP, raw client access or changes to booking care, calendar demand or dog profiles. Start empty. No migration, sample inventory or inferred past stays.
+## Access and storage
 
-Each kennels/{id} has an opaque generated ID, display label, size S/M/L/XL, positive integer nominal capacity, archive flag and revision. Atomically claim a normalized label (NFKC, compact whitespace, case insensitive), release it on rename and reserve it while archived. Append actor, server timestamp and revision snapshot to private audit. Archive only when no current placements reference this ID. Restore the same ID. No delete. Existing default-deny rules cover all data. Publish only changedAt and the existing private reviewer audience atomically, then refetch via authenticated API on staff marker, focus and reconnect.
+All routes below are under `/api/admin/kennels`. The existing Pages API verifies bearer tokens and server roles. The Firestore client receives only the staff timestamp through [the existing marker policy](firestore-access.md). The default-deny rule covers every new collection. No customer or MCP path receives these records. Booking care, customer responses, dog profiles, advance reservations and calendar demand remain separate.
 
-Acceptance on local demo only: manager creates, renames, archives and restores, staff sees natural order live without edit controls, customer denied. Race duplicate labels and stale revisions, reject malformed inputs and occupied archive. Check reload and both directions at phone and desktop sizes.
+| Route | Role | Contract |
+| --- | --- | --- |
+| GET / | Staff and admin | Read inventory in numeric-aware order, including archived rooms. |
+| PATCH /update | Admin only | Create, edit, archive or restore. Validate the exact revision for existing rooms. |
+| GET /board | Staff and admin | Read one consistent snapshot of active rooms, current placements and checked-in stays. |
+| POST /place | Staff and admin | Place or move one dog. Replay only the identical command for that actor and request ID. |
+| GET /history | Staff and admin | Read a stay by owner and booking ID. Return its intervals and factual overlaps without private notes, reasons or contact data. |
 
-## Placement design · separate release gate
+A generated document ID identifies each physical room. `kennels` holds its display label, S/M/L/XL size, positive integer estimate, archive flag and revision. `kennelLabels` reserves each normalized label atomically (NFKC, compact whitespace, case insensitive). Rename releases the previous claim. Archive retains the claim and requires an empty room. Restore preserves the ID. Every revision writes an audit snapshot, actor and server timestamp. No destructive delete.
 
-Staff board joins actual checked_in booking dogs to current placements by owner UID and stable dog ID, verifying booking ID. Show unassigned dogs and active compartments with actual count, nominal estimate and remaining nominal spaces. Keep unavailable or inconsistent data explicit. Never assign from dates, approval, dog size or inferred compatibility.
+## Actual occupancy and concurrency
 
-In one transaction read an actor-scoped command receipt (same payload replays, different payload conflicts), booking and dog membership, exact booking and placement revisions, source and target kennels and target occupancy generation. Maintain one current pointer per owner/dog plus a persistent generation even after removal. Serialize changes through each affected kennel generation. Reject stale, missing or archived targets. Above nominal capacity require a fresh warning, explicit staff confirmation and nonblank reason bound to that exact target generation and configuration. Record actor, server time, dog, booking, target count and capacity. Reconfirm after any change.
+1. Read non-archived `checked_in` bookings through the `invitations.status` collection-group index. Show each dog as placed, unassigned or blocked by another stay. Remaining estimated spaces are based on actual count. Staff choose the room manually. There is no size-based selection or compatibility advice.
+2. Read the actor-scoped `placementCommands` receipt, stay, current pointer, target and occupancy generation in a transaction. Verify dog membership, booking revision and status. One `currentPlacements` document per owner/dog holds the booking and active interval ID. Compare that exact ID (or null for unassigned). Concurrent moves cannot both replace the same interval.
+3. Recount the target and check its exact configuration revision and `kennelOccupancy` generation. Every arrival and departure advances the affected generation, even if the count later returns to the same value. Above capacity the owner requires a warning, explicit staff confirmation and nonblank reason. Verify the submitted count and capacity too. On conflict reopen the editor against a refreshed board and confirm again.
+4. Write a `placementIntervals` record with owner, booking, dog and room IDs, dog name, label and size snapshots, actor, count, capacity, override evidence and server commit time. A move closes the prior interval once at the same commit instant. The existing `done` transaction closes and clears only pointers belonging to the checked-out stay, including multi-dog stays. Unassigned dogs need no invented entry.
+5. Check-in, checkout, placement and inventory transactions publish the private reviewer audience and timestamp together. Re-read via authenticated API on marker changes, focus and reconnect. An open editor keeps its original revisions. The shared marker also refreshes staff review screens.
 
-Open immutable interval with owner/dog/booking IDs, kennel ID, label and size snapshot, actor, reason and server commit time. Move closes once and opens at the same commit instant. On transition to done close every matching pointer in the booking transaction, including multi-dog stays, and invalidate the staff board. Never close another stay. Publish staff changes on check-in too. No retroactive intervals.
+## Historical evidence
 
-Staff-only stay history shows exact intervals and co-location by same kennel ID and positive half-open intersection [max(start), min(end)), bounded by server now for active intervals. Exclude self, touching boundaries and uncertain records. Show historical labels, even after rename. No compatibility conclusions or observations inferred. No sharing through customer responses or assistant tools.
+Use the historical label even after rename or archive. Intersect intervals only for different owner/dog identities in the same stable kennel. For half-open spans the intersection exists only when `max(startA, startB) < min(endA, endB)`. Bound open spans by the server read time. Compare UTC microseconds before formatting in Asia/Jerusalem. Touching endpoints, zero-duration spans and equal labels in unrelated rooms establish no shared time. A shared interval says nothing about suitability. No observations are inferred.
 
-Before release test concurrent placements, moves, checkout races, retries, archive races, stale confirmations, audit and zero-length boundaries, two live staff sessions, history across reload and customer isolation.
+## Acceptance and operational limits
+
+The [emulator checks](../tests/e2e/kennels.e2e.ts) cover role boundaries, direct record denial, normalized label races, empty and occupied archive, restore, check-in, competing assignments and moves, idempotent replay, stale occupancy and configuration, explicit overage evidence, two live staff views, multi-dog checkout, checkout races, reload and cross-owner history. [Interval tests](../src/lib/boarding/placementHistory.test.ts) check exact boundaries and identity. See [TASKS.md](../TASKS.md) for commands and evidence.
+
+History currently reads all intervals for each distinct kennel used in the selected stay. Measure read volume and shared-marker contention before a large rollout. The demo cannot verify hosted index readiness. A future release must ensure the checked-in query index is ready and all checkout writers understand placements before enabling the board. Rolling back to an older checkout writer with active placements could orphan pointers. Keep placement writes disabled during such a rollback and reconcile active stays first.
