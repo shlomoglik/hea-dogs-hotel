@@ -242,6 +242,111 @@ test('verifyDeployment verifies rules, indexes, Storage and App Hosting source.c
   });
 });
 
+// App Hosting returns project-number build refs in traffic and project-ID refs
+// in rollout listings. These are aliases only within the verified project.
+const aliasedBuild = buildName.replace('123456789012', stagingProject);
+const aliasedRollout = rolloutName.replace('123456789012', stagingProject);
+const rolloutVerifyOptions = {
+  environment: 'staging' as const,
+  projectId: stagingProject,
+  commitSha: SHA,
+  localFirestoreRules: localRules,
+  localFirestoreIndexesJson: localIndexes,
+  appHosting: { backendId: 'hea-staging', location: 'us-central1' },
+};
+
+test('verifyDeployment accepts the same build by verified project ID and number', async () => {
+  const evidence = await verifyDeployment(
+    mockRead({
+      'App Hosting rollouts': {
+        rollouts: [
+          { name: aliasedRollout, state: 'SUCCEEDED', build: aliasedBuild },
+        ],
+      },
+    }),
+    rolloutVerifyOptions,
+  );
+  expect(evidence.appHosting).toMatchObject({
+    activeBuild: buildName,
+    rolloutName: aliasedRollout,
+    rolloutState: 'SUCCEEDED',
+    commitHash: SHA,
+    trafficPercent: 100,
+  });
+});
+
+test.each([
+  aliasedBuild.replace(stagingProject, 'another-project'),
+  aliasedBuild.replace('us-central1', 'europe-west4'),
+  aliasedBuild.replace('hea-staging', 'other-backend'),
+  aliasedBuild.replace('build-2026-12-21-001', 'build-other'),
+])('verifyDeployment rejects non-identical build ref %s', async (otherBuild) => {
+  await expect(
+    verifyDeployment(
+      mockRead({
+        'App Hosting rollouts': {
+          rollouts: [
+            { name: aliasedRollout, state: 'SUCCEEDED', build: otherBuild },
+          ],
+        },
+      }),
+      rolloutVerifyOptions,
+    ),
+  ).rejects.toThrow(/No SUCCEEDED App Hosting rollout/);
+});
+
+test.each(['FAILED', 'CANCELLED'])('verifyDeployment rejects aliased %s rollout', async (state) => {
+  await expect(
+    verifyDeployment(
+      mockRead({
+        'App Hosting rollouts': {
+          rollouts: [{ name: aliasedRollout, state, build: aliasedBuild }],
+        },
+      }),
+      rolloutVerifyOptions,
+    ),
+  ).rejects.toThrow('ended with state ' + state);
+});
+
+test('verifyDeployment reads later rollout pages without assuming list order', async () => {
+  const read = jest.fn(async (url: string, label: string) => {
+    if (label !== 'App Hosting rollouts') return baseResponses[label];
+    if (url.includes('pageToken=next%2Bpage')) {
+      return {
+        rollouts: [
+          { name: aliasedRollout, state: 'SUCCEEDED', build: aliasedBuild },
+        ],
+      };
+    }
+    return { rollouts: [], nextPageToken: 'next+page' };
+  });
+  const result = await verifyDeployment(read, rolloutVerifyOptions);
+  expect(result.appHosting?.rolloutName).toBe(aliasedRollout);
+  expect(
+    read.mock.calls.filter(([, label]) => label === 'App Hosting rollouts'),
+  ).toHaveLength(2);
+});
+
+test('verifyDeployment does not ignore a matching failed rollout on a later page', async () => {
+  const read = jest.fn(async (url: string, label: string) => {
+    if (label !== 'App Hosting rollouts') return baseResponses[label];
+    if (url.includes('pageToken=next')) {
+      return {
+        rollouts: [
+          { name: aliasedRollout + '-failed', state: 'FAILED', build: aliasedBuild },
+        ],
+      };
+    }
+    return {
+      rollouts: [{ name: rolloutName, state: 'SUCCEEDED', build: buildName }],
+      nextPageToken: 'next',
+    };
+  });
+  await expect(verifyDeployment(read, rolloutVerifyOptions)).rejects.toThrow(
+    'ended with state FAILED',
+  );
+});
+
 test('verifyDeployment rejects build missing source.codebase.hash or partial traffic split', async () => {
   const opts = {
     environment: 'staging' as const,

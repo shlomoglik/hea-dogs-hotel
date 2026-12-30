@@ -93,7 +93,9 @@ test('All workflows pin external actions to 40-char SHAs, forbid unsafe triggers
 
 test('boarding.yml runs on pull_request and push to master without cloud credentials', () => {
   const { raw, doc } = loadWorkflow('boarding.yml');
-  expect(doc.on).toHaveProperty('pull_request');
+  expect(doc.on.pull_request).toEqual({
+    types: ['opened', 'synchronize', 'reopened'],
+  });
   expect(doc.on).toHaveProperty('push');
   expect((doc.on.push as { branches: string[] }).branches).toEqual(['master']);
   expect(raw).not.toContain('id-token');
