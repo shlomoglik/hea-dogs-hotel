@@ -1,3 +1,7 @@
+# Kennel inventory · #66
+
+Independent feature-kennel-settings from master d93f90e. [Architecture, acceptance and placement gates](docs/kennels.md). Local synthetic evidence pending. No PR, CI or deployment.
+
 # Secure Staging and Production CI/CD · 2026-12-21 UTC
 
 Branch `feature-secure-cicd` from master `2330962`. Implements the owner-approved target CI/CD policy with all cloud deployments disabled by default until owner bootstrap:
