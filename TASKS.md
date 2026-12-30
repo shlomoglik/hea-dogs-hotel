@@ -1,3 +1,11 @@
+# Kennel PR #72 · master integration
+
+Integrated master `c052aaa1a476ac7df07179bd3d7bdebc943df29c` in `83e802cbd7af77599296007ecc227f7532648844`. The calendar keeps its read-only rules and can show staff placement history on an actual stay. The kennel board continues to use checked-in status, including same-day care, while the calendar uses its existing date and history rules. Checkout closes placements in the booking transaction.
+
+The earlier CI run on `caaf0f61c56541672bdea7bab4b17597caa349f2` failed the Hebrew and English slow-navigation checks. Both failures were reproduced after integration with 20 earlier approved bookings. The approval response and customer booking revision showed that the write succeeded. The staff list sorts approved stays after pending stays and limits the first page to 20 entries. The updated tests use the staff search and verify the exact localized status, customer revision, delayed care load and inactive outgoing dashboard. [Earlier CI run](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/52731456577)
+
+Tested code `9942cf267c2c0aa883859208aa1f612046428031`. On Node 22 and Java 21, `npm run type-check` (commit hook), `npm run lint`, `npm test -- --runInBand` (206 tests) and `npm run build:demo` passed. Firebase `emulators:exec --project demo-hea-boarding --only auth,firestore 'playwright test slow-navigation.e2e.ts kennels.e2e.ts'` with the demo runner environment passed all nine cases. The full `npm run test:emulator` was started separately. The PR remains in draft while the parent thread coordinates hosted checks.
+
 # Physical kennels · [#66](https://github.com/shlomoglik/hea-dogs-hotel/issues/66)
 
 Independent `feature-kennel-settings` from master `d93f90e37637ff118312386efa3b5c4a391ecb21`. [Architecture, permissions and acceptance](docs/kennels.md) · [Synthetic screen review](docs/kennel-screens/README.md). No PR, Actions, live access, email delivery, deployment or merge.
