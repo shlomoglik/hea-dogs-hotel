@@ -295,7 +295,9 @@ test('staff placement races, capacity confirmation, move and atomic multi-dog ch
     revision: 1,
     ownerName: 'Demo Stay',
     startDate: '2026-01-01',
-    endDate: '2026-01-04',
+    endDate: '2026-01-01',
+    sHour: '08:00',
+    eHour: '17:00',
     history: [],
     dogs: ['Birch', 'Cedar', 'Pine'].map((id) => ({ id, dogName: id })),
   });
@@ -327,6 +329,7 @@ test('staff placement races, capacity confirmation, move and atomic multi-dog ch
   expect(
     (await place({ ...command(rooms[0]), bookingRevision: 1 })).status(),
   ).toBe(409);
+  expect((await board()).guests.some((g) => g.ownerId === ownerId)).toBe(false);
   expect((await status('checked_in', 1)).status()).toBe(200);
   expect(
     (await board()).guests.filter((g) => g.ownerId === ownerId && !g.kennelId),
