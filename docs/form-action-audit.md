@@ -50,6 +50,12 @@ Baseline: `master` at `d93f90e`. The inventory covers each user-facing Pages Rou
 | Terms review, activation and policy confirmation | Actions follow the preview or policy details and errors. Read-only preview uses the same footer for dismissal. |
 | Menus, disclosures, search, refresh and navigation | Stay at the field, panel, record or list they control. No page-level form write. |
 
+## Overlap with booking care
+
+Dog Details uses the shared `DogForm`, including its dog and care panels. New Dog and the booking form's Add Dog dialog use that same component. The tabs are owned by the dog profile page, so those other entry points keep a standalone form.
+
+The [booking field audit](booking-fields.md#decisions-before-changing-behavior) and [issue #9](https://github.com/shlomoglik/hea-dogs-hotel/issues/9) track the pending decision about booking-specific care instructions and required answers for how each dog behaves with people and other dogs. Today, the booking form collects general notes and saves the selected dogs as snapshots. A later booking care accordion belongs before the booking form's action row. The existing field, label and panel components can be reused once the owner approves the questions, storage and validation.
+
 ## Local verification
 
 The production build verifies the ordinary build path. The emulator build uses only `demo-hea-boarding`, with Auth on `127.0.0.1:9099`, Firestore on `127.0.0.1:8180` and Storage on `127.0.0.1:9199`. Use Node 22, Java 21 and Chromium. The browser fixtures and captured account, dog and booking data are synthetic.
