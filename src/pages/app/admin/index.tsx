@@ -34,6 +34,7 @@ export default function Dashboard() {
     <>
       <Heading title='dashboard' subtitle={displayDay(today, lang, true)}>
         <div className='actions'>
+          <Link href='/app/admin/kennels'>{t('kennels')}</Link>
           <Link href='/app/admin/reports'>{t('reports')}</Link>
           {role === 'admin' && (
             <Link href='/app/admin/settings'>{t('settings')}</Link>

@@ -91,6 +91,9 @@ export default function Settings() {
     <div className='narrow'>
       <Link href='/app/admin'>{t('returnToDesk')}</Link>
       <Heading title='settings' subtitle={t('israel')}>
+        <Button component={Link} href='/app/admin/kennels' variant='outlined'>
+          {t('kennels')}
+        </Button>
         <Button
           component={Link}
           href='/app/admin/settings/hours'

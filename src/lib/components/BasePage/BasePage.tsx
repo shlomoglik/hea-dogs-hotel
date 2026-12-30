@@ -120,7 +120,9 @@ export function BasePage({ children }: PropsWithChildren) {
         </div>
       )}
       <main className='main' inert={changing} aria-busy={changing}>
-        {inStaff && !path.startsWith('/app/admin/settings') ? (
+        {inStaff &&
+        path !== '/app/admin/kennels' &&
+        !path.startsWith('/app/admin/settings') ? (
           <OperationsProvider>{children}</OperationsProvider>
         ) : (
           children

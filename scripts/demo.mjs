@@ -55,7 +55,7 @@ const which = process.argv[2];
 if (which === 'build') run('next', ['build', '--webpack']);
 else if (which === 'manager-notifications') run('tsx', ['scripts/simulate-manager-notifications.ts']);
 else if (which === 'email-retry') run('tsx', ['scripts/retry-email.ts']);
-else if (which === 'test' || which === 'dev' || which === 'mcp') {
+else if (which === 'test' || which === 'dev' || which === 'kennels' || which === 'mcp') {
   // Let the emulator suite provide its own host variables to the child process.
   delete env.FIREBASE_AUTH_EMULATOR_HOST;
   delete env.FIRESTORE_EMULATOR_HOST;
@@ -66,11 +66,11 @@ else if (which === 'test' || which === 'dev' || which === 'mcp') {
     '--project',
     project,
     '--only',
-    which === 'mcp' ? 'auth,firestore' : 'auth,firestore,storage',
+    which === 'mcp' || which === 'kennels' ? 'auth,firestore' : 'auth,firestore,storage',
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
-      : which === 'mcp'
+      : which === 'kennels' ? 'playwright test kennels.e2e.ts' : which === 'mcp'
         ? 'playwright test mcp.e2e.ts'
         : 'playwright test',
   ]);
-} else throw new Error('Choose build, test, mcp, dev, email-retry or manager-notifications');
+} else throw new Error('Choose build, test, kennels, mcp, dev, email-retry or manager-notifications');

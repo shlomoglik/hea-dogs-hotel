@@ -122,6 +122,8 @@ export const errorCodes = [
   'pastDate',
   'invalidDog',
   'conflict',
+  'kennelDuplicate',
+  'kennelOccupied',
   'notFound',
   'unauthorized',
   'forbidden',
