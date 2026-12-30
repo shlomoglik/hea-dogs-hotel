@@ -110,8 +110,8 @@ function KennelEditor({
 }
 
 export default function Kennels() {
-  const { user, t, role } = useUserContext();
-  const manager = role === 'admin';
+  const { user, t, capabilities } = useUserContext();
+  const manager = capabilities.includes('manageKennels');
   const resource = useResource<IKennel[]>(user, 'admin/kennels');
   useBookingUpdates('review', resource.refresh);
   const [editor, setEditor] = useState<Editor>();

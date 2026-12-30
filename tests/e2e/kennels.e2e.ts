@@ -334,6 +334,35 @@ test('staff placement races, capacity confirmation, move and atomic multi-dog ch
   expect(
     (await board()).guests.filter((g) => g.ownerId === ownerId && !g.kennelId),
   ).toHaveLength(3);
+  // The same token loses placement rights as soon as the grant changes.
+  const uid = 'demo-placement-delegate';
+  const delegate = await token(uid);
+  const grant = async (revision: number, capabilities: string[]) => {
+    expect(
+      (
+        await request.post('/api/admin/access/change', {
+          headers: headers(manager),
+          data: { uid, revision, capabilities },
+        })
+      ).status(),
+    ).toBe(200);
+  };
+  await grant(0, ['deskRead', 'placeDogs']);
+  const stale = { ...command(rooms[0]), bookingRevision: 1 };
+  expect((await place(stale, delegate)).status()).toBe(409);
+  await grant(1, ['deskRead', 'manageKennels']);
+  expect((await place(command(rooms[0]), delegate)).status()).toBe(403);
+  expect(
+    (
+      await request.get(path + '/board', { headers: headers(delegate) })
+    ).status(),
+  ).toBe(200);
+  await grant(2, []);
+  expect(
+    (
+      await request.get(path + '/board', { headers: headers(delegate) })
+    ).status(),
+  ).toBe(403);
   const commands = rooms.map(command);
   const race = await Promise.all([
     place(commands[0]),

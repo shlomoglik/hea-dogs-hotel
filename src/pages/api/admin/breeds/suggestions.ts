@@ -10,7 +10,7 @@ const pageSize = 50;
 
 export default endpoint(
   'GET',
-  'admin',
+  'manageBreeds',
   z.strictObject({ after: suggestionName.optional() }),
   async ({ db }, { after }) => {
     const sorted = breedSuggestions(db).orderBy('name');

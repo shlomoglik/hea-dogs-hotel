@@ -1,3 +1,4 @@
+import { decisionKey } from '../boarding/access';
 import { checkoutPlacements } from './placements';
 import { queueManagerNotification } from './managerNotifications';
 import { FieldValue } from 'firebase-admin/firestore';
@@ -66,12 +67,14 @@ const actionSchema = existing.extend({
 export function changeStatus(asStaff: boolean) {
   return endpoint(
     'PATCH',
-    asStaff ? 'staff' : 'signedIn',
+    asStaff ? 'deskRead' : 'signedIn',
     actionSchema,
     async (
       { db, actor },
       { id, revision, status, ownerId, acknowledgement, locale },
     ) => {
+      if (asStaff && !actor.capabilities.includes(decisionKey(status)))
+        throw new BoardingError('forbidden', 403);
       if (asStaff && (acknowledgement || locale))
         throw new BoardingError('invalid');
       if (asStaff ? !ownerId : ownerId !== undefined)

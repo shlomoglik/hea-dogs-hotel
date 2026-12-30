@@ -9,7 +9,7 @@ export default endpoint(
   'signedIn',
   z.strictObject({ id: keySchema, ownerId: keySchema.optional() }),
   async ({ db, actor }, { id, ownerId }) => {
-    if (ownerId !== undefined && actor.role === 'customer')
+    if (ownerId !== undefined && !actor.capabilities.includes('deskRead'))
       throw new BoardingError('forbidden', 403);
     const ref = bookingsFor(db, ownerId ?? actor.uid).doc(id);
     return db.runTransaction(

@@ -7,7 +7,7 @@ import {
 
 export default endpoint(
   'GET',
-  'admin',
+  'notifyReview',
   z.strictObject({ id: notificationId }),
   ({ db, actor }, { id }) => readNotificationBooking(db, actor.uid, id),
 );

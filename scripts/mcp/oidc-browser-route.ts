@@ -16,7 +16,7 @@ import {
   requireLocalMcpCustomer,
 } from '../../src/lib/api/localMcpConnections';
 import { mcpScopeSelection } from '../../src/lib/boarding/mcpConnections';
-import { roleFor } from '../../src/lib/firebase/target';
+import { resolveAccess } from '../../src/lib/api/access';
 import { firestoreIssuerAdapter } from './oidc-firestore';
 
 const proof = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
@@ -75,13 +75,14 @@ export function localOidcBrowserGrants(
       .auth()
       .getUser(uid)
       .catch(() => null);
-    const role = roleFor(uid, process.env);
-    if (!profile?.email || role !== 'customer') return null;
+    if (!profile?.email) return null;
+    const access = await resolveAccess(db, uid).catch(() => null);
+    if (!access) return null;
     const eligible = await requireLocalMcpCustomer({
       uid,
       email: profile.email,
       name: '',
-      role,
+      ...access,
     }).catch(() => null);
     if (!eligible) return null;
     const record = await readConnection(

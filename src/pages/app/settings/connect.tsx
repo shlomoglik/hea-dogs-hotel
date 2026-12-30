@@ -24,7 +24,7 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 };
 
 export default function ConnectAssistant() {
-  const { user, role, t } = useUserContext();
+  const { user, role, t, capabilities } = useUserContext();
   const router = useRouter();
   const [id, setId] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -73,7 +73,8 @@ export default function ConnectAssistant() {
     }
   }
 
-  const eligible = role === 'customer' && user.emailVerified;
+  const eligible =
+    role === 'customer' && !capabilities.length && user.emailVerified;
   return (
     <div className='narrow stack'>
       <Head>
@@ -82,7 +83,11 @@ export default function ConnectAssistant() {
       <Heading title='mcpHandoff' subtitle={t('mcpLocalOnly')} />
       {!eligible ? (
         <Problem
-          code={role === 'customer' ? 'mcpVerifyHandoff' : 'forbidden'}
+          code={
+            role === 'customer' && !capabilities.length
+              ? 'mcpVerifyHandoff'
+              : 'forbidden'
+          }
         />
       ) : id ? (
         <>

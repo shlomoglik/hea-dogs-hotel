@@ -46,7 +46,8 @@ export async function requireLocalMcpCustomer(
   actor: ICustomerContext['actor'],
 ) {
   if (!localMcpConnectionsEnabled()) throw new BoardingError('notFound', 404);
-  if (actor.role !== 'customer') throw new BoardingError('forbidden', 403);
+  if (actor.role !== 'customer' || actor.capabilities.length)
+    throw new BoardingError('forbidden', 403);
   const account = await admin.auth().getUser(actor.uid);
   if (
     account.disabled ||

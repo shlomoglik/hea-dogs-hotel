@@ -4,7 +4,7 @@ import { hoursSchema } from '@/lib/boarding/hours';
 
 export default endpoint(
   'PATCH',
-  'admin',
+  'manageHours',
   hoursSchema,
   async ({ db, actor }, input) => updateHours(db, actor.uid, input),
 );

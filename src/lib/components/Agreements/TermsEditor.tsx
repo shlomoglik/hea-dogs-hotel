@@ -63,6 +63,14 @@ export default function TermsEditor({
       action.setError('invalidTermsText');
       return false;
     }
+    if (
+      saved &&
+      working.version === saved.version &&
+      working.text !== saved.text
+    ) {
+      action.setError('versionInUse');
+      return false;
+    }
     action.setError(undefined);
     return true;
   }
@@ -105,7 +113,7 @@ export default function TermsEditor({
   }
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (valid() && !ready) change(working);
+    if (data.canEdit && valid() && !ready) change(working);
   }
 
   return (
@@ -134,7 +142,7 @@ export default function TermsEditor({
                 </Button>
               ))}
             </div>
-            <p>{t('draftPrivacy')}</p>
+            <p>{t(data.canEdit ? 'termsVersionHelp' : 'readTerms')}</p>
             <div>
               <Field
                 label='version'
@@ -143,7 +151,7 @@ export default function TermsEditor({
                 maxLength={80}
                 autoComplete='off'
                 value={working.version}
-                disabled={action.busy}
+                disabled={action.busy || !data.canEdit}
                 aria-invalid={
                   action.error === 'invalidTermsVersion' ||
                   action.error === 'versionInUse'
@@ -152,9 +160,24 @@ export default function TermsEditor({
                 onChange={(e) => edit({ version: e.target.value })}
               />
               <small id='version-help' className={styles.help}>
-                {t('termsVersionHelp')}
+                {t('draftPrivacy')}
               </small>
             </div>
+            {action.error === 'versionInUse' && (
+              <Button
+                type='button'
+                onClick={() =>
+                  edit({
+                    version:
+                      working.version.slice(0, 68) +
+                      '-' +
+                      Date.now().toString(36),
+                  })
+                }
+              >
+                {t('suggestVersion')}
+              </Button>
+            )}
             <Notes
               label='termsText'
               lang={locale}
@@ -163,7 +186,7 @@ export default function TermsEditor({
               maxLength={100000}
               required
               value={working.text}
-              disabled={action.busy}
+              disabled={action.busy || !data.canEdit}
               aria-invalid={action.error === 'invalidTermsText'}
               onChange={(e) => edit({ text: e.target.value })}
             />
@@ -171,13 +194,15 @@ export default function TermsEditor({
               busy={action.busy}
               error={review ? undefined : action.error}
             >
-              <Button
-                variant='contained'
-                type='submit'
-                disabled={ready || action.busy}
-              >
-                {t('saveDraft')}
-              </Button>
+              {data.canEdit && (
+                <Button
+                  variant='contained'
+                  type='submit'
+                  disabled={ready || action.busy}
+                >
+                  {t('saveDraft')}
+                </Button>
+              )}
               <Button
                 type='button'
                 variant={canActivate ? 'contained' : 'outlined'}
@@ -211,7 +236,7 @@ export default function TermsEditor({
               }}
             />
           </Panel>
-          <Panel title='termsPolicy'>
+          <Panel title='termsPolicyTitle'>
             <div className='stack small'>
               <b className={styles.policy}>
                 {t(data.required ? 'neededToSubmit' : 'optionalAgreement')}
@@ -221,7 +246,7 @@ export default function TermsEditor({
                   {t('missingTerms')}
                 </Alert>
               )}
-              {data.canPublish ? (
+              {data.canSetPolicy ? (
                 <Button
                   variant='outlined'
                   disabled={
@@ -258,6 +283,7 @@ export default function TermsEditor({
           busy={action.busy}
           confirm={change}
           onClose={() => {
+            if (action.error) void action.run(refresh);
             setReview(undefined);
             action.setError(undefined);
           }}

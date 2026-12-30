@@ -4,7 +4,7 @@ import { placementHistory } from '@/lib/api/placementHistory';
 import { keySchema } from '@/lib/boarding/model';
 export default endpoint(
   'GET',
-  'staff',
+  'deskRead',
   z.strictObject({ ownerId: keySchema, bookingId: keySchema }),
   ({ db }, { ownerId, bookingId }) => placementHistory(db, ownerId, bookingId),
 );

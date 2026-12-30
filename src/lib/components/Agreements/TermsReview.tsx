@@ -92,7 +92,7 @@ export function TermsReview({
       <DialogTitle id='terms-title'>{t(review.title)}</DialogTitle>
       <DialogContent>
         <div className='stack small'>
-          {copy && <AgreementText copy={copy} />}
+          {copy && <AgreementText internal copy={copy} />}
           {change?.action === 'activate' && <p>{t('activationHelp')}</p>}
           {active && (
             <>
@@ -106,12 +106,18 @@ export function TermsReview({
             </>
           )}
           <Problem code={error} />
+          {error && <p>{t('reviewAgain')}</p>}
         </div>
       </DialogContent>
       <DialogActions disableSpacing sx={{ flexWrap: 'wrap', gap: 1, p: 2 }}>
         <Button ref={cancel} onClick={onClose} disabled={busy}>
           {t(change ? 'cancel' : 'closeTerms')}
         </Button>
+        {error && (
+          <Button disabled={busy} onClick={onClose}>
+            {t('refresh')}
+          </Button>
+        )}
         {change && (
           <Button
             variant='contained'

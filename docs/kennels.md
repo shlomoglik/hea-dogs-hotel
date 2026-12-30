@@ -6,13 +6,13 @@ Open **Operations → Kennels** from the signed-in home page. Managers can also 
 
 All routes below are under `/api/admin/kennels`. The existing Pages API verifies bearer tokens and server roles. The Firestore client receives only the staff timestamp through [the existing marker policy](firestore-access.md). The default-deny rule covers every new collection. No customer or MCP path receives these records. Booking care, customer responses, dog profiles, advance reservations and calendar demand remain separate.
 
-| Route | Role | Contract |
+| Route | [Capability](permissions.md) | Contract |
 | --- | --- | --- |
-| GET / | Staff and admin | Read inventory in numeric-aware order, including archived rooms. |
-| PATCH /update | Admin only | Create, edit, archive or restore. Validate the exact revision for existing rooms. |
-| GET /board | Staff and admin | Read one consistent snapshot of active rooms, current placements and checked-in stays. |
-| POST /place | Staff and admin | Place or move one dog. Replay only the identical command for that actor and request ID. |
-| GET /history | Staff and admin | Read a stay by owner and booking ID. Return its intervals and factual overlaps without private notes, reasons or contact data. |
+| GET / | deskRead | Read inventory in numeric-aware order, including archived rooms. |
+| PATCH /update | manageKennels | Create, edit, archive or restore. Validate the exact revision for existing rooms. |
+| GET /board | deskRead | Read one consistent snapshot of active rooms, current placements and checked-in stays. |
+| POST /place | placeDogs | Place or move one dog. Replay only the identical command for that actor and request ID. |
+| GET /history | deskRead | Read a stay by owner and booking ID. Return its intervals and factual overlaps without private notes, reasons or contact data. |
 
 A generated document ID identifies each physical room. `kennels` holds its display label, S/M/L/XL size, positive integer estimate, archive flag and revision. `kennelLabels` reserves each normalized label atomically (NFKC, compact whitespace, case insensitive). Rename releases the previous claim. Archive retains the claim and requires an empty room. Restore preserves the ID. Every revision writes an audit snapshot, actor and server timestamp. No destructive delete.
 
@@ -22,7 +22,7 @@ A generated document ID identifies each physical room. `kennels` holds its displ
 2. Read the actor-scoped `placementCommands` receipt, stay, current pointer, target and occupancy generation in a transaction. Verify dog membership, booking revision and status. One `currentPlacements` document per owner/dog holds the booking and active interval ID. Compare that exact ID (or null for unassigned). Concurrent moves cannot both replace the same interval.
 3. Recount the target and check its exact configuration revision and `kennelOccupancy` generation. Every arrival and departure advances the affected generation, even if the count later returns to the same value. Above capacity the owner requires a warning, explicit staff confirmation and nonblank reason. Verify the submitted count and capacity too. On conflict reopen the editor against a refreshed board and confirm again.
 4. Write a `placementIntervals` record with owner, booking, dog and room IDs, dog name, label and size snapshots, actor, count, capacity, override evidence and server commit time. A move closes the prior interval once at the same commit instant. The existing `done` transaction closes and clears only pointers belonging to the checked-out stay, including multi-dog stays. Unassigned dogs need no invented entry.
-5. Check-in, checkout, placement and inventory transactions publish the private reviewer audience and timestamp together. Re-read via authenticated API on marker changes, focus and reconnect. An open editor keeps its original revisions. The shared marker also refreshes staff review screens.
+5. Check-in, checkout, placement and inventory transactions publish the private bootstrap audience and timestamp together. Delegated access depends on the current deskRead grant. Re-read via authenticated API on marker changes, focus and reconnect. An open editor keeps its original revisions. The shared marker also refreshes staff review screens.
 
 ## Historical evidence
 

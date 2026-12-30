@@ -166,7 +166,23 @@ test('MCP is opt-in and rejects unverified accounts, cross-resource grants, revo
   expect(await reader.call('submit_booking', {}, true)).toEqual({
     error: 'forbidden',
   });
+  // A settings-only delegate still has a customer workspace, but cannot
+  // continue an existing assistant session or start a new one.
+  const manager = await token('demo-manager');
+  const setAccess = (revision: number, capabilities: string[]) =>
+    request.post('/api/admin/access/change', {
+      headers: { Authorization: 'Bearer ' + manager },
+      data: { uid, revision, capabilities },
+    });
+  expect((await setAccess(0, ['termsRead'])).status()).toBe(200);
+  expect(await httpStatus(grant)).toBe(401);
+  await expect(adapter.authorize(identity, options())).rejects.toThrow(
+    'account_unavailable',
+  );
+  expect((await setAccess(1, ['deskRead'])).status()).toBe(200);
+  expect(await httpStatus(grant)).toBe(401);
   adapter.revoke(grant);
+  expect((await setAccess(2, [])).status()).toBe(200);
   expect(await httpStatus(grant)).toBe(401);
   const fresh = await adapter.authorize(identity, options());
   now += 5 * 60 * 1000;

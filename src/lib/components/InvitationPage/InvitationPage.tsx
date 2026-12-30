@@ -21,7 +21,13 @@ import { DogDetails } from '../Dogs/Dogs';
 import InvitationForm from '../InvitationForm';
 import { Dates } from '../Invitations/Invitations';
 
-export function BookingDetails({ booking: b }: { booking: IBooking }) {
+export function BookingDetails({
+  booking: b,
+  internal = false,
+}: {
+  booking: IBooking;
+  internal?: boolean;
+}) {
   const { lang } = useLanguage();
   return (
     <div className='stack small'>
@@ -39,7 +45,7 @@ export function BookingDetails({ booking: b }: { booking: IBooking }) {
       {b.dogs.map((d) => (
         <DogDetails key={d.id} dog={d} />
       ))}
-      <RecordedAgreement booking={b} />
+      <RecordedAgreement internal={internal} booking={b} />
       {b.history.length > 0 && (
         <Panel title='timeline'>
           {b.history.map((event, i) => (

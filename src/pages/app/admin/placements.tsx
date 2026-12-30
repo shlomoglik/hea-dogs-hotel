@@ -130,7 +130,8 @@ function PlacementEditor({
 }
 
 export default function Placements() {
-  const { user, t } = useUserContext();
+  const { user, t, capabilities } = useUserContext();
+  const canPlace = capabilities.includes('placeDogs');
   const resource = useResource<IBoard>(user, 'admin/kennels/board');
   useBookingUpdates('review', resource.refresh);
   const [selection, setSelection] = useState<Selection>();
@@ -138,7 +139,7 @@ export default function Placements() {
     <div className='narrow stack'>
       <Link href='/app/admin/kennels'>{t('kennels')}</Link>
       <Heading title='kennelBoard' subtitle={t('kennelHint')} />
-      {selection ? (
+      {selection && canPlace ? (
         <PlacementEditor
           selection={selection}
           close={async () => {
@@ -169,13 +170,15 @@ export default function Placements() {
                   {guest.blocked ? (
                     <span>{t('kennelBlocked')}</span>
                   ) : (
-                    <Button
-                      aria-label={label + ' ' + guest.dogName}
-                      disabled={!rooms.some((r) => r.id !== guest.kennelId)}
-                      onClick={() => setSelection({ guest, rooms })}
-                    >
-                      {label}
-                    </Button>
+                    canPlace && (
+                      <Button
+                        aria-label={label + ' ' + guest.dogName}
+                        disabled={!rooms.some((r) => r.id !== guest.kennelId)}
+                        onClick={() => setSelection({ guest, rooms })}
+                      >
+                        {label}
+                      </Button>
+                    )
                   )}
                 </div>
               );

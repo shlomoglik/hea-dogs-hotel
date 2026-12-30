@@ -484,3 +484,7 @@ Production promotion remains blocked until **all** items below are independently
 - [Google Cloud: `google-github-actions/auth`](https://github.com/google-github-actions/auth)
 - [Firebase App Hosting REST API v1beta (`Build`, `Traffic`, `Rollout`, `Backend`)](https://firebase.google.com/docs/reference/apphosting/rest/v1beta/projects.locations.backends.builds)
 - [Cloud Firestore REST API v1 (`indexes`, `fields`)](https://firebase.google.com/docs/firestore/reference/rest/v1/projects.databases.collectionGroups.indexes)
+
+### Application access release gate
+
+Before any rollout, review the [capability migration and compatible rollback](permissions.md), Firestore rules, [runtime permissions](staging.md#access-for-owner-review) including draft deletion, and recovery evidence separately. Keep these permissions off the CI deployer. Never fall back to legacy privilege lists on rollback. Hosted activation and policy decisions require independent approval.

@@ -248,6 +248,7 @@ for (const lang of ['he', 'en'] as const)
           name: other('confirmAction'),
         });
         await expect(confirm).toBeEnabled();
+        await expect(dialog).toContainText(version(lang));
         await capture(desk.page, variant + '-agreement-staff');
         await confirm.click();
         await expect(
@@ -260,6 +261,7 @@ for (const lang of ['he', 'en'] as const)
         await expect(page.getByText(t('approvedMessage'))).toBeVisible();
         await page.getByRole('button', { name: t('viewCopy') }).click();
         await checkText(page.locator('.agreementText'), lang, copy);
+        await expect(page.locator('main')).not.toContainText(version(lang));
         await capture(page, variant + '-agreement');
         expect(desk.failures).toEqual([]);
         await desk.context.close();

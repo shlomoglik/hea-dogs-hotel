@@ -1,3 +1,4 @@
+import { settingsAllowed } from '@/lib/boarding/access';
 import { OccupancySummary } from '@/lib/components/Invitations/OccupancySummary';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ const metrics = {
 type IMetric = keyof typeof metrics;
 export default function Dashboard() {
   const { today, items, rules, refresh } = useOperations();
-  const { t, role, lang } = useUserContext();
+  const { t, role, lang, capabilities } = useUserContext();
 
   const board = boardFor(items, today, rules);
   const [selected, setSelected] = useState<IMetric>('pending');
@@ -37,7 +38,7 @@ export default function Dashboard() {
         <div className='actions'>
           <Link href='/app/admin/kennels'>{t('kennels')}</Link>
           <Link href='/app/admin/reports'>{t('reports')}</Link>
-          {role === 'admin' && (
+          {settingsAllowed({ role, capabilities }) && (
             <Link href='/app/admin/settings'>{t('settings')}</Link>
           )}
           <Refresh onClick={refresh} />

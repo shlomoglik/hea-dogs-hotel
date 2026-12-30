@@ -15,7 +15,8 @@ service cloud.firestore {
     }
     match /staffBookingSignals/review {
       allow get: if request.auth != null &&
-        request.auth.uid in get(/databases/$(database)/documents/bookingSignalAccess/review).data.uids &&
+        (request.auth.uid in get(/databases/$(database)/documents/bookingSignalAccess/bootstrap).data.uids ||
+         'deskRead' in get(/databases/$(database)/documents/applicationGrants/$(request.auth.uid)).data.capabilities) &&
         markerOnly();
     }
 

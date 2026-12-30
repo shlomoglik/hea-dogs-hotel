@@ -1,7 +1,6 @@
 import { photoBucket, stagingFeatureSettings } from './target';
 import {
-  roleFor,
-  reviewerIds,
+  bootstrapIds,
   browserSettings,
   demoProject,
   serverTarget,
@@ -105,23 +104,9 @@ test('Staging shares no staff or administrator grants with another project', () 
     HEA_STAGING_STAFF_UIDS: 'stage-staff, second-desk',
   };
   const current = { ...env, ...stage };
-  expect(roleFor('old-owner', current)).toBe('customer');
-  expect(roleFor('old-staff', current)).toBe('customer');
-  expect(roleFor('stage-owner', current)).toBe('admin');
-  expect(roleFor('second-desk', current)).toBe('staff');
-  expect(roleFor('stage-owner', env)).toBe('customer');
-  expect(roleFor('old-owner', env)).toBe('admin');
-  expect(roleFor('stage-staff', stage)).toBe('customer');
-  expect(reviewerIds(current)).toEqual([
-    'second-desk',
-    'stage-owner',
-    'stage-staff',
-  ]);
-  expect(reviewerIds(env)).toEqual(['old-owner', 'old-staff']);
-  expect(reviewerIds({ ...env, STAFF_UIDS: 'old-owner, , old-owner' })).toEqual(
-    ['old-owner'],
-  );
-  expect(reviewerIds({ ...stage, ADMIN_UIDS: 'old-owner' })).toEqual([]);
+  expect(bootstrapIds(current)).toEqual(['stage-owner']);
+  expect(bootstrapIds(env)).toEqual(['old-owner']);
+  expect(bootstrapIds({ ...stage, ADMIN_UIDS: 'old-owner' })).toEqual([]);
 });
 
 test('Staging private images require the same explicitly pinned build and runtime bucket', () => {

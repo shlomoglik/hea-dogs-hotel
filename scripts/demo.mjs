@@ -11,7 +11,6 @@ const env = {
   HEA_LOCAL_MCP_CONNECTIONS: '',
   HEA_LOCAL_MCP_OAUTH_PROOF: '',
   HEA_RUNTIME_PROJECT: '',
-  HEA_STAGING_STAFF_UIDS: '',
   HEA_STAGING_ADMIN_UIDS: '',
   FIREBASE_WEBAPP_CONFIG: '',
   FIREBASE_TOKEN: '',
@@ -31,9 +30,7 @@ const env = {
   GOOGLE_CLOUD_PROJECT: project,
   NEXT_TELEMETRY_DISABLED: '1',
   METADATA_SERVER_DETECTION: 'none',
-  STAFF_UIDS: 'demo-desk',
   ADMIN_UIDS: 'demo-manager,demo-publisher',
-  HEA_DEMO_TERMS_PUBLISHER_UIDS: 'demo-publisher',
 };
 // Defined empty values prevent Next from reloading these from .env.local.
 env.GOOGLE_APPLICATION_CREDENTIALS = '';
@@ -121,16 +118,15 @@ else if (which === 'test' || which === 'dev' || which === 'kennels' || mcp) {
     project,
     '--only',
     mcp || which === 'kennels' ? 'auth,firestore' : 'auth,firestore,storage',
-    which === 'kennels'
+    'tsx scripts/review.ts && ' + (which === 'kennels'
       ? process.argv[3] === '--regression'
         ? 'playwright test /access.e2e.ts booking-signals.e2e.ts firestore.e2e.ts operations.e2e.ts realtime.e2e.ts day-care.e2e.ts slow-navigation.e2e.ts'
         : 'playwright test kennels.e2e.ts'
-      : which === 'dev'
-      ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
-      : which === 'mcp'
-        ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts mcp-connections.e2e.ts mcp-handoff.e2e.ts'
-        : browserBinding ? 'playwright test mcp-oidc-browser-binding.e2e.ts'
-          : persistence ? 'playwright test mcp-oidc-persistence.e2e.ts'
-          : oauth ? 'playwright test mcp-oauth.e2e.ts' : 'playwright test',
+      : which === 'dev' ? 'next dev -H 127.0.0.1 -p 3300'
+      : which === 'mcp' ? 'playwright test mcp.e2e.ts mcp-inspector.e2e.ts mcp-connections.e2e.ts mcp-handoff.e2e.ts'
+      : browserBinding ? 'playwright test mcp-oidc-browser-binding.e2e.ts'
+      : persistence ? 'playwright test mcp-oidc-persistence.e2e.ts'
+      : oauth ? 'playwright test mcp-oauth.e2e.ts' : 'playwright test'
+    ),
   ]);
 } else throw new Error('Choose build, test, kennels, mcp, mcp-oauth, mcp-oauth-persistence, mcp-client, dev, email-retry or manager-notifications');

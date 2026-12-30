@@ -3,16 +3,13 @@ import {
   type Firestore,
   type Transaction,
 } from 'firebase-admin/firestore';
-import { keySchema, type IStatus } from '../boarding/model';
+import { type IStatus } from '../boarding/model';
 import { customerSignal, reviewSignal } from '../boarding/signals';
-import { reviewerIds } from '../firebase/target';
+import { admins as audience } from './access';
 
 // Rules cannot read runtime environment variables. This private document can
 // authorize a get on the queue marker only. It never authorizes an API call.
-const reviewers = (db: Firestore) => db.doc('bookingSignalAccess/review');
-const audience = () =>
-  reviewerIds(process.env).filter((id) => keySchema.safeParse(id).success);
-
+const reviewers = (db: Firestore) => db.doc('bookingSignalAccess/bootstrap');
 // A staff member may open an empty queue before the first request arrives.
 // Bootstrap only the server-derived audience, without generating a change.
 export async function prepareReviewWatch(db: Firestore) {

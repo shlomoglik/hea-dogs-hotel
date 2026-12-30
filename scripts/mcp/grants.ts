@@ -19,7 +19,7 @@ import {
 import { mcpHandoffPath } from '../../src/lib/boarding/mcpHandoff';
 import type { DocumentReference } from 'firebase-admin/firestore';
 import { keySchema } from '../../src/lib/boarding/model';
-import { roleFor } from '../../src/lib/firebase/target';
+import { resolveAccess } from '../../src/lib/api/access';
 import type { IActor } from '../../src/lib/api/endpoint';
 import { assertIsolated } from '../../tests/isolated';
 
@@ -69,16 +69,17 @@ export function syntheticLinker(
   async function account(uid: string): Promise<IActor> {
     assertIsolated();
     const user = await admin.auth().getUser(uid);
-    const role = roleFor(uid, process.env);
+    const { role, capabilities } = await resolveAccess(admin.firestore(), uid);
     if (
       !keySchema.safeParse(uid).success ||
       role !== 'customer' ||
+      capabilities.length > 0 ||
       user.disabled ||
       !user.emailVerified ||
       !user.email?.endsWith('@example.test')
     )
       throw new Error('account_unavailable');
-    return { uid, role, email: user.email, name: '' };
+    return { uid, role, capabilities, email: user.email, name: '' };
   }
   async function verifyIdentity(firebaseIdToken: string) {
     assertIsolated();

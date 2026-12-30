@@ -11,7 +11,7 @@ import { DogList } from '../Dogs/Dogs';
 import { BookingList } from '../Invitations/Invitations';
 
 export default function Home({ connections }: { connections: boolean }) {
-  const { user, t, lang, role } = useUserContext();
+  const { user, t, lang, role, capabilities } = useUserContext();
   const dogs = useResource<IDog[]>(user, 'dogs');
   const bookings = useResource<IBooking[]>(user, 'invitation');
   const today = hotelDay();
@@ -24,7 +24,7 @@ export default function Home({ connections }: { connections: boolean }) {
         </PrimaryLink>
       </Heading>
       <div className='stack'>
-        {connections && role === 'customer' && (
+        {connections && role === 'customer' && !capabilities.length && (
           <Panel
             title='mcpConnections'
             action={

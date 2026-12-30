@@ -1,5 +1,6 @@
 import { PlacementHistory } from './PlacementHistory';
 import { useState } from 'react';
+import { decisionKey } from '@/lib/boarding/access';
 import Link from 'next/link';
 import { useOperations } from '@/lib/context/operations';
 import { overlaps } from '@/lib/boarding/dates';
@@ -38,7 +39,7 @@ export function StaffBooking({
   open?: boolean;
   readOnly?: boolean;
 }) {
-  const { user, t, role, notify } = useUserContext();
+  const { user, t, role, notify, capabilities } = useUserContext();
   const { today, rules } = useOperations();
 
   const late =
@@ -61,7 +62,11 @@ export function StaffBooking({
   }>();
   const action = useAction();
   const actions =
-    readOnly || booking.archived ? [] : transitions(booking.status, role);
+    readOnly || booking.archived
+      ? []
+      : transitions(booking.status, role).filter((s) =>
+          capabilities.includes(decisionKey(s)),
+        );
   function commit() {
     if (!decision) return;
     const {
@@ -112,7 +117,7 @@ export function StaffBooking({
                 <CareChanges booking={booking} />
               )}
               <h3>{t('snapshot')}</h3>
-              <BookingDetails booking={booking} />
+              <BookingDetails internal booking={booking} />
               {!booking.archived &&
                 (booking.status === 'checked_in' ||
                   booking.status === 'done') && (
@@ -161,7 +166,7 @@ export function StaffBooking({
                     )}
                   {changes}
                   <h3>{t('snapshot')}</h3>
-                  <BookingDetails booking={decision.booking} />
+                  <BookingDetails internal booking={decision.booking} />
                   <Problem
                     code={action.error}
                     retry={

@@ -59,7 +59,10 @@ export type IProfile = z.output<typeof profileSchema> & {
   email: string;
   revision: number;
 };
-export type ISession = { role: IRole; profile: IProfile; today: string };
+export type ISession = import('./access').Access & {
+  profile: IProfile;
+  today: string;
+};
 
 const requestDates = {
   startDate: z.string().max(10),

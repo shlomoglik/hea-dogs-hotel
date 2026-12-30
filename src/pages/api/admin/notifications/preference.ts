@@ -5,7 +5,7 @@ import {
   requireLocalNotifications,
 } from '@/lib/api/managerNotifications';
 
-const read = endpoint('GET', 'admin', empty, async ({ db, actor }) => {
+const read = endpoint('GET', 'notifyReview', empty, async ({ db, actor }) => {
   requireLocalNotifications();
   const saved = await managerPreference(db, actor.uid).get();
   return { enabled: saved.get('enabled') === true };
@@ -13,7 +13,7 @@ const read = endpoint('GET', 'admin', empty, async ({ db, actor }) => {
 
 const write = endpoint(
   'PATCH',
-  'admin',
+  'notifyReview',
   z.strictObject({ enabled: z.boolean() }),
   async ({ db, actor }, { enabled }) => {
     requireLocalNotifications();

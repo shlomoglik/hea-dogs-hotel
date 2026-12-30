@@ -260,7 +260,7 @@ export default function ConnectionSettings({
 }: {
   oidcIssuer?: string | null;
 }) {
-  const { role, t, user } = useUserContext();
+  const { role, t, user, capabilities } = useUserContext();
   const [proof, setProof] = useState<string[]>();
   useEffect(() => {
     if (!oidcIssuer) return;
@@ -277,7 +277,7 @@ export default function ConnectionSettings({
     <div className='narrow stack'>
       <Link href='/app'>{t('home')}</Link>
       <Heading title='mcpConnections' subtitle={t('mcpLocalOnly')} />
-      {role === 'customer' ? (
+      {role === 'customer' && !capabilities.length ? (
         <>
           <Panel title='mcpGuide'>
             <ol>

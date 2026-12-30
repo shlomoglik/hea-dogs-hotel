@@ -6,7 +6,7 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 export default endpoint(
   'PATCH',
-  'admin',
+  'manageRestrictions',
   restrictionSchema,
   async ({ db, actor }, input) => {
     const calendar = calendarRevision(db);
