@@ -63,6 +63,10 @@ for (const lang of ['he', 'en'] as const)
         });
         if (mobile) await page.setViewportSize({ width: 320, height: 568 });
         await draft.click();
+        await expect(departure).toBeFocused();
+        await page.getByRole('radio', { name: t('dayCare') }).press('Space');
+        await expect(departure).toHaveCount(0);
+        await draft.click();
         await expect(leaving).toBeFocused();
         await expect(formError).toHaveText(t('sameDayTimes'));
         await expect(formError).toBeInViewport({ ratio: 1 });
@@ -87,6 +91,7 @@ for (const lang of ['he', 'en'] as const)
         await expect(leaving).toBeFocused();
         await expect(leaving).toHaveValue('');
         if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+        await page.getByRole('radio', { name: t('boarding') }).check();
         await departure.fill(end);
         await page.getByLabel(t('eHour')).fill('09:42');
         await page.getByRole('heading', { name: t('stayDates') }).click();

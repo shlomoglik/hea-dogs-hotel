@@ -5,9 +5,19 @@ import {
   type Tool,
 } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
+import {
+  bookingDiscoveryInput,
+  discoverBookings,
+} from '../../src/lib/api/bookingDiscovery';
+import {
+  handoffSuggestionInput,
+  suggestHandoff,
+} from '../../src/lib/api/handoffSuggestions';
 import type { ICustomerContext } from '../../src/lib/api/endpoint';
 import {
   draftInput,
+  draftUpdateInput,
+  saveExistingDraft,
   listOwnDogs,
   ownBookingStatus,
   saveNewBooking,
@@ -16,6 +26,7 @@ import {
   createOwnDogs,
   dogCreateInput,
   dogUpdateTarget,
+  getOwnDogEditProfile,
   updateOwnDog,
 } from '../../src/lib/api/customerDogs';
 import { dogProfileWriteSchema } from '../../src/lib/boarding/dogProfileWrite';
@@ -48,6 +59,20 @@ const updateDog = dogDetails
   );
 const definitions = [
   {
+    name: 'find_my_bookings',
+    description:
+      'List your non-archived bookings, newest start date first. Optionally filter inclusive start dates and status. Continue with next as after and the same filters, even if a page is empty.',
+    scope: 'bookings:discover',
+    schema: bookingDiscoveryInput,
+  },
+  {
+    name: 'suggest_handoff',
+    description:
+      'Suggest a regular arrival or pickup time in Asia/Jerusalem within 14 days of the search start. Provide the opposite endpoint for stay checks. Appointment windows require coordination. Suggestions do not check capacity, reserve a time or submit a booking.',
+    scope: 'handoffs:read',
+    schema: handoffSuggestionInput,
+  },
+  {
     name: 'booking_status',
     description: 'Read the current status of one of your HEA bookings.',
     scope: 'bookings:read',
@@ -60,11 +85,25 @@ const definitions = [
     schema: empty,
   },
   {
+    name: 'get_my_dog_profile',
+    description:
+      'Read the editable core fields and current revision for one of your dogs. Use list_my_dogs for IDs. Age evidence is read-only. To change age, supply a new age declaration to update_dog. Null indicates unavailable structured data.',
+    scope: 'dogs:profile:read',
+    schema: z.strictObject({ dogId: keySchema }),
+  },
+  {
     name: 'create_booking_draft',
     description:
       'Save a draft for your dogs using your saved contact. Reuse the same idempotencyKey for retries. Review and submit, including any required agreement, in HEA.',
     scope: 'drafts:create',
     schema: draftInput,
+  },
+  {
+    name: 'update_booking_draft',
+    description:
+      'Update dates, times, dogs or notes on one of your existing HEA drafts. Supply its current revision and a retry key. Omitted fields stay as saved.',
+    scope: 'drafts:update',
+    schema: draftUpdateInput,
   },
   {
     name: 'create_dog',
@@ -120,7 +159,7 @@ export function createTools(
         io: 'input',
       }) as Tool['inputSchema'],
       annotations: {
-        readOnlyHint: scope.endsWith(':read'),
+        readOnlyHint: scope.endsWith(':read') || scope === 'bookings:discover',
         destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
@@ -148,6 +187,25 @@ export function createTools(
         throw new BoardingError('forbidden', 403);
       const input = params.arguments ?? {};
       switch (tool.name) {
+        case 'find_my_bookings': {
+          const { bookings, next } = await discoverBookings(
+            ctx,
+            bookingDiscoveryInput.parse(input),
+          );
+          record('read');
+          return output({
+            bookings: bookings.map((row) => ({ ...row, url: url(row.id) })),
+            next,
+          });
+        }
+        case 'suggest_handoff': {
+          const result = await suggestHandoff(
+            ctx.db,
+            handoffSuggestionInput.parse(input),
+          );
+          record('read');
+          return output(result);
+        }
         case 'list_my_dogs': {
           empty.parse(input);
           const dogs = (await listOwnDogs(ctx)).map(({ id, dogName }) => ({
@@ -161,6 +219,17 @@ export function createTools(
           const result = await ownBookingStatus(ctx, booking.parse(input).id);
           record('read', result.id, result.revision);
           return output({ ...result, url: url(result.id) });
+        }
+        case 'get_my_dog_profile': {
+          const { dogId } = tool.schema.parse(input);
+          const profile = await getOwnDogEditProfile(ctx, dogId);
+          record('read', profile.id, profile.revision);
+          return output({
+            ...profile,
+            url:
+              'http://127.0.0.1:3300/app/dogs/' +
+              encodeURIComponent(profile.id),
+          });
         }
         case 'create_dog': {
           const { idempotencyKey, ...dog } = createDog.parse(input);
@@ -181,6 +250,23 @@ export function createTools(
           );
           record(replay ? 'replayed' : 'updated');
           return output({ id: result.id, revision: change.revision + 1 });
+        }
+        case 'update_booking_draft': {
+          const result = await saveExistingDraft(ctx, {
+            kind: 'draft-patch',
+            clientId: grant.clientId,
+            input: draftUpdateInput.parse(input),
+          });
+          record(
+            result.replay ? 'replayed' : 'updated',
+            result.id,
+            result.revision,
+          );
+          return output({
+            id: result.id,
+            revision: result.revision,
+            url: url(result.id),
+          });
         }
         case 'create_booking_draft': {
           const result = await saveNewBooking(ctx, {

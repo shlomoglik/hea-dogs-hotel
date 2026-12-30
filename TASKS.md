@@ -28,6 +28,112 @@ node scripts/demo.mjs kennels
 node scripts/demo.mjs kennels --regression
 ```
 
+# Public CI correction · 2026-12-30 UTC
+
+HEA uses free standard GitHub-hosted runners as a public repository. Earlier local notes about waiting for the private repository's Actions quota are historical and do not apply to HEA. Production and Staging deployment gates remain unchanged.
+
+# Staging Developer Connect owner IAM checkpoint
+
+On `feature-mcp-draft-update` from `284e9795d284dfbbd66341dbfafe02a51c38e100`, recorded the owner's December 30 policy correction. The dedicated Staging project now reports `fetchReadToken=GRANTED` and `fetchReadWriteToken=NOT_GRANTED` for its deployer. The owner confirmed both current repository links resolve to the HEA repository. Review IAM before linking another repository. Preserve the failed conditional binding for separately approved cleanup. Inspected the workflow and verifier. After Actions capacity and owner approval, the next dry run checks WIF and repository-link metadata GET. Live `fetchReadToken` and rollout remain separate gates. No cloud action, code change, CI dispatch or deployment in this checkpoint. [Evidence and commands](docs/mcp-staging-preflight.md#owner-verified-developer-connect-policy-december-30)
+
+# MCP Staging read-only architecture review
+
+On `feature-mcp-draft-update` from `05c517e094d0264eb1a8fe5f494e846904e0ced3`, prepared the hosted topology, cost assumptions and Mac metadata/IAM checklist. Verified the repository gate, remote master and prior rollout failure step from GitHub metadata. The incident record identifies `developerconnect.gitRepositoryLinks.fetchReadToken` as the 403. Current IAM and backend metadata remain unverified. The Console IAM read and GitHub environment-variable read returned 403, and this workspace had no approved Cloud CLI/ADC read path. Both documented Bash blocks passed syntax checks and local links resolved. Next is an authorized metadata reader checking the exact Staging repository link and deployer permissions, followed by a separate owner go/no-go decision. No cloud changes, PR, Actions or deployment. [Hosted preflight](docs/mcp-staging-preflight.md)
+
+# MCP routed Inspector and refresh lifecycle
+
+On `feature-mcp-draft-update` from `c9dc7928e955553d3f32c965396b3307dba22a1b`, exact implementation `7ae21b9bba8cb51d52b05c0df15567390f40457c` passed type-check, lint, 178 unit tests, demo build, both SDK and both Inspector browser tests, issuer persistence and the reference OAuth test. The full default-off suite passed with 121 passes and 11 planned opt-in skips. The SDK rotated an approved read refresh after a new issuer process. Wrong client and resource, scope expansion, replay, consent expiry and disconnect were denied. Concurrent replay closed the grant family in the persistence suite.
+
+Exact focused revision `97fe2368952036ae8ae457159ff4c562dd6137f3` passed type-check, lint and both Inspector modes (two browser tests each). Inspector 2.21.0 completed genuine HEA sign-in and explicit read consent in code-only mode. Dog listing succeeded and disconnect denied further calls. With refresh advertised, its `offline_access` request received HTTP 403 before consent. The browser runner also refused startup without opt-in. Keep fresh interactive authorization for Inspector. The next gate is separately authorized hosted Staging and private ChatGPT acceptance. No hosted setup, PR or Actions. [Browser and refresh proof](docs/mcp-oidc-browser.md) · [Staging gates](docs/mcp-staging-readiness.md)
+
+# MCP browser authorization bridge
+
+On `feature-mcp-draft-update`, exact revision `ba68cbfe31e6b4e2f7e2fdce59ef7d89b148ac9b` passed type-check, lint and both local browser binding tests. The SDK started genuine authorization, an existing verified Firebase user signed in through HEA and explicitly selected dog listing, and the SDK exchanged the callback code with S256 and called the scoped tool. The run covered wrong client and account, foreign origin, missing issuer cookie, challenge mismatch, replay, cancel, expiry and revoke before exchange or tool use. The app build, issuer restart proof and reference SDK OAuth regression passed on `109e5292877d4bfe6a30b46910b9cea70b8638f0`; the subsequent change is test-only. No hosted setup, PR or Actions. Next is separately approved hosted Staging preparation and the future private ChatGPT client gate. [Browser proof](docs/mcp-oidc-browser.md) · [Staging readiness](docs/mcp-staging-readiness.md)
+
+# MCP persistent local issuer
+
+On `feature-mcp-draft-update` from `138d8d0c0c72230fedb86289eaf0d3b4e718481e`, added the emulator-only Firestore adapter for the selected `oidc-provider` 9.16.4 library. Exact test revision `2a43f41e82646cb3160caca2efc7da5849bf55a9` passed type-check, lint and the local restart test including wrong client and resource denial, expiry, concurrent replay, revocation and private Firestore access. The demo build and SDK OAuth regression also passed before the final test-only assertion. The restart fixture uses existing HEA consent in a real browser and seeds authorized synthetic codes in the test worker. The verified Firebase-to-issuer browser redirect and consent bridge is the next local slice. No hosted setup, PR or Actions. [Contract and test](docs/mcp-oidc-persistence.md)
+
+# MCP Hydra candidate gate
+
+On `feature-mcp-draft-update` from `0165e46cf11f44ec7d72620734996c516add694a`, pinned the official Hydra OSS v26.2.0 Linux SQLite distribution and added an opt-in loopback probe. At test revision `be1fa6d35a2ca8bb45b2f1e4662a16bfdbd0e805`, `node --check scripts/mcp/probe-hydra.mjs` and `npm run lint` passed. The probe refused startup without opt-in. Both flag modes reached login for an unregistered standard `resource` but rejected an unregistered Ory `audience`. Stop before login acceptance, Firebase integration or token exchange. Next decision is to evaluate a verified newer distribution or obtain owner approval for a different issuer evaluation. No hosted setup, PR or Actions. [Hydra evidence and reproduction](docs/mcp-hydra-candidate.md)
+
+# MCP external client and Staging readiness
+
+On `feature-mcp-draft-update` from `58bac40`, added the owner decision and rollout document for a future Staging-only MCP trial. At test revision `287f4387d51c293f338124ed902118f129cd9c8f`, Inspector 2.21.0 independently completed discovery and OAuth code/PKCE without an injected bearer. The browser HEA approval and scripted issuer callback permitted read and create, with missing-scope and revoked access denied. The official SDK OAuth case, TypeScript, ESLint and 178 unit tests passed at the same revision.
+
+The full run exposed a planning-test fixture collision and an intermittent English desktop focus failure in manager hours. The focused replay reproduced the focus failure twice on the branch. The archived base passed all nine repeats. The planning fixture now uses isolated dates, and the hours screen restores focus after the dialog unmounts.
+
+Exact verified implementation `082540ef82606ec498927e7364a3d881ccbcbfa4`. Type-check, lint, 178 unit tests, demo build, 16 targeted hours browser checks, 121 default-off browser tests (8 expected opt-in skips), 21 dedicated MCP tests and both OAuth proof modes passed. Later commits update evidence only. Next is owner review of issuer, resource placement and Staging gates, then a separately authorized synthetic HTTPS trial. Hosted identity bridging, deployment and third-party client acceptance remain open. No hosted setup, PR or Actions. [Local evidence](docs/mcp-local-oauth.md) · [Staging readiness](docs/mcp-staging-readiness.md)
+
+# Local OAuth interoperability proof
+
+On `feature-mcp-draft-update` from `f09678c`, the official SDK 1.32.2 completed a local code + PKCE flow using oidc-provider 9.16.4. The real HEA consent UI approved only dog listing. The issuer interaction is automated. The initial test replayed the code early and the library correctly invalidated its grant. After reordering those checks, proof revision `633ac7c58a24425e51ed90bce82286ff70d7cd97` passed. Scope, wrong resource and issuer, expiry, issuer revocation and HEA consent revocation were exercised. Demo build, lint and all 178 unit tests passed for the implementation. Existing local MCP regression passed all 21 tests with standalone Inspector 1.0.10. Type-check and lint passed again at the proof test revision. The proof command refused startup without the explicit opt-in and dependency path. No hosted setup, PR or Actions. [Reproduction and limits](docs/mcp-local-oauth.md)
+
+# MCP dog profile read · 2026-12-29 UTC
+
+`feature-mcp-draft-update` from `3eb400d`. Added separately consented `dogs:profile:read` for an owner-only edit projection at `afb4bd2f8a6aec75dc9a015399a412b4316364a3`. Browser tests cover UI-created dogs in Hebrew and English, legacy data, update retries and access boundaries. The consent test at `a75a6d8` checks the new scope is unchecked. Unit, lint and demo build passed. Inspector 2.21.0 on Streamable HTTP `2025-11-25` discovered the three permitted tools, created, read, updated and replayed a synthetic dog, and rejected stale revision and absent dog. Test revision `c59b1aa89ab842c317958cb34ccf4e4afbc26e02` passed type-check, lint, 21 dedicated MCP tests and six isolated HE/EN dog-age and breed-suggestion browser checks. The initial two browser locator failures were corrected and both reruns passed. No full unrelated browser suite was rerun. No hosted OAuth, PR or Actions. [Tool contract](docs/mcp-emulator.md#reading-a-dog-before-editing)
+
+# MCP local booking planning · 2026-12-29 UTC
+
+On `feature-mcp-draft-update` from `a183d28`, added owner-only booking discovery and shared handoff suggestions with explicit new scopes. Exact local implementation passed all 19 MCP tests with the planning journey. Inspector 2.21.0 negotiated 2025-11-25 and exercised both read tools, missing scope discovery and server-side invalid-date rejection. Type-check and lint passed after moving two helpers before their callers without behavior changes. Current implementation is `7b8e96e6accf3b996fd2648f2e49bbcd85f32e3f`. Verified with npm run build:demo, npm run type-check, npm run lint, npm test -- --runInBand (178 unit tests), npm run test:mcp with Inspector CLI 1.0.10 (19 tests) and isolated playwright test next-handoff.e2e.ts (2 HE/EN browser tests). The planning journey screenshot is .local/screenshots/mcp-booking-discovery-draft.png. Full unrelated browser suite was not rerun for this feature. No PR or Actions. [Planning tool contract](docs/mcp-emulator.md#planning-a-stay)
+
+# MCP customer dashboard · 2026-12-29 UTC
+
+Verified dashboard implementation `902c8d16706327cb14f7518f1029b753264b4a5d` and test locator revision `9079ab48b70ad4fa3ee7aad2a329d8c5ca3828c9` on `feature-mcp-draft-update`. The customer-only dashboard action opens the existing local consent screen with a short guide. The emulator opt-in is required. Scope choice, explicit consent, decline and revoke retain their existing server checks. Lint, type-check, demo build and 178 unit tests passed. Clean MCP regression passed 18 tests. The final targeted default-off run passed 14 and skipped three opt-in cases. The complete 117-pass browser run applies to the pre-CTA security revision. Screenshots and exact commands are in [the security and regression report](docs/mcp-local-review.md). Inspector 2.21.0 verified scoped discovery and read using 2025-11-25. Hosted onboarding and newer wire protocol are unverified. No PR or Actions.
+
+# MCP local security review · 2026-12-29 UTC
+
+Reviewed `d93f90e..38e4a79` on `feature-mcp-draft-update`. Fixed stale unverified sessions managing grants at `7d79fd55f96d022e74e8dab0787000945548b8b1`. Local type-check, lint, 178 unit tests, demo build and all 17 MCP tests passed, including the concurrent claim regression. Inspector 2.21.0 discovery and scoped read passed independently. [Audit and limits](docs/mcp-local-review.md). Full emulator suite completed with 117 passing and 7 configuration skips. The 7 dedicated MCP checks passed in the separate 17-test run. Five MCP UI/API routes returned 404 with the flag off. No PR or Actions.
+
+# MCP first-time onboarding · 2026-12-29 UTC
+
+#16 · `feature-mcp-draft-update` from `b9bdf0c`. Verified implementation `8ecdfa52cc6879fdc3e5da2dc3a0180e4d07cb12`. A first-time customer follows a one-time local handoff, completes HEA's normal Email Link sign-in using the Firebase Auth Emulator mailbox and then explicitly chooses scopes and grants permission. HEA reuses the original UID/profile for the returning verified customer. Wrong account, unverified intended account, expiry, replay and decline gained no access. The scoped client created an owned dog that reopened in HEA. Booking assent and submission were denied.
+
+- `npm run type-check`, `npm run lint`, `npm test -- --runInBand` (23 suites / 178 tests), `npm run build:demo` and `npm run test:mcp` (17 tests with system Chromium and Inspector CLI 1.0.10) passed.
+- Isolated default-off Next probe returned 404 for both `/app/settings/connect` and `/api/user/mcp-connections/handoff`. `HEA_MCP_HANDOFF_EMAIL=… npm run demo:mcp-client` verified that CLI staging produces a safe HEA link and access is denied before approval.
+- Screenshots: `.local/screenshots/mcp-handoff-{he,en}-{sign-in,consent,owned-dog}.png`. The first synthetic run printed the emulator's disposable mailbox actions. The final run filtered those actions and cleaned the private temporary Firebase CLI debug directory.
+
+[Manual reproduction and limits](docs/mcp-inspector.md). No PR or GitHub Actions. Live mailbox ownership, hosted OAuth, Google as a handoff path and current Inspector 2.21.0 remain unverified. Continue from this verified local flow when the next separately approved integration is scoped; preserve #17 and hosted Staging.
+
+
+# MCP local grant lifecycle · 2026-12-29 UTC
+
+#18 · `feature-mcp-draft-update` from `ce5a11d`. Verified implementation `7aaa8f8941e25276a2bf05629997765a5da26f40` at 05:36 UTC. Profile → Local assistant connections stages a synthetic request, approves an explicit scope subset and rejects future MCP calls after revocation or expiry. The browser receives metadata only. No hosted changes or changes to #17.
+
+- `npm run type-check`, `npm run lint`, `npm test -- --runInBand` (23 suites / 178 tests), and `npm run build:demo` passed.
+- `npm run test:mcp` with system Chromium and the pinned Inspector CLI 1.0.10 passed all 14 emulator tests, including three lifecycle tests. Captures are `.local/screenshots/mcp-connection-{he,en}-{consent,revoked}.png`.
+- `npm run demo:mcp-client` staged a request, reported access denied before approval, and exited cleanly. With the opt-in disabled, the settings page and both management APIs returned 404 in the local Next server.
+
+[Reproduction and remaining boundaries](docs/mcp-inspector.md). No PR or GitHub Actions. Modern Inspector 2.21.0 and the 2026-07-28 wire format remain unverified. Hosted OAuth and client enrollment are separate future work. Review the local prototype before selecting any deployment or OAuth approach.
+
+
+# MCP independent client · 2026-12-29 UTC
+
+#18 · `feature-mcp-draft-update`, last verified draft-edit head `9449e01`. Added the opt-in offline test using official standalone Inspector CLI 1.0.10. The full Inspector 2.21.0 bundle hit local disk limits. See [client, reproduction and authorization notes](docs/mcp-inspector.md). Next action is exact-head local verification and review branch push, followed by the proposed synthetic grant lifecycle slice. No PR, Actions, hosted changes or changes to #17.
+
+# MCP draft edits · 2026-12-26 UTC
+
+#18 · `feature-mcp-draft-update` on master `d93f90e`. The scoped draft edit checkpoint `9449e01` is preserved. The [official Inspector CLI reproduction and client evidence](docs/mcp-inspector.md) verifies Streamable HTTP `2025-11-25`, independently scoped create and edit, cross-owner denial, revocation, and the authenticated HEA summary. The external test passed on `0c6c7283cb4e2e9f6012ce2e7c8cfd62816d6efd` with `HEA_INSPECTOR_CLI=… npm run test:mcp` after `npm run build:demo`. Local TypeScript, ESLint and 178 unit tests passed against the same implementation. Synthetic browser evidence is `.local/screenshots/mcp-inspector-owned-summary-en.png`.
+
+No GitHub CI or PR for this branch. Inspector 2.21.0 could not install here (`ENOSPC`). VS Code, ChatGPT, hosted OAuth and deployment remain unverified. Next proposed #18 slice is synthetic user-visible grant lifecycle (scope selection, listing and revoke). Keep #17 and hosted Staging separate.
+
+#16 · `feature-mcp-draft-update` on master `d93f90e`. The scoped MCP tool edits the caller's existing draft through the shared booking command. See [local reproduction and tool contract](docs/mcp-emulator.md). GitHub Actions is unavailable for this slice and no PR or CI is opened. Keep #17 and hosted Staging separate.
+
+# Manager notification preference · 2026-12-26 UTC
+
+[#17](https://github.com/shlomoglik/hea-dogs-hotel/issues/17) · `feature-manager-notification-preference` on master `d93f90e`. The local demo exposes the existing synthetic preference under Operations → Settings. See [the simulation guide](docs/manager-notifications.md) and [browser verification](tests/e2e/manager-notification-preference.e2e.ts). GitHub Actions minutes are unavailable until January 1, 2027. Opening even a draft would enqueue CI, so preserve the feature branch for review after reset. Real push delivery and policy remain separate.
+
+# Form actions and dog history · 2026-12-30 UTC
+
+Review branch `feature-form-action-layout` from `master` at `d93f90e37637ff118312386efa3b5c4a391ecb21`. The [design rule](DESIGN.md) sets the end-of-form placement. Dog Details and Booking History are independent tabs. The booking history reuses the existing owner-scoped data and links. The root sign-in and profile contact submit controls also end their forms.
+
+The [route and dialog audit](docs/form-action-audit.md) records the full inventory, before and after, scoped controls, and the booking care decision pending under [#9](https://github.com/shlomoglik/hea-dogs-hotel/issues/9). Dog Details and the booking dialog still use the shared DogForm.
+
+**Local evidence at implementation SHA `e13de467fab4017b858a251af7e70ceb20c7226c`.** Type-check, lint, 178 unit tests, the synthetic migration dry run, both builds and three offline Staging checks passed. Playwright passed ten focused emulator tests and four route audits. The full emulator suite passed 110 of 117 tests. Seven Google sign-in cases stopped on HTTP 403 from the Cloud network for the public Google iframe script. The test commands and scope are in the audit. Browser screenshots use only synthetic fixtures.
+
+**Review status.** Branch review only. The requested GitHub Actions and PR hold remains in place through Dec 31. All browser verification ran against local emulators or offline fixtures.
+
 # Secure Staging and Production CI/CD · 2026-12-21 UTC
 
 Branch `feature-secure-cicd` from master `2330962`. Implements the owner-approved target CI/CD policy with all cloud deployments disabled by default until owner bootstrap:

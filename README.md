@@ -98,3 +98,15 @@ Existing dog and invitation paths and the legacy `dogBread` spelling remain comp
 ## Contributing
 
 Check the remote default branch before branching. Use `feature-…`, `dev-…` or `hotfix-…` followed by at least three lowercase characters, digits, underscores or hyphens. Prefix TypeScript types with `I` and enums with `E`. Keep the Firestore tree above aligned with model changes. Open focused review requests with the tested SHA and evidence. Avoid external actions, production tests or real data.
+
+### Stay type (#69)
+
+Valid same-day requests require two ordered Jerusalem times and are day care. Boarding spans at least one night and keeps optional handoff times. Switching to day care uses the arrival date for both handoffs and retains the previous boarding pickup date for switching back. Invalid legacy values remain unknown. UI, MCP drafts and imported stays use the same dates with no extra API field, scope or backfill. Opening hours and restrictions still apply at handoff. Day care contributes zero booked nights and has no new pricing policy.
+
+### Calendar (#70)
+
+The grid and detail filters share one date projection. Pending counts are requests overlapping either handoff or any day between. Other operational counts use distinct dogs per group. Groups overlap, especially day care and pickups. No pending request reserves space. Past cards are read-only and forecast cards allow only request decisions.
+
+### Occupancy (#71)
+
+Staff see separate current presence, approved plan and pending demand. Today and future forecasts include active confirmed and checked-in plans, even early arrivals, until completion. Historical occupancy uses recorded instants only and labels unverified plans. A night belongs to the day before the midnight boundary crossed. Each owner/dog counts once. Distinct planned daytime dogs include both handoff dates even for midnight pickup. Peak uses half-open intervals clipped to consecutive Jerusalem midnights, processes departures first at ties and counts overlapping intervals for the same dog once. A missing or invalid boundary time makes peak unavailable. A continuing stay needs no handoff time on an interior day. No capacity, kennel allocation, price or approval decision follows from the display.

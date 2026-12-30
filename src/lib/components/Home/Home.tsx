@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import Button from '@mui/material/Button';
+import HubOutlined from '@mui/icons-material/HubOutlined';
 import AddRounded from '@mui/icons-material/AddRounded';
 import { useUserContext } from '@/lib/context/userContext';
 import { useResource } from '@/lib/boarding/client';
@@ -8,8 +10,8 @@ import { Loaded, Heading, Panel, PrimaryLink } from '../common/Boarding';
 import { DogList } from '../Dogs/Dogs';
 import { BookingList } from '../Invitations/Invitations';
 
-export default function Home() {
-  const { user, t, lang } = useUserContext();
+export default function Home({ connections }: { connections: boolean }) {
+  const { user, t, lang, role } = useUserContext();
   const dogs = useResource<IDog[]>(user, 'dogs');
   const bookings = useResource<IBooking[]>(user, 'invitation');
   const today = hotelDay();
@@ -22,6 +24,23 @@ export default function Home() {
         </PrimaryLink>
       </Heading>
       <div className='stack'>
+        {connections && role === 'customer' && (
+          <Panel
+            title='mcpConnections'
+            action={
+              <Button
+                component={Link}
+                href='/app/settings/connections'
+                variant='contained'
+              >
+                <HubOutlined />
+                {t('mcpConnectAgent')}
+              </Button>
+            }
+          >
+            {t('mcpLocalOnly')}
+          </Panel>
+        )}
         <Loaded resource={dogs}>
           {(items) =>
             items.length === 0 ? (

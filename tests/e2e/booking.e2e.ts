@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { capture, labels, login, open, selectMixedBreed, enterDogAge } from './helpers';
+import {
+  capture,
+  labels,
+  login,
+  open,
+  selectMixedBreed,
+  enterDogAge,
+} from './helpers';
 import { inspectEmail, verifiedGuest } from './emailPreview';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
 
@@ -157,11 +164,80 @@ for (const lang of ['he', 'en'] as const)
           .getByRole('navigation')
           .getByRole('link', { name: t('dogs') })
           .click();
-        await page.locator('.dogCard').filter({ hasText: name }).click();
+        const dogLink = page.locator('.dogCard').filter({ hasText: name });
+        await dogLink.click();
+        const dogUrl = page.url();
+        const details = page.getByRole('tab', { name: t('dogDetails') });
+        const history = page.getByRole('tab', { name: t('dogHistory') });
+        const detailsPanel = page.getByRole('tabpanel', {
+          name: t('dogDetails'),
+        });
+        const historyPanel = page.getByRole('tabpanel', {
+          name: t('dogHistory'),
+        });
+        const save = detailsPanel.getByRole('button', {
+          name: t('save'),
+          exact: true,
+        });
+        const cancel = detailsPanel.getByRole('link', {
+          name: t('cancel'),
+          exact: true,
+        });
+        const feeding = detailsPanel.getByLabel(t('feeding'));
+        await expect(details).toHaveAttribute('aria-selected', 'true');
+        await expect(historyPanel).toHaveCount(0);
         await expect(
-          page.getByRole('heading', { name: t('dogHistory') }),
+          detailsPanel
+            .locator('form > :last-child')
+            .getByRole('button', { name: t('save'), exact: true }),
         ).toBeVisible();
-        await page.locator('.bookingRow').filter({ hasText: name }).click();
+        await expect(
+          detailsPanel.locator('.stack > form:last-child'),
+        ).toBeVisible();
+        await capture(page, variant + '-dog-details');
+        if (mobile) {
+          await save.scrollIntoViewIfNeeded();
+          await capture(page, variant + '-dog-actions');
+        }
+        await feeding.fill('Unsaved menu');
+        await details.focus();
+        await details.press(lang === 'he' ? 'ArrowLeft' : 'ArrowRight');
+        await expect(history).toBeFocused();
+        await expect(history).toHaveAttribute('aria-selected', 'true');
+        await expect(detailsPanel).toHaveCount(0);
+        await expect(
+          page.getByRole('button', { name: t('save'), exact: true }),
+        ).toHaveCount(0);
+        await expect(
+          page.getByRole('link', { name: t('cancel'), exact: true }),
+        ).toHaveCount(0);
+        await history.press('Tab');
+        await expect(historyPanel).toBeFocused();
+        await expect(
+          historyPanel.getByRole('heading', { name: t('dogHistory') }),
+        ).toBeVisible();
+        await capture(page, variant + '-dog-history');
+        await details.click();
+        await expect(feeding).toHaveValue('Unsaved menu');
+        await cancel.click();
+        await expect(page).toHaveURL('/app/dogs');
+        await dogLink.click();
+        await expect(details).toHaveAttribute('aria-selected', 'true');
+        await expect(feeding).toHaveValue('1 cup · 08:00 / 17:00');
+        await feeding.fill('Updated synthetic menu');
+        await history.click();
+        await history.press('Home');
+        await expect(details).toBeFocused();
+        await expect(feeding).toHaveValue('Updated synthetic menu');
+        await save.click();
+        await expect(page).toHaveURL('/app/dogs');
+        await dogLink.click();
+        await expect(feeding).toHaveValue('Updated synthetic menu');
+        await history.click();
+        await historyPanel
+          .locator('.bookingRow')
+          .filter({ hasText: name })
+          .click();
         await expect(page).toHaveURL(url);
         await expect(page.getByText(t('approvedMessage'))).toBeVisible();
         await page.getByRole('button', { name: t('language') }).click();
@@ -179,6 +255,9 @@ for (const lang of ['he', 'en'] as const)
         await login(page, lang === 'he' ? 'en' : 'he', 'other-' + variant);
         await page.goto(url);
         await expect(page.getByText(other('notFound'))).toBeVisible();
+        await page.goto(dogUrl);
+        await expect(page.getByText(other('notFound'))).toBeVisible();
+        await expect(page.getByRole('tablist')).toHaveCount(0);
         await page.goto('/app/admin/invitations');
         await expect(page.getByText(other('forbidden'))).toBeVisible();
         expect(customer.failures).toEqual([]);

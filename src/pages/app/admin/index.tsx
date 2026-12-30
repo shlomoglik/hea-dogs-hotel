@@ -1,16 +1,17 @@
+import { OccupancySummary } from '@/lib/components/Invitations/OccupancySummary';
 import Link from 'next/link';
 import { useState } from 'react';
 import PetsOutlined from '@mui/icons-material/PetsOutlined';
 import LoginRounded from '@mui/icons-material/LoginRounded';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import PendingActionsRounded from '@mui/icons-material/PendingActionsRounded';
-import BedtimeOutlined from '@mui/icons-material/BedtimeOutlined';
+import NightsStayRounded from '@mui/icons-material/NightsStayRounded';
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
-import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+
 import { useUserContext } from '@/lib/context/userContext';
 import { useOperations } from '@/lib/context/operations';
-import { boardFor, dogCount } from '@/lib/boarding/calendar';
-import { hotelDay, displayDay } from '@/lib/boarding/dates';
+import { liveLabel, boardFor, dogCount } from '@/lib/boarding/calendar';
+import { displayDay } from '@/lib/boarding/dates';
 import { Heading, Refresh } from '@/lib/components/common/Boarding';
 import { StaffBookings } from '@/lib/components/Invitations/StaffBookings';
 
@@ -19,15 +20,15 @@ const metrics = {
   arrivals: LoginRounded,
   departures: LogoutRounded,
   pending: PendingActionsRounded,
-  stays: CalendarMonthOutlined,
-  nights: BedtimeOutlined,
+
+  nights: NightsStayRounded,
   alerts: WarningAmberRounded,
 };
 type IMetric = keyof typeof metrics;
 export default function Dashboard() {
-  const { items, rules, refresh } = useOperations();
+  const { today, items, rules, refresh } = useOperations();
   const { t, role, lang } = useUserContext();
-  const today = hotelDay();
+
   const board = boardFor(items, today, rules);
   const [selected, setSelected] = useState<IMetric>('pending');
   return (
@@ -47,7 +48,7 @@ export default function Dashboard() {
           {(Object.keys(metrics) as IMetric[]).map((key) => {
             const list = board[key];
             const Icon = metrics[key];
-            const dogs = key === 'current' || key === 'nights';
+            const dogs = key !== 'alerts' && key !== 'pending';
             return (
               <button
                 key={key}
@@ -58,7 +59,7 @@ export default function Dashboard() {
               >
                 <span>
                   <Icon />
-                  {t(key)}
+                  {t(liveLabel(key))}
                 </span>
                 <strong>{dogs ? dogCount(list) : list.length}</strong>
                 <small>
@@ -69,8 +70,9 @@ export default function Dashboard() {
             );
           })}
         </div>
+        <OccupancySummary day={today} />
         <div className='spread'>
-          <h2>{t(selected)}</h2>
+          <h2>{t(liveLabel(selected))}</h2>
           <Link
             href={
               selected === 'current'

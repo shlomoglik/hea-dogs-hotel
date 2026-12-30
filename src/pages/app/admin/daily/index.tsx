@@ -1,16 +1,27 @@
 import { useState } from 'react';
 import { useOperations } from '@/lib/context/operations';
 import { useLanguage } from '@/lib/context/userContext';
-import { boardFor, dogCount, searchBooking } from '@/lib/boarding/calendar';
-import { hotelDay, displayDay } from '@/lib/boarding/dates';
+import {
+  liveLabel,
+  boardFor,
+  dogCount,
+  searchBooking,
+} from '@/lib/boarding/calendar';
+import { displayDay } from '@/lib/boarding/dates';
 import { Heading, Refresh, Field } from '@/lib/components/common/Boarding';
 import { StaffBookings } from '@/lib/components/Invitations/StaffBookings';
 
-const groups = ['current', 'arrivals', 'departures', 'alerts'] as const;
+const groups = [
+  'current',
+  'arrivals',
+  'departures',
+  'nights',
+  'alerts',
+] as const;
 export default function Daily() {
-  const { items, rules, refresh } = useOperations();
+  const { today, items, rules, refresh } = useOperations();
   const { t, lang } = useLanguage();
-  const today = hotelDay();
+
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<(typeof groups)[number]>('current');
   const board = boardFor(
@@ -38,7 +49,7 @@ export default function Daily() {
               aria-pressed={group === filter}
               onClick={() => setFilter(group)}
             >
-              {t(group)} · {dogCount(board[group])}
+              {t(liveLabel(group))} · {dogCount(board[group])}
             </button>
           ))}
         </div>

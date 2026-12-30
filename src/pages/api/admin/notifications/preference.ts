@@ -1,11 +1,17 @@
 import { z } from 'zod';
-import { endpoint } from '@/lib/api/endpoint';
+import { empty, endpoint } from '@/lib/api/endpoint';
 import {
   managerPreference,
   requireLocalNotifications,
 } from '@/lib/api/managerNotifications';
 
-export default endpoint(
+const read = endpoint('GET', 'admin', empty, async ({ db, actor }) => {
+  requireLocalNotifications();
+  const saved = await managerPreference(db, actor.uid).get();
+  return { enabled: saved.get('enabled') === true };
+});
+
+const write = endpoint(
   'PATCH',
   'admin',
   z.strictObject({ enabled: z.boolean() }),
@@ -15,3 +21,14 @@ export default endpoint(
     return { enabled };
   },
 );
+
+export default function preference(...args: Parameters<typeof write>) {
+  const [request, response] = args;
+  if (request.method === 'GET') return read(...args);
+  if (request.method !== 'PATCH') {
+    response.setHeader('Cache-Control', 'private, no-store');
+    response.setHeader('Allow', 'GET, PATCH');
+    return response.status(405).json({ error: 'method' });
+  }
+  return write(...args);
+}

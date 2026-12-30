@@ -12,7 +12,7 @@ import {
   searchBooking,
   type IRangeFilter,
 } from '@/lib/boarding/calendar';
-import { hotelDay } from '@/lib/boarding/dates';
+import { serviceFor } from '@/lib/boarding/dates';
 import {
   Heading,
   Refresh,
@@ -34,7 +34,8 @@ export default function StaffRequests() {
   const through = calendarDate(throughText) ?? '';
   const [mode, setMode] = useState<IRangeFilter>('overlap');
   const upcoming = mode === 'upcoming';
-  const today = hotelDay();
+  const { today } = useOperations();
+  const [service, setService] = useState('');
   const malformed =
     !upcoming && ((!!fromText && !from) || (!!throughText && !through));
   const invalid = malformed || (!upcoming && through !== '' && from > through);
@@ -43,6 +44,7 @@ export default function StaffRequests() {
     : items
         .filter(
           (b) =>
+            (!service || serviceFor(b) === service) &&
             (!filter || b.status === filter) &&
             (!sex || b.dogs.some((d) => d.dogGender === sex)) &&
             searchBooking(b, search) &&
@@ -64,6 +66,13 @@ export default function StaffRequests() {
           label='search'
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+        />
+        <ChoiceField
+          label='service'
+          empty='all'
+          value={service}
+          onChange={setService}
+          options={['dayCare', 'boarding', 'unknownService']}
         />
         <StatusFilter staff value={filter} set={setFilter} />
         <ChoiceField

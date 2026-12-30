@@ -20,6 +20,7 @@ const actions = {
 } as const;
 
 type IStayField = {
+  required?: boolean;
   label: keyof IStay;
   value: string;
   onChange: (value: string) => void;
@@ -208,7 +209,7 @@ export function StayField(props: IStayField) {
       {...props}
       kind={day ? 'date' : 'time'}
       title={actions[props.label]}
-      required={day}
+      required={day || props.required}
     />
   );
 }
