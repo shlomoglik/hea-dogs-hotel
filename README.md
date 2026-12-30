@@ -98,3 +98,7 @@ Existing dog and invitation paths and the legacy `dogBread` spelling remain comp
 ## Contributing
 
 Check the remote default branch before branching. Use `feature-…`, `dev-…` or `hotfix-…` followed by at least three lowercase characters, digits, underscores or hyphens. Prefix TypeScript types with `I` and enums with `E`. Keep the Firestore tree above aligned with model changes. Open focused review requests with the tested SHA and evidence. Avoid external actions, production tests or real data.
+
+### Stay type (#69)
+
+Valid same-day requests require two ordered Jerusalem times and are day care. Boarding spans at least one night and keeps optional handoff times. Switching to day care uses the arrival date for both handoffs and retains the previous boarding pickup date for switching back. Invalid legacy values remain unknown. UI, MCP drafts and imported stays use the same dates with no extra API field, scope or backfill. Opening hours and restrictions still apply at handoff. Day care contributes zero booked nights and has no new pricing policy.

@@ -6,7 +6,8 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import { useLanguage, useUserContext } from '@/lib/context/userContext';
 import { useResource } from '@/lib/boarding/client';
 import { useBookingUpdates } from '@/lib/hooks/useBookingUpdates';
-import { displayDay } from '@/lib/boarding/dates';
+import { ServiceLabel } from './ServiceLabel';
+import { serviceFor, displayDay } from '@/lib/boarding/dates';
 import { statuses, type IBooking } from '@/lib/boarding/model';
 import {
   Heading,
@@ -20,6 +21,7 @@ export function Dates({ booking: b }: { booking: IBooking }) {
   const { lang } = useLanguage();
   return (
     <span className='dates'>
+      <ServiceLabel service={serviceFor(b)} />
       <span>
         {displayDay(b.startDate, lang)} <bdi>{b.sHour}</bdi>
       </span>{' '}

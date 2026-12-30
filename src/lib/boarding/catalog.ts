@@ -174,6 +174,18 @@ export const catalog = {
   awaitingArrival: words('Awaiting arrival', 'כלבים לכניסה'),
   awaitingDeparture: words('Awaiting departure', 'כלבים ליציאה'),
   tonight: words('Tonight · checked in', 'לינה בפועל'),
+  service: words('Stay type', 'סוג השהות'),
+  dayCare: words('Day care', 'פנסיון יום'),
+  boarding: words('Overnight boarding', 'פנסיון עם לינה'),
+  unknownService: words('Stay type unknown', 'סוג השהות לא ידוע'),
+  boardingHelp: words(
+    'Choose a pickup date after arrival.',
+    'בחרו תאריך יציאה אחרי יום הכניסה.',
+  ),
+  dayCareHelp: words(
+    'Same-day pickup, no overnight stay. Both times are required.',
+    'איסוף באותו יום ללא לינה. יש לציין את שתי השעות.',
+  ),
   nights: words('Overnight dogs', 'כלבים ללינה'),
   current: words('Dogs on site', 'כלבים בפנסיון'),
   arrivals: words('Arrivals', 'כניסות'),
