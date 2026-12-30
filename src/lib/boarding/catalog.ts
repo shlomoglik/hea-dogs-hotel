@@ -255,6 +255,8 @@ export const catalog = {
   kennelNoHistory: words('No placements recorded for this stay.', 'לא תועדו שיבוצים לשהייה זו.'),
   kennelSharing: words('Shared the kennel with', 'שהייה משותפת עם'),
   kennelFacts: words('Recorded times in Israel. Sharing a kennel does not establish compatibility.', 'השעות המוצגות הן לפי שעון ישראל. שהייה משותפת אינה מעידה על התאמה בין הכלבים.'),
+  kennelBrief: words('Less than a second', 'פחות משנייה'),
+  kennelInstant: words('No elapsed time', 'ללא משך זמן'),
   kennelNow: words('Present', 'עכשיו'),
   kennelClose: words('Close', 'סגירה'),
   kennelBoard: words('Current placements','שיבוץ נוכחי'),

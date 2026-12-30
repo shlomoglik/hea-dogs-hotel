@@ -26,6 +26,14 @@ function Timeline({ ownerId, bookingId }: Stay) {
     timeStyle: 'medium',
   });
   function range({ start, end }: ISpan) {
+    if (end !== null && end - start < 1_000_000) {
+      return (
+        <p>
+          <bdi>{format.format(start / 1000)}</bdi> ·{' '}
+          {t(end === start ? 'kennelInstant' : 'kennelBrief')}
+        </p>
+      );
+    }
     return (
       <p>
         <bdi>{format.format(start / 1000)}</bdi> –{' '}
