@@ -37,7 +37,9 @@ for (const lang of ['he', 'en'] as const)
           await page.getByLabel(t('eHour')).fill('08:00');
           const draft = page.getByRole('button', { name: t('saveDraft') });
           await draft.click();
-          await expect(page.getByRole('alert')).toHaveText(t('sameDayTimes'));
+          await expect(
+            page.getByRole('alert').filter({ hasText: t('sameDayTimes') }),
+          ).toHaveText(t('sameDayTimes'));
           await page
             .getByRole('group', { name: t('service') })
             .evaluate((el) => el.scrollIntoView({ block: 'start' }));

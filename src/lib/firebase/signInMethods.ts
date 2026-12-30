@@ -27,10 +27,13 @@ export function assertSignInOrigin() {
     throw new Error('Sign-in methods unavailable for this origin');
 }
 
-export async function sendEmailLink(email: string) {
+export async function sendEmailLink(email: string, resumeLocalHandoff = false) {
   assertSignInOrigin();
   await sendSignInLinkToEmail(clientAuth(), email, {
-    url: window.location.origin + '/auth/email',
+    url:
+      window.location.origin +
+      '/auth/email' +
+      (resumeLocalHandoff ? '?heaMcpResume=1' : ''),
     handleCodeInApp: true,
   });
 }
