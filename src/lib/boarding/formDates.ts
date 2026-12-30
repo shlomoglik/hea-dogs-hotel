@@ -43,6 +43,7 @@ export function errorField(
       return dateError({ ...dates, eHour: '' }) === 'invalidTime'
         ? 'sHour'
         : 'eHour';
+    case 'boardingHelp':
     case 'reversedDates':
       return 'endDate';
     case 'pastDate':

@@ -1,3 +1,4 @@
+import { demoProject } from '../firebase/target';
 import type { IStatus, IRole } from './model';
 
 export const capabilities = [
@@ -43,6 +44,8 @@ export const decisionKey = (status: IStatus) =>
 export function settingsAllowed({ role, capabilities: c }: Access) {
   return (
     role === 'admin' ||
+    (process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject &&
+      c.includes('notifyReview')) ||
     c.some((k) =>
       [
         'manageHours',
@@ -65,7 +68,10 @@ export function allowedPage(path: string, access: Access) {
     case '/app/admin/settings/breeds':
       return c.includes('manageBreeds');
     case '/app/admin/settings/booking-notification':
-      return c.includes('notifyReview');
+      return (
+        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject &&
+        c.includes('notifyReview')
+      );
     case '/app/admin/settings/terms':
       return c.includes('termsRead');
     case '/app/admin/settings/access':

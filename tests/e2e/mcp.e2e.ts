@@ -5,9 +5,20 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { startEmulator } from '../../scripts/mcp/emulator';
 import { client, issuer, scopes } from '../../scripts/mcp/grants';
 import type { IAudit } from '../../scripts/mcp/tools';
+import { shiftMonth } from '../../src/lib/boarding/calendar';
 import { hotelDay, moveDay } from '../../src/lib/boarding/dates';
+import { customerSignal, reviewSignal } from '../../src/lib/boarding/signals';
 import admin from '../../src/lib/firebase/admin';
-import { labels, open, login, token, seed, capture } from './helpers';
+import {
+  labels,
+  open,
+  login,
+  token,
+  seed,
+  capture,
+  selectMixedBreed,
+  enterDogAge,
+} from './helpers';
 import { assertIsolated } from '../isolated';
 
 assertIsolated();
@@ -155,7 +166,23 @@ test('MCP is opt-in and rejects unverified accounts, cross-resource grants, revo
   expect(await reader.call('submit_booking', {}, true)).toEqual({
     error: 'forbidden',
   });
+  // A settings-only delegate still has a customer workspace, but cannot
+  // continue an existing assistant session or start a new one.
+  const manager = await token('demo-manager');
+  const setAccess = (revision: number, capabilities: string[]) =>
+    request.post('/api/admin/access/change', {
+      headers: { Authorization: 'Bearer ' + manager },
+      data: { uid, revision, capabilities },
+    });
+  expect((await setAccess(0, ['termsRead'])).status()).toBe(200);
+  expect(await httpStatus(grant)).toBe(401);
+  await expect(adapter.authorize(identity, options())).rejects.toThrow(
+    'account_unavailable',
+  );
+  expect((await setAccess(1, ['deskRead'])).status()).toBe(200);
+  expect(await httpStatus(grant)).toBe(401);
   adapter.revoke(grant);
+  expect((await setAccess(2, [])).status()).toBe(200);
   expect(await httpStatus(grant)).toBe(401);
   const fresh = await adapter.authorize(identity, options());
   now += 5 * 60 * 1000;
@@ -363,7 +390,10 @@ for (const lang of ['he', 'en'] as const) {
       'MCP draft opens in HEA and only the signed-in customer can acknowledge in ' +
         variant,
       async ({ browser, request }) => {
-        const { sdk, uid, input, dogName } = await fixture(request, variant);
+        const { sdk, uid, input, dogName, identity } = await fixture(
+          request,
+          variant,
+        );
         const text = lang === 'he' ? 'בדיקה בלבד' : 'Synthetic test only';
         const version = 'test-' + lang;
         const pin = {
@@ -381,6 +411,19 @@ for (const lang of ['he', 'en'] as const) {
           });
           await agreement.create({ required: true, active: { [lang]: pin } });
           const draft = await sdk.call('create_booking_draft', input);
+          const editor = await connect(
+            await adapter.authorize(identity, options(['drafts:update'])),
+          );
+          const edit = {
+            id: draft.id,
+            revision: 1,
+            idempotencyKey: 'browser-edit',
+            changes: {
+              notes: lang === 'he' ? 'טיוטה מעודכנת' : 'Updated draft',
+            },
+          };
+          const updated = await editor.call('update_booking_draft', edit);
+          expect(updated).toEqual({ ...draft, revision: 2 });
           await login(page, lang, uid);
           await page
             .getByRole('navigation')
@@ -394,15 +437,17 @@ for (const lang of ['he', 'en'] as const) {
           );
           await link.click();
           await expect(page).toHaveURL(draft.url);
-          await page.goto(draft.url);
-          await expect(page.getByText(input.notes)).toBeVisible();
+          await page.goto(updated.url);
+          await expect(page.getByText(edit.changes.notes)).toBeVisible();
           await expect(
             page.getByRole('button', { name: t('viewCopy') }),
           ).toHaveCount(0);
           await capture(page, variant + '-assisted-draft');
           await page.getByRole('button', { name: t('edit') }).click();
           await expect(page.locator('.agreementText')).toHaveText(text);
-          await expect(page.getByLabel(t('notes'))).toHaveValue(input.notes);
+          await expect(page.getByLabel(t('notes'))).toHaveValue(
+            edit.changes.notes,
+          );
           const ack = page.getByRole('checkbox', {
             name: new RegExp(t('acknowledge')),
           });
@@ -422,14 +467,14 @@ for (const lang of ['he', 'en'] as const) {
           expect(submitted).toMatchObject({
             ownerId: uid,
             acknowledgement: { locale: lang, ...pin },
-            revision: 2,
+            revision: 3,
             status: 'send_for_confirmation',
           });
           expect(await sdk.call('create_booking_draft', input)).toEqual(draft);
           expect((await doc.get()).data()).toEqual(submitted);
           expect(await sdk.call('booking_status', { id: draft.id })).toEqual({
             ...draft,
-            revision: 2,
+            revision: 3,
             status: 'send_for_confirmation',
           });
           expect(failures).toEqual([]);
@@ -622,7 +667,7 @@ for (const lang of ['he', 'en'] as const) {
       const identity = await verified(uid);
       const grant = await adapter.authorize(
         identity,
-        options(['dogs:create', 'dogs:update']),
+        options(['dogs:create', 'dogs:update', 'dogs:profile:read']),
       );
       const sdk = await connect(grant);
       const t = labels(lang);
@@ -646,6 +691,19 @@ for (const lang of ['he', 'en'] as const) {
         error: 'conflict',
       });
 
+      const fromMcp = await sdk.call('get_my_dog_profile', {
+        dogId: created.id,
+      });
+      expect(fromMcp).toEqual({
+        id: created.id,
+        revision: 1,
+        dogName: input.dogName,
+        dogBread: input.dogBread,
+        dogGender: input.dogGender,
+        breedSelection: input.breedSelection,
+        ageEvidence: { ...input.ageDeclaration, version: 1, asOf: hotelDay() },
+        url: 'http://127.0.0.1:3300/app/dogs/' + created.id,
+      });
       const headers = { Authorization: 'Bearer ' + identity };
       const list = async () => {
         const result = await request.get('/api/dogs', { headers });
@@ -686,7 +744,7 @@ for (const lang of ['he', 'en'] as const) {
         ).toContainText('4');
         const target = {
           dogId: created.id,
-          revision: 1,
+          revision: fromMcp.revision,
           idempotencyKey: randomUUID(),
           dogName: 'Demo Meadow',
           dogBread: breed,
@@ -781,6 +839,631 @@ for (const lang of ['he', 'en'] as const) {
       } finally {
         await context.close();
         await db.doc('breedSuggestions/' + suggestion).delete();
+      }
+    },
+  );
+}
+
+test('a scoped MCP patch edits only an owned draft and shares the form revision check', async ({
+  request,
+}) => {
+  const a = await fixture(request, 'edit-left');
+  const b = await fixture(request, 'edit-right');
+  const { id, url } = await a.sdk.call('create_booking_draft', {
+    ...a.input,
+    sHour: '10:30',
+    eHour: '11:45',
+  });
+  const headers = { Authorization: 'Bearer ' + a.identity };
+  const owner = db.doc('workspace/' + a.uid);
+  const ref = owner.collection('invitations').doc(id);
+  const initial = (await ref.get()).data()!;
+  const customerMarker = db.doc(customerSignal(a.uid));
+  const staffMarker = db.doc(reviewSignal);
+  const originalCustomer = (await customerMarker.get()).data();
+  const originalStaff = (await staffMarker.get()).data();
+  const job = db
+    .collection('managerNotificationJobs')
+    .doc(createHash('sha256').update(ref.path).digest('hex'));
+  const tool = 'update_booking_draft';
+  const grant = await adapter.authorize(a.identity, options(['drafts:update']));
+  const editor = await connect(grant);
+  const other = await connect(
+    await adapter.authorize(b.identity, options(['drafts:update'])),
+  );
+  expect(await editor.names()).toEqual([tool]);
+  const intent = {
+    id,
+    revision: 1,
+    idempotencyKey: 'patch-intent-1',
+    changes: { notes: 'Updated local draft note' },
+  };
+  expect(await a.sdk.call(tool, intent, true)).toEqual({ error: 'forbidden' });
+  expect(await other.call(tool, intent, true)).toEqual({ error: 'notFound' });
+  expect(await editor.call('booking_status', { id }, true)).toEqual({
+    error: 'forbidden',
+  });
+  for (const changes of [
+    {},
+    { status: 'confirmed' },
+    { status: 'send_for_confirmation' },
+    { status: 'cancelled' },
+    { ownerId: b.uid },
+    { ownerName: 'Not allowed' },
+    { acknowledgement: { locale: 'en' } },
+  ])
+    expect(await editor.call(tool, { ...intent, changes }, true)).toEqual({
+      error: 'invalid',
+    });
+  for (const [changes, error] of [
+    [{ endDate: hotelDay() }, 'reversedDates'],
+    [{ sHour: '25:00' }, 'invalidTime'],
+    [{ dogIds: b.input.dogIds }, 'invalidDog'],
+  ] as const)
+    expect(await editor.call(tool, { ...intent, changes }, true)).toEqual({
+      error,
+    });
+
+  await expect(ref.get().then((value) => value.data())).resolves.toEqual(
+    initial,
+  );
+  expect((await owner.collection('draftEditRequests').get()).empty).toBe(true);
+  expect((await customerMarker.get()).data()).toEqual(originalCustomer);
+  expect((await staffMarker.get()).data()).toEqual(originalStaff);
+  expect((await job.get()).exists).toBe(false);
+  expect((await ref.collection('bookingEmails').get()).empty).toBe(true);
+
+  const [result, replay] = await Promise.all([
+    editor.call(tool, intent),
+    editor.call(tool, intent),
+  ]);
+  expect(result).toEqual({ id, url, revision: 2 });
+  expect(replay).toEqual(result);
+  expect((await ref.get()).data()).toEqual({
+    ...initial,
+    notes: intent.changes.notes,
+    revision: 2,
+  });
+  expect((await owner.collection('draftEditRequests').get()).size).toBe(1);
+  expect(
+    await editor.call(
+      tool,
+      { ...intent, changes: { notes: 'Different intent' } },
+      true,
+    ),
+  ).toEqual({ error: 'conflict' });
+  expect(
+    await editor.call(
+      tool,
+      { ...intent, idempotencyKey: 'different-key' },
+      true,
+    ),
+  ).toEqual({ error: 'conflict' });
+  expect((await staffMarker.get()).data()).toEqual(originalStaff);
+  expect((await job.get()).exists).toBe(false);
+  expect((await ref.collection('bookingEmails').get()).empty).toBe(true);
+
+  const editThroughForm = (revision: number) =>
+    request.patch('/api/invitation/update', {
+      headers,
+      data: {
+        id,
+        revision,
+        ownerName: a.profile.ownerName,
+        phone: a.profile.phone,
+        identityNumber: a.profile.identityNumber,
+        dogIds: a.input.dogIds,
+        startDate: a.input.startDate,
+        endDate: a.input.endDate,
+        status: 'draft',
+        sHour: initial.sHour,
+        eHour: initial.eHour,
+        notes: 'Saved by HEA',
+      },
+    });
+  expect((await editThroughForm(1)).status()).toBe(409);
+  expect((await editThroughForm(2)).ok()).toBe(true);
+  expect(await editor.call(tool, intent)).toEqual(result);
+  expect((await ref.get()).get('notes')).toBe('Saved by HEA');
+
+  const additional = await request.post('/api/dogs/create', {
+    headers,
+    data: [
+      {
+        dogName: 'Synthetic second dog',
+        dogAge: '3',
+        dogGender: 'Male',
+        dogBread: 'Mixed',
+      },
+    ],
+  });
+  expect(additional.ok()).toBe(true);
+  const { ids } = await additional.json();
+  const revisedEnd = moveDay(hotelDay(), 16);
+  expect(
+    await editor.call(tool, {
+      ...intent,
+      revision: 3,
+      idempotencyKey: 'dates-and-dogs-edit',
+      changes: { endDate: revisedEnd, eHour: '', dogIds: ids },
+    }),
+  ).toEqual({ id, url, revision: 4 });
+  expect((await ref.get()).data()).toMatchObject({
+    startDate: initial.startDate,
+    endDate: revisedEnd,
+    sHour: initial.sHour,
+    eHour: '',
+    notes: 'Saved by HEA',
+    dogs: [{ id: ids[0], dogName: 'Synthetic second dog' }],
+  });
+
+  await ref.update({ archived: true });
+  expect(
+    await editor.call(
+      tool,
+      { ...intent, revision: 4, idempotencyKey: 'archived-intent' },
+      true,
+    ),
+  ).toEqual({ error: 'invalidState' });
+  await ref.update({ archived: false, status: 'confirmed' });
+  const committed = (await ref.get()).data();
+  expect(
+    await editor.call(
+      tool,
+      { ...intent, revision: 4, idempotencyKey: 'committed-intent' },
+      true,
+    ),
+  ).toEqual({ error: 'invalidState' });
+  expect(await editor.call(tool, intent, true)).toEqual({
+    error: 'invalidState',
+  });
+  expect((await ref.get()).data()).toEqual(committed);
+  const body = JSON.stringify({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: { name: tool, arguments: intent },
+  });
+  await expect(httpStatus(undefined, undefined, body)).resolves.toBe(401);
+  adapter.revoke(grant);
+  await expect(httpStatus(grant, undefined, body)).resolves.toBe(401);
+  expect(JSON.stringify(log)).not.toContain(intent.changes.notes);
+});
+
+test('discover bookings and prepare a draft with regular handoff suggestions', async ({
+  request,
+  browser,
+}) => {
+  const owner = await fixture(request, 'discovery-owner');
+  const other = await fixture(request, 'discovery-other');
+  const records = db
+    .collection('workspace')
+    .doc(owner.uid)
+    .collection('invitations');
+  const first = await owner.sdk.call('create_booking_draft', owner.input);
+  const second = await owner.sdk.call('create_booking_draft', {
+    ...owner.input,
+    idempotencyKey: randomUUID(),
+  });
+  const archived = await owner.sdk.call('create_booking_draft', {
+    ...owner.input,
+    idempotencyKey: randomUUID(),
+  });
+  await records.doc(archived.id).update({ archived: true });
+  const foreign = await other.sdk.call('create_booking_draft', other.input);
+  const grant = await adapter.authorize(
+    owner.identity,
+    options([
+      'bookings:discover',
+      'handoffs:read',
+      'drafts:create',
+      'drafts:update',
+    ]),
+  );
+  const planner = await connect(grant);
+  expect(await owner.sdk.call('find_my_bookings', {}, true)).toEqual({
+    error: 'forbidden',
+  });
+  expect(
+    await owner.sdk.call('suggest_handoff', { handoff: 'arrival' }, true),
+  ).toEqual({ error: 'forbidden' });
+  expect(await planner.names()).toEqual([
+    'find_my_bookings',
+    'suggest_handoff',
+    'create_booking_draft',
+    'update_booking_draft',
+  ]);
+  const before = (await records.get()).docs.map((doc) => doc.data());
+  const filter = {
+    from: owner.input.startDate,
+    through: owner.input.startDate,
+    status: 'draft',
+    limit: 1,
+  };
+  const page = await planner.call('find_my_bookings', filter);
+  const next = await planner.call('find_my_bookings', {
+    ...filter,
+    after: page.next,
+  });
+  expect(new Set([page.bookings[0].id, next.bookings[0].id])).toEqual(
+    new Set([first.id, second.id]),
+  );
+  for (const row of [...page.bookings, ...next.bookings]) {
+    expect(row).toEqual({
+      id: row.id,
+      startDate: owner.input.startDate,
+      endDate: owner.input.endDate,
+      sHour: '',
+      eHour: '',
+      status: 'draft',
+      revision: 1,
+      url: 'http://127.0.0.1:3300/app/invitations/' + row.id,
+    });
+  }
+  expect(
+    await planner.call('find_my_bookings', { status: 'confirmed' }),
+  ).toEqual({ bookings: [], next: null });
+  expect(JSON.stringify(await planner.call('find_my_bookings'))).not.toContain(
+    foreign.id,
+  );
+  expect(
+    await planner.call('find_my_bookings', { ownerId: other.uid }, true),
+  ).toEqual({ error: 'invalid' });
+  expect(
+    await planner.call('find_my_bookings', { from: '2026-02-30' }, true),
+  ).toEqual({ error: 'invalid' });
+  expect(await planner.call('find_my_bookings', { limit: 21 }, true)).toEqual({
+    error: 'invalid',
+  });
+
+  // Reserve month +11 for this suite. Earlier browser suites keep revision
+  // records for dated overrides in months +2 through +10.
+  const closed = shiftMonth(hotelDay(), 11).slice(0, 7) + '-08';
+  const appointment = moveDay(closed, 1);
+  const arrival = moveDay(closed, 2);
+  const pickup = moveDay(closed, 3);
+  const days = db.collection('settings/openingHours/days');
+  const regular = {
+    kind: 'regular',
+    handoff: 'both',
+    start: '09:17',
+    end: '11:00',
+  };
+  const rules = [
+    { day: closed, windows: [] },
+    { day: appointment, windows: [{ ...regular, kind: 'appointment' }] },
+    { day: arrival, windows: [regular] },
+    { day: pickup, windows: [regular] },
+  ];
+  const restriction = db.doc('settings/calendar/restrictions/' + pickup);
+  let scheduleCreated = false;
+  let restrictionCreated = false;
+  const { page: ui, context } = await open(browser, 'en', false);
+  try {
+    const setup = db.batch();
+    for (const rule of rules)
+      setup.create(days.doc(rule.day), { ...rule, revision: 1 });
+    await setup.commit();
+    scheduleCreated = true;
+    expect(
+      await planner.call(
+        'suggest_handoff',
+        { handoff: 'arrival', date: '2028-02-30' },
+        true,
+      ),
+    ).toEqual({ error: 'invalid' });
+    expect(
+      await planner.call(
+        'suggest_handoff',
+        { handoff: 'arrival', date: pickup, opposite: { date: arrival } },
+        true,
+      ),
+    ).toEqual({ error: 'reversedDates' });
+    const unconfigured = await planner.call('suggest_handoff', {
+      handoff: 'pickup',
+      date: moveDay(closed, 20),
+    });
+    expect(unconfigured).toMatchObject({
+      requested: { kind: 'unconfigured' },
+      slot: null,
+    });
+    const arrive = await planner.call('suggest_handoff', {
+      handoff: 'arrival',
+      date: closed,
+    });
+    expect(arrive).toMatchObject({
+      requested: { kind: 'closed' },
+      slot: { date: arrival, time: '09:17' },
+      capacityChecked: false,
+      timeZone: 'Asia/Jerusalem',
+    });
+    const collect = await planner.call('suggest_handoff', {
+      handoff: 'pickup',
+      date: appointment,
+      time: '09:30',
+      opposite: arrive.slot,
+    });
+    expect(collect).toMatchObject({
+      requested: { timeStatus: 'appointment-required' },
+      slot: { date: arrival, time: '09:18' },
+      stayRestrictionsChecked: true,
+    });
+    const pickupSuggestion = await planner.call('suggest_handoff', {
+      handoff: 'pickup',
+      date: pickup,
+      opposite: arrive.slot,
+    });
+    expect(pickupSuggestion.slot).toEqual({ date: pickup, time: '09:17' });
+    await restriction.create({
+      day: pickup,
+      mode: 'departuresOnly',
+      reason: 'Private fixture reason',
+      revision: 1,
+    });
+    restrictionCreated = true;
+    expect(
+      await planner.call('suggest_handoff', {
+        handoff: 'pickup',
+        date: pickup,
+        opposite: arrive.slot,
+      }),
+    ).toMatchObject({ slot: null });
+    await restriction.delete();
+    restrictionCreated = false;
+    expect((await records.get()).docs.map((doc) => doc.data())).toEqual(before);
+
+    const t = labels('en');
+    await login(ui, 'en', owner.uid);
+    await ui.getByRole('link', { name: t('newBooking') }).click();
+    await ui.getByLabel(t('startDate')).fill(closed);
+    await ui.getByLabel(t('endDate')).fill(pickup);
+    await ui.getByRole('button', { name: t('pickArrivalDate') }).click();
+    const dialog = ui.getByRole('dialog', { name: t('pickArrivalDate') });
+    await dialog
+      .getByRole('button', { name: 'Find next regular time' })
+      .click();
+    await expect(
+      dialog.getByText(arrive.slot.time, { exact: true }),
+    ).toBeVisible();
+
+    const prepared = await planner.call('create_booking_draft', {
+      ...owner.input,
+      idempotencyKey: randomUUID(),
+      startDate: arrive.slot.date,
+      sHour: arrive.slot.time,
+      endDate: pickupSuggestion.slot.date,
+      eHour: pickupSuggestion.slot.time,
+    });
+    const updated = await planner.call('update_booking_draft', {
+      id: prepared.id,
+      revision: 1,
+      idempotencyKey: randomUUID(),
+      changes: { notes: 'Prepared with HEA hours' },
+    });
+    expect(updated).toMatchObject({
+      id: prepared.id,
+      url: prepared.url,
+      revision: 2,
+    });
+    await ui.goto(updated.url);
+    await expect(ui.getByText('Prepared with HEA hours')).toBeVisible();
+    await capture(ui, 'mcp-booking-discovery-draft');
+    expect(
+      await planner.call('submit_booking', { id: prepared.id }, true),
+    ).toEqual({ error: 'forbidden' });
+    expect((await records.doc(prepared.id).get()).data()).toMatchObject({
+      status: 'draft',
+      revision: 2,
+    });
+    expect(
+      (await records.doc(prepared.id).get()).get('acknowledgement'),
+    ).toBeUndefined();
+    adapter.revoke(grant);
+    expect(await httpStatus(grant)).toBe(401);
+    const expiring = await adapter.authorize(
+      owner.identity,
+      options(['bookings:discover', 'handoffs:read']),
+    );
+    now += 6 * 60 * 1000;
+    expect(await httpStatus(expiring)).toBe(401);
+  } finally {
+    try {
+      const cleanup = db.batch();
+      if (restrictionCreated) cleanup.delete(restriction);
+      if (scheduleCreated)
+        for (const rule of rules) cleanup.delete(days.doc(rule.day));
+      await cleanup.commit();
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+for (const lang of ['he', 'en'] as const) {
+  test(
+    'agent reads and edits an existing HEA dog profile · ' + lang,
+    async ({ browser }) => {
+      const uid = 'demo-existing-agent-dog-' + lang;
+      const otherUid = 'demo-existing-agent-dog-other-' + lang;
+      owners.add(uid);
+      const identity = await verified(uid);
+      const otherIdentity = await verified(otherUid);
+      const grant = await adapter.authorize(
+        identity,
+        options(['dogs:read', 'dogs:profile:read', 'dogs:update']),
+      );
+      const workspace = db.collection('workspace').doc(uid);
+      const sdk = await connect(grant);
+      const namesOnly = await connect(
+        await adapter.authorize(identity, options(['dogs:read'])),
+      );
+      const other = await connect(
+        await adapter.authorize(
+          otherIdentity,
+          options(['dogs:profile:read', 'dogs:update']),
+        ),
+      );
+      const t = labels(lang);
+      const { context, page } = await open(browser, lang, lang === 'he');
+      try {
+        await login(page, lang, uid);
+        await page
+          .getByRole('link', { name: t('addDog'), exact: true })
+          .click();
+        await page.getByLabel(t('dogName')).fill('Maple UI');
+        await selectMixedBreed(page, lang);
+        await page.getByRole('combobox', { name: t('dogGender') }).click();
+        await page
+          .getByRole('option', { name: t('Female'), exact: true })
+          .click();
+        await enterDogAge(page, lang, '2');
+        await page
+          .getByLabel(t('care'), { exact: true })
+          .fill('Private care fixture');
+        const created = page.waitForResponse('**/api/dogs/create');
+        await page
+          .getByRole('button', { name: t('addDog'), exact: true })
+          .click();
+        expect((await created).ok()).toBe(true);
+
+        const listing = await sdk.call('list_my_dogs');
+        const [{ id }] = listing.dogs;
+        expect(listing).toEqual({ dogs: [{ id, dogName: 'Maple UI' }] });
+        const ref = workspace.collection('dogs').doc(id);
+        const before = (await ref.get()).data();
+        expect(
+          await namesOnly.call('get_my_dog_profile', { dogId: id }, true),
+        ).toEqual({ error: 'forbidden' });
+        expect(
+          await other.call('get_my_dog_profile', { dogId: id }, true),
+        ).toEqual({ error: 'invalidDog' });
+        const profile = await sdk.call('get_my_dog_profile', { dogId: id });
+        expect(profile).toEqual({
+          id,
+          revision: 1,
+          dogName: 'Maple UI',
+          dogGender: 'Female',
+          dogBread: lang === 'he' ? 'מעורב' : 'Mixed breed',
+          breedSelection: { origin: 'catalog', id: 'mixed' },
+          ageEvidence: {
+            version: 1,
+            kind: 'reported',
+            years: 2,
+            months: 0,
+            asOf: hotelDay(),
+          },
+          url: 'http://127.0.0.1:3300/app/dogs/' + id,
+        });
+        expect((await ref.get()).data()).toEqual(before);
+        const edit = {
+          dogId: id,
+          revision: profile.revision,
+          idempotencyKey: randomUUID(),
+          dogName: 'Maple edited',
+          dogBread: 'Unknown breed',
+          breedSelection: { origin: 'catalog', id: 'unknown' },
+          ageDeclaration: { kind: 'birth-month', month: '2024-02' },
+        };
+        expect(await other.call('update_dog', edit, true)).toEqual({
+          error: 'invalidDog',
+        });
+        expect(await namesOnly.call('update_dog', edit, true)).toEqual({
+          error: 'forbidden',
+        });
+        expect((await ref.get()).data()).toEqual(before);
+        expect(await sdk.call('update_dog', edit)).toEqual({ id, revision: 2 });
+        const after = (await ref.get()).data();
+        expect(await sdk.call('update_dog', edit)).toEqual({ id, revision: 2 });
+        expect(
+          await sdk.call(
+            'update_dog',
+            { ...edit, idempotencyKey: randomUUID() },
+            true,
+          ),
+        ).toEqual({ error: 'conflict' });
+        expect((await ref.get()).data()).toEqual(after);
+        expect(
+          await sdk.call('get_my_dog_profile', { dogId: id }),
+        ).toMatchObject({
+          revision: 2,
+          dogName: edit.dogName,
+          breedSelection: edit.breedSelection,
+          ageEvidence: { ...edit.ageDeclaration, version: 1 },
+        });
+        await page.goto(profile.url);
+        await expect(page.getByLabel(t('dogName'))).toHaveValue(edit.dogName);
+        await expect(page.locator('textarea[name="care"]')).toHaveValue(
+          'Private care fixture',
+        );
+        await expect(
+          page.getByRole('button', { name: t('dogBread') + ' Unknown breed' }),
+        ).toBeVisible();
+        await page.getByRole('button', { name: t('dogAge') + ':' }).click();
+        const age = page.getByRole('dialog', { name: t('chooseDogAge') });
+        await expect(
+          age.getByLabel(t('ageBirthMonth'), { exact: true }),
+        ).toHaveValue('2024-02');
+        await page.keyboard.press('Escape');
+        await capture(page, lang + '-mcp-existing-dog', true);
+        expect(
+          log.filter(
+            (event) =>
+              event.action === 'get_my_dog_profile' && event.outcome === 'read',
+          ),
+        ).toEqual([
+          expect.objectContaining({ actor: uid, target: id, revision: 1 }),
+          expect.objectContaining({ actor: uid, target: id, revision: 2 }),
+        ]);
+        expect(JSON.stringify(log)).not.toContain('Private care fixture');
+
+        // Imported records can have neither structured field.
+        const legacy = workspace.collection('dogs').doc('legacy');
+        await legacy.create({
+          dogName: 'Legacy fixture',
+          dogBread: 'Legacy breed',
+          dogAge: 'About four',
+          dogGender: 'Male',
+        });
+        const old = await sdk.call('get_my_dog_profile', { dogId: legacy.id });
+        expect(old).toMatchObject({
+          revision: 0,
+          breedSelection: null,
+          ageEvidence: null,
+        });
+        expect(JSON.stringify(old)).not.toContain('About four');
+        await sdk.call('update_dog', {
+          dogId: legacy.id,
+          revision: old.revision,
+          dogName: 'Legacy renamed',
+          idempotencyKey: randomUUID(),
+        });
+        expect((await legacy.get()).data()).toMatchObject({
+          dogAge: 'About four',
+          dogBread: 'Legacy breed',
+        });
+        expect((await legacy.get()).get('ageEvidence')).toBeUndefined();
+        expect((await legacy.get()).get('breedSelection')).toBeUndefined();
+
+        const request = JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name: 'update_dog',
+            arguments: { ...edit, revision: 2, idempotencyKey: randomUUID() },
+          },
+        });
+        adapter.revoke(grant);
+        expect(await httpStatus(grant, undefined, request)).toBe(401);
+        const expiring = await adapter.authorize(
+          identity,
+          options(['dogs:profile:read', 'dogs:update']),
+        );
+        now += 6 * 60 * 1000;
+        expect(await httpStatus(expiring, undefined, request)).toBe(401);
+        expect((await ref.get()).data()).toEqual(after);
+      } finally {
+        await context.close();
       }
     },
   );

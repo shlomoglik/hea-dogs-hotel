@@ -86,3 +86,9 @@ export function displayTimestamp(timestamp: string, locale: ILocale) {
     timeStyle: 'short',
   }).format(new Date(timestamp));
 }
+
+export type Service = 'dayCare' | 'boarding';
+export function serviceFor(stay: IStay): Service | 'unknownService' {
+  if (dateError(stay)) return 'unknownService';
+  return stay.startDate === stay.endDate ? 'dayCare' : 'boarding';
+}

@@ -3,7 +3,6 @@ import SignInMethods from './SignInMethods';
 import { privatePhotosEnabled } from '@/lib/firebase/featureFlags';
 import ProfileAvatar from './ProfileAvatar';
 import Button from '@mui/material/Button';
-import Box from '@mui/material/Box';
 import { useState, type FormEvent } from 'react';
 import { useUserContext } from '@/lib/context/userContext';
 import { api } from '@/lib/boarding/client';
@@ -82,24 +81,20 @@ export default function UserProfileForm() {
   return (
     <div className='narrow'>
       <Heading title='profile' />
-      {privatePhotosEnabled && (
-        <ProfileAvatar key={user.uid} />
-      )}
-      <form className='stack' noValidate onSubmit={submit}>
-        <Panel title='contact'>
-          <ContactFields profile={initial} />
-        </Panel>
-        <FormActions busy={action.busy} error={action.error}>
-          <Button type='submit' disabled={action.busy} variant='contained'>
-            {t('save')}
-          </Button>
-        </FormActions>
-      </form>
-      {signInMethodsEnabled && (
-        <Box sx={{ mt: 2.5 }}>
-          <SignInMethods />
-        </Box>
-      )}
+      <div className='stack'>
+        {privatePhotosEnabled && <ProfileAvatar key={user.uid} />}
+        {signInMethodsEnabled && <SignInMethods />}
+        <form className='stack' noValidate onSubmit={submit}>
+          <Panel title='contact'>
+            <ContactFields profile={initial} />
+          </Panel>
+          <FormActions busy={action.busy} error={action.error}>
+            <Button type='submit' disabled={action.busy} variant='contained'>
+              {t('save')}
+            </Button>
+          </FormActions>
+        </form>
+      </div>
     </div>
   );
 }

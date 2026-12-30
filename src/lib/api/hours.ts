@@ -82,12 +82,11 @@ async function handoffRules(
   return { rules, isKnown };
 }
 
-export async function readHandoffMonth(
+export async function readHandoffDays(
   db: Firestore,
-  month: string,
+  dates: string[],
   handoff: Handoff,
 ) {
-  const { days: dates } = dayList(month + '-01');
   const { rules, isKnown } = await handoffRules(db, db, dates);
   return Object.fromEntries(
     dates.map((date) => [
@@ -97,6 +96,15 @@ export async function readHandoffMonth(
         : { kind: 'schedule-needs-review' },
     ]),
   ) as HandoffMonth;
+}
+
+export async function readHandoffMonth(
+  db: Firestore,
+  month: string,
+  handoff: Handoff,
+) {
+  const { days: dates } = dayList(month + '-01');
+  return readHandoffDays(db, dates, handoff);
 }
 
 // Read the same documents updated by the manager, including absent overrides.

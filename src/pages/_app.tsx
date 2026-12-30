@@ -56,7 +56,10 @@ function Account({ user, children }: PropsWithChildren<{ user: User }>) {
     </UserProvider>
   );
 }
-function Shell({ children }: PropsWithChildren) {
+function Shell({
+  children,
+  handoffLogin,
+}: PropsWithChildren<{ handoffLogin?: boolean }>) {
   const { lang } = useLanguage();
   const { pathname } = useRouter();
   const { loading, failed, user } = useAuth();
@@ -105,7 +108,7 @@ function Shell({ children }: PropsWithChildren) {
             {children}
           </Account>
         ) : (
-          <LoginModal />
+          <LoginModal handoffLogin={handoffLogin} />
         )}
       </div>
     </ThemeProvider>
@@ -119,7 +122,7 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name='viewport' content='width=device-width, initial-scale=1' />
         <link rel='icon' href='/hea.svg' type='image/svg+xml' />
       </Head>
-      <Shell>
+      <Shell handoffLogin={pageProps.mcpHandoffLogin === true}>
         <Component {...pageProps} />
       </Shell>
     </LocaleProvider>

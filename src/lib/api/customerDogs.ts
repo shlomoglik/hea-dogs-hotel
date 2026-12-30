@@ -1,5 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { z } from 'zod';
+import { breedSelectionSchema } from '../boarding/breedSelection';
+import { dogAgeEvidenceSchema } from '../boarding/dogAge';
 import { hotelDay } from '../boarding/dates';
 import { dogProfileWriteSchema, hasDogAge } from '../boarding/dogProfileWrite';
 import { checkRevision, keySchema, revisionSchema } from '../boarding/model';
@@ -84,5 +86,35 @@ export function updateOwnDog(
     }
     tx.update(ref, changes);
     return { id: ref.id };
+  });
+}
+
+const dogEditProfile = z.strictObject({
+  id: keySchema,
+  revision: revisionSchema,
+  dogName: z.string(),
+  dogBread: z.string(),
+  dogGender: dogProfileWriteSchema.shape.dogGender.nullable(),
+  breedSelection: breedSelectionSchema.nullable(),
+  ageEvidence: dogAgeEvidenceSchema.nullable(),
+});
+export type DogEditProfile = z.output<typeof dogEditProfile>;
+
+export async function getOwnDogEditProfile(
+  { db, actor }: ICustomerContext,
+  id: string,
+): Promise<DogEditProfile> {
+  const dog = readDog(
+    await dogsFor(db, actor.uid).doc(keySchema.parse(id)).get(),
+  );
+  const gender = dogProfileWriteSchema.shape.dogGender.safeParse(dog.dogGender);
+  return dogEditProfile.parse({
+    id: dog.id,
+    revision: dog.revision,
+    dogName: dog.dogName,
+    dogBread: dog.dogBread,
+    dogGender: gender.success ? gender.data : null,
+    breedSelection: dog.breedSelection ?? null,
+    ageEvidence: dog.ageEvidence ?? null,
   });
 }

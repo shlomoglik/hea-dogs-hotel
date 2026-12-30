@@ -611,3 +611,55 @@ for (const lang of ['he', 'en'] as const) {
     );
   }
 }
+
+test('a registered publisher can activate without editing, policy, desk or user administration', async ({
+  request,
+}) => {
+  const uid = 'demo-limited-publisher';
+  const delegate = await session(request, uid);
+  const owner = await session(request, 'demo-manager');
+  const editor = await session(request, manager);
+  async function assign(revision: number, capabilities: string[]) {
+    expect(
+      (
+        await owner.call('admin/access/change', { uid, revision, capabilities })
+      ).status(),
+    ).toBe(200);
+  }
+  await assign(0, ['termsRead', 'termsPublish']);
+  const proposal = save(
+    await editor.editor(),
+    'en',
+    'limited',
+    'Synthetic limited copy',
+  );
+  expect((await delegate.change(proposal)).status()).toBe(403);
+  expect((await editor.change(proposal)).status()).toBe(200);
+  const state = await delegate.editor();
+  expect((await delegate.change(activate(state, 'en'))).status()).toBe(200);
+  const current = await delegate.editor();
+  expect(current.required).toBe(false);
+  expect((await delegate.change(requireConsent(current, true))).status()).toBe(
+    403,
+  );
+  for (const path of [
+    'admin/access',
+    'admin/check',
+    'admin/invitations',
+    'admin/users',
+    'admin/hours',
+  ])
+    expect((await delegate.call(path)).status()).toBe(403);
+  await assign(1, ['termsRead', 'termsPolicy']);
+  expect((await delegate.change(activate(state, 'en'))).status()).toBe(403);
+  expect((await delegate.change(requireConsent(current, true))).status()).toBe(
+    200,
+  );
+  await assign(2, []);
+  expect((await delegate.call('admin/agreements/editor')).status()).toBe(403);
+  expect(
+    (
+      await delegate.change(requireConsent(await owner.editor(), false))
+    ).status(),
+  ).toBe(403);
+});

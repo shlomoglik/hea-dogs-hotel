@@ -1,3 +1,5 @@
+import { ManagerNotificationPreference } from '@/lib/components/ManagerNotificationPreference/ManagerNotificationPreference';
+import { demoProject } from '@/lib/firebase/target';
 import { DateTimeField } from '@/lib/components/common/StayField';
 import { calendarDate } from '@/lib/boarding/formDates';
 import { ChoiceField } from '@/lib/components/common/ChoiceField';
@@ -5,6 +7,7 @@ import { AgreementSettings } from '@/lib/components/Agreements/Agreements';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Button from '@mui/material/Button';
+import Box from '@mui/material/Box';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
 import { useUserContext } from '@/lib/context/userContext';
 import { useResource, api } from '@/lib/boarding/client';
@@ -179,6 +182,12 @@ export default function Settings() {
           </Button>
         )}
       </div>
+      {c.includes('notifyReview') &&
+        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject && (
+          <Box sx={{ mb: 2.75 }}>
+            <ManagerNotificationPreference />
+          </Box>
+        )}
       {c.includes('manageRestrictions') && <Restrictions />}
       {c.includes('termsRead') && <AgreementSettings />}
     </div>

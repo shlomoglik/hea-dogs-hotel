@@ -270,10 +270,20 @@ for (const [lang, mobile, offset] of [
             .getByRole('button', { name: t('next'), exact: true })
             .click();
         for (const day of [fri, sat, sun]) {
-          await expect(cell(day)).toHaveAccessibleName(displayDay(day, lang));
-          await expect(cell(day).locator('svg')).toHaveCount(0);
+          await expect(cell(day)).toHaveAccessibleName(
+            [
+              displayDay(day, lang),
+              t('forecast'),
+              t('pending') + ': 1',
+              t('arrivals') + ': 0',
+              t('departures') + ': 0',
+              t('dayCare') + ': 0',
+              t('nights') + ': 0',
+            ].join(', '),
+          );
+          await expect(cell(day).locator('svg')).toHaveCount(1);
           await cell(day).click();
-          await expect(row(summary)).toHaveCount(0);
+          await expect(row(summary)).toHaveCount(1);
         }
         await capture(desk, lang + '-weekend-pending', true);
 
@@ -303,10 +313,7 @@ for (const [lang, mobile, offset] of [
         );
         await capture(page, lang + '-weekend-approved-agreement', true);
 
-        // The calendar follows its existing explicit refresh behavior.
-        await summary
-          .getByRole('button', { name: t('refresh'), exact: true })
-          .click();
+        // A committed approval in the other staff tab updates the selected month.
         const filters = ['arrivals', 'departures', 'nights'] as const;
         for (const [day, arrivals, departures, nights] of [
           [fri, 2, 0, 2],
@@ -318,13 +325,21 @@ for (const [lang, mobile, offset] of [
             counts[index] ? [t(key) + ': ' + counts[index]] : [],
           );
           await expect(cell(day)).toHaveAccessibleName(
-            [displayDay(day, lang), ...badges].join(', '),
+            [
+              displayDay(day, lang),
+              t('forecast'),
+              t('pending') + ': 0',
+              t('arrivals') + ': ' + arrivals,
+              t('departures') + ': ' + departures,
+              t('dayCare') + ': 0',
+              t('nights') + ': ' + nights,
+            ].join(', '),
           );
           await expect(cell(day).locator('svg')).toHaveCount(badges.length);
           await cell(day).click();
           for (const [index, key] of filters.entries()) {
             const count = counts[index];
-            const name = t(key) + (count ? ' · ' + count : '');
+            const name = t(key) + (' · ' + count);
             const filter = summary.getByRole('button', { name, exact: true });
             await expect(filter).toBeVisible();
             if (count) {

@@ -40,7 +40,16 @@ test('only bootstrap admins can update a registered account, atomically and reve
   const db = admin.firestore();
   const ref = db.doc('applicationGrants/' + uid);
   const pref = db.doc('managerNotificationPreferences/' + uid);
-  await pref.set({ enabled: true });
+  const preference = (method: 'GET' | 'PATCH') =>
+    request.fetch('/api/admin/notifications/preference', {
+      method,
+      headers: { Authorization: 'Bearer ' + subject },
+      data: method === 'PATCH' ? { enabled: true } : undefined,
+    });
+  expect(await (await preference('GET')).json()).toEqual({ enabled: false });
+  expect((await preference('PATCH')).status()).toBe(200);
+  expect(await (await preference('GET')).json()).toEqual({ enabled: true });
+  expect((await pref.get()).get('enabled')).toBe(true);
   async function delivery() {
     const job = db.collection('managerNotificationJobs').doc();
     await job.create({ state: 'pending' });
@@ -50,6 +59,8 @@ test('only bootstrap admins can update a registered account, atomically and reve
   expect(await delivery()).toBe(true);
   expect((await change([], 1)).status()).toBe(200);
   expect(await delivery()).toBe(false);
+  expect((await preference('GET')).status()).toBe(403);
+  expect((await preference('PATCH')).status()).toBe(403);
   expect((await api(subject, 'invitations')).status()).toBe(403);
   expect((await change(grant)).status()).toBe(409);
   expect((await ref.get()).data()).toEqual({ revision: 2, capabilities: [] });
@@ -132,3 +143,54 @@ for (const lang of ['en', 'he'] as const)
       },
     );
   }
+
+test('directory is bounded to Auth pages and omits provider and token metadata', async ({
+  request,
+}) => {
+  const auth = admin.auth();
+  await Promise.all(
+    Array.from({ length: 26 }, (_, n) =>
+      auth.createUser({
+        uid: 'demo-page-' + n,
+        email: 'demo-page-' + n + '@example.test',
+        displayName: 'Page Test ' + n,
+      }),
+    ),
+  );
+  const headers = { Authorization: 'Bearer ' + (await token('demo-manager')) };
+  const page = await (
+    await request.get('/api/admin/access', { headers })
+  ).json();
+  expect(page.items.length).toBe(25);
+  expect(page.next).toBeTruthy();
+  const rest = await (
+    await request.get('/api/admin/access', {
+      headers,
+      params: { cursor: page.next },
+    })
+  ).json();
+  expect(rest.items.length).toBeGreaterThan(0);
+  const seen = new Set<string>();
+  for (const item of [...page.items, ...rest.items]) {
+    expect(Object.keys(item).sort()).toEqual([
+      'capabilities',
+      'disabled',
+      'email',
+      'name',
+      'revision',
+      'role',
+      'supported',
+      'uid',
+    ]);
+    expect(seen.has(item.uid)).toBe(false);
+    seen.add(item.uid);
+  }
+  const found = await (
+    await request.post('/api/admin/access/search', {
+      headers,
+      data: { q: 'page test' },
+    })
+  ).json();
+  expect(found.items.length).toBeGreaterThan(0);
+  for (const item of found.items) expect(item.name).toContain('Page Test');
+});

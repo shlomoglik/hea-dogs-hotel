@@ -11,13 +11,12 @@ import { BoardingError, keySchema } from '../boarding/model';
 export type IActor = { uid: string; email: string; name: string } & Access;
 export type ICustomerContext = { db: Firestore; actor: IActor };
 type IContext = ICustomerContext & { request: NextApiRequest };
-type IAccess = 'signedIn' | Capability | 'admin';
+type IAccess = 'signedIn' | 'verifiedCustomer' | Capability | 'admin';
 
-async function requireActor(
-  request: NextApiRequest,
+export async function verifyActorToken(
+  token: string,
   access: IAccess,
 ): Promise<IActor> {
-  const token = request.headers.authorization?.match(/^Bearer (\S+)$/)?.[1];
   if (!token) throw new BoardingError('unauthorized', 401);
   const auth = admin.auth();
   const identity = await auth.verifyIdToken(token, true).catch(() => {
@@ -34,9 +33,11 @@ async function requireActor(
   const resolved = await resolveAccess(admin.firestore(), uid);
   if (
     access !== 'signedIn' &&
-    !(access === 'admin'
-      ? resolved.role === 'admin'
-      : resolved.capabilities.includes(access))
+    !(access === 'verifiedCustomer'
+      ? resolved.role === 'customer' && identity.email_verified === true
+      : access === 'admin'
+        ? resolved.role === 'admin'
+        : resolved.capabilities.includes(access))
   )
     throw new BoardingError('forbidden', 403);
   return {
@@ -45,6 +46,11 @@ async function requireActor(
     name: typeof name === 'string' ? name : '',
     ...resolved,
   };
+}
+
+function requireActor(request: NextApiRequest, access: IAccess) {
+  const token = request.headers.authorization?.match(/^Bearer (\S+)$/)?.[1];
+  return verifyActorToken(token ?? '', access);
 }
 
 export function endpoint<Schema extends z.ZodType>(

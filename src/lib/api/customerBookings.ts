@@ -1,4 +1,5 @@
 import { queueManagerNotification } from './managerNotifications';
+import { FieldValue } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { signalBookingChange } from './bookingSignals';
@@ -18,6 +19,8 @@ import {
 } from './records';
 import {
   BoardingError,
+  checkRevision,
+  revisionSchema,
   keySchema,
   requestSchema,
   validateStay,
@@ -177,5 +180,122 @@ export async function saveNewBooking(
     };
   });
   if (!result.replay) await email?.afterCommit();
+  return result;
+}
+
+export const draftUpdateInput = z.strictObject({
+  id: keySchema,
+  revision: revisionSchema,
+  idempotencyKey: draftInput.shape.idempotencyKey,
+  changes: z
+    .strictObject({
+      dogIds: requestSchema.shape.dogIds.optional(),
+      startDate: requestSchema.shape.startDate.optional(),
+      endDate: requestSchema.shape.endDate.optional(),
+      sHour: requestSchema.shape.sHour.unwrap().optional(),
+      eHour: requestSchema.shape.eHour.unwrap().optional(),
+      notes: requestSchema.shape.notes.unwrap().optional(),
+    })
+    .refine((changes) =>
+      Object.values(changes).some((value) => value !== undefined),
+    ),
+});
+
+type ExistingBookingEdit =
+  | {
+      kind: 'form';
+      id: string;
+      revision: number;
+      input: IRequest;
+      locale?: ILocale;
+    }
+  | {
+      kind: 'draft-patch';
+      clientId: string;
+      input: z.output<typeof draftUpdateInput>;
+    };
+
+export async function saveExistingDraft(
+  { db, actor }: ICustomerContext,
+  command: ExistingBookingEdit,
+) {
+  if (command.kind === 'draft-patch' && actor.role !== 'customer')
+    throw new BoardingError('forbidden', 403);
+  if (command.kind === 'form') validateStay(command.input, hotelDay());
+  const { id, revision } = command.kind === 'form' ? command : command.input;
+  const ref = bookingsFor(db, actor.uid).doc(keySchema.parse(id));
+  const email =
+    command.kind === 'form'
+      ? bookingEmail(ref, command.input.status, revision + 1, command.locale)
+      : undefined;
+  const result = await db.runTransaction(async (tx) => {
+    const old = readBooking(await tx.get(ref));
+    if (command.kind === 'form') checkRevision(revision, old.revision);
+    if (old.archived || old.status !== 'draft')
+      throw new BoardingError('invalidState', 409);
+    if (command.kind === 'draft-patch') {
+      const patch = command.input;
+      const receiptRef = workspace(db, actor.uid)
+        .collection('draftEditRequests')
+        .doc(digest([command.clientId, patch.idempotencyKey]));
+      const fingerprint = digest(patch);
+      const receipt = await tx.get(receiptRef);
+      if (receipt.exists) {
+        if (receipt.get('fingerprint') !== fingerprint)
+          throw new BoardingError('conflict', 409);
+        return { id, revision: revision + 1, replay: true };
+      }
+      checkRevision(revision, old.revision);
+      const { dogIds, ...fields } = patch.changes;
+      validateStay({ ...old, ...fields }, hotelDay());
+      const dogs = await ownedDogs(
+        tx,
+        db,
+        actor.uid,
+        dogIds ?? old.dogs.map((dog) => dog.id),
+      );
+      tx.update(ref, {
+        ...fields,
+        ...(dogIds ? { dogs } : {}),
+        revision: revision + 1,
+      });
+      tx.create(receiptRef, { fingerprint });
+      signalBookingChange(tx, db, actor.uid, 'draft', old.status);
+      return { id, revision: revision + 1, replay: false };
+    }
+
+    const { dogIds, acknowledgement, ...fields } = command.input;
+    if (fields.status !== 'draft') await enforceDates(tx, db, fields);
+    const proof = await agreementForSubmission(
+      tx,
+      db,
+      fields.status === 'draft',
+      acknowledgement,
+    );
+    const dogs = await ownedDogs(tx, db, actor.uid, dogIds);
+    if (fields.status !== 'draft') await enforceHandoffHours(tx, db, fields);
+    const history =
+      old.status === fields.status
+        ? old.history
+        : [
+            ...old.history,
+            { status: fields.status, at: new Date().toISOString() },
+          ];
+    await email?.queue(tx);
+    tx.update(ref, {
+      ...fields,
+      // Never carry a stray field from a draft into a submitted booking.
+      acknowledgement: proof ?? FieldValue.delete(),
+      ownerId: actor.uid,
+      email: actor.email,
+      revision: revision + 1,
+      dogs,
+      history,
+    });
+    queueManagerNotification(tx, ref, fields.status);
+    signalBookingChange(tx, db, actor.uid, fields.status, old.status);
+    return { id, revision: revision + 1, replay: false };
+  });
+  await email?.afterCommit();
   return result;
 }
