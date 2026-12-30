@@ -6,6 +6,8 @@ This document describes a proposed trial. The owner selected `oidc-provider` for
 
 The read-only Staging review records the prior Developer Connect failure, Mac policy verification commands, the proposed isolated Cloud Run topology and a regional costing example. [Hosted preflight and go/no-go plan](mcp-staging-preflight.md)
 
+The December 30 owner correction passed the policy gate for `fetchReadToken` and retained denial of `fetchReadWriteToken` in the dedicated Staging project. Keep rollout on hold pending an approved live WIF metadata check and separate token-fetch evidence. The current dry run only reads repository-link metadata, and the owner must review IAM before linking another repository to this project. [Owner policy evidence and validation commands](mcp-staging-preflight.md#owner-verified-developer-connect-policy-december-30)
+
 The existing application backend is `hea-staging` in project `hea-dogs-hotel-staging`. The repo's `apphosting.staging.yaml` sets the Staging build and runtime targets and relies on Application Default Credentials at runtime. The Staging workflow validates an exact commit on `master` with a successful Boarding checks run, then uses the Staging GitHub environment, WIF and an exact-SHA App Hosting rollout. That workflow also has independent gates for rules publication and rollback. Deployment and repository-link access must be reverified by the owner against the current backend and IAM state. The local proof does not change those settings. [HEA deployment runbook](cicd.md) · [Staging deployment workflow](../.github/workflows/deploy-staging.yml) · [Staging app configuration](../apphosting.staging.yaml)
 
 ## Decisions for the owner

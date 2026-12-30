@@ -5,8 +5,19 @@ Reviewed 2026-12-30 UTC. This assessment is read-only. The approved scope is pla
 ## Verified state
 
 - The checked branch started at `05c517e094d0264eb1a8fe5f494e846904e0ced3`. The remote `master` observed in this review was `d93f90e37637ff118312386efa3b5c4a391ecb21`. The existing rollout workflow is for the App Hosting backend `hea-staging` in `hea-dogs-hotel-staging` (`509318076303`). It requires an eligible exact master SHA and passing CI, gates mutations on `STAGING_DEPLOY_ENABLED=true`, and checks the backend, repository link, traffic and auto-rollout status. Even the read-only workflow mode dispatches Actions. This review did not dispatch it. GitHub permitted run metadata but returned HTTP 403 for the Staging environment variables, so the current flag values are unverified. [Workflow](../.github/workflows/deploy-staging.yml) · [Existing release and rollback controls](cicd.md)
-- GitHub confirms the last observed run failed at **Roll out exact commit on existing Staging App Hosting backend**. The prior incident report records HTTP 403 for `developerconnect.gitRepositoryLinks.fetchReadToken` after the rules and index verification step. The detailed failed log was unavailable in this review. GitHub listed the metadata snapshot artifact, but its download destination denied access. Current IAM, repository link, region, traffic and active revision remain unverified. The separately attempted Console IAM lookup returned HTTP 403 twice. The workspace had no Google Cloud CLI or approved Staging ADC, and no cloud metadata was read from this workspace. [Recorded failed job](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/50980739776/job/157388049484)
+- GitHub confirms the last observed run failed at **Roll out exact commit on existing Staging App Hosting backend**. The prior incident report records HTTP 403 for `developerconnect.gitRepositoryLinks.fetchReadToken` after the rules and index verification step. The detailed failed log was unavailable during the read-only review. GitHub listed the metadata snapshot artifact, but its download destination denied access. The owner has since verified IAM policy and link inventory below. A fresh live WIF run, actual token fetch, active traffic and rollout remain unverified. [Recorded failed job](https://github.com/shlomoglik/hea-dogs-hotel/actions/runs/50980739776/job/157388049484)
 - Local emulator evidence exists for genuine browser sign-in, scope consent, PKCE, exact callback, resource isolation and disconnect, including Inspector's code-only mode. The present issuer and MCP harness require loopback and emulators. A hosted entry point and its operational safeguards are future implementation. [Local evidence](mcp-oidc-browser.md)
+
+### Owner-verified Developer Connect policy, December 30
+
+- Initially, Policy Troubleshooter returned `get=GRANTED` and `fetchReadToken=NOT_GRANTED` for `hea-staging-deployer`. The existing `heaStagingRepoLinkReader` role contained only `developerconnect.gitRepositoryLinks.get` and had an unconditional binding.
+- The owner created `heaStagingRepoTokenReader` with only `developerconnect.gitRepositoryLinks.fetchReadToken` and first tried an exact link-name condition. Troubleshooter reported `UNKNOWN_CONDITIONAL` without context, and `NOT_GRANTED` with both explicit name formats tested. The role permission was `INCLUDED` and the condition evaluated false. The failed conditional binding remains a cleanup candidate for the owner after separate approval.
+- Asset inventory returned exactly two links in project `hea-dogs-hotel-staging`:
+  - `projects/hea-dogs-hotel-staging/locations/europe-west4/connections/apphosting-github-conn-a6kyqin/gitRepositoryLinks/shlomoglik-hea-dogs-hotel`
+  - `projects/hea-dogs-hotel-staging/locations/us-east4/connections/apphosting-github-conn-sx6anb6/gitRepositoryLinks/shlomoglik-hea-dogs-hotel`
+- The owner's script independently confirmed that both `cloneUri` values identify `shlomoglik/hea-dogs-hotel` before binding the token-reader role to the deployer without a condition in this dedicated Staging project. The post-change results were `fetchReadToken=GRANTED` and `fetchReadWriteToken=NOT_GRANTED`. This grant covers all current and future Developer Connect links in this Staging project. Review IAM before linking any other repository.
+
+These are owner-supplied policy and inventory results. They do not establish which regional link the backend currently uses or prove a live WIF exchange, successful token fetch or rollout.
 
 ## Proposed first hosted topology
 
@@ -82,7 +93,43 @@ Use an existing approved gcloud login in a private terminal. These commands requ
 )
 ```
 
-Compare `cloneUri` to the expected GitHub repository. If the exact link matches, examine the existing link-reader role and project IAM binding for the Staging deployer. Verify the condition matches the canonical repository-link resource name and test both permissions for that principal. An `UNKNOWN` result, conditional mismatch, inherited deny, wrong link or unavailable troubleshooter is a no-go for rollout. Troubleshooting predicts policy and does not exercise the Git credential call. The old 403 happened after WIF and preflight progressed, so App Hosting metadata access alone is insufficient. A future WIF recheck needs separate approval to dispatch Actions, and a future policy fix needs approval even if it adjusts only the exact repository-link condition. [Backend API](https://firebase.google.com/docs/reference/apphosting/rest/v1beta/projects.locations.backends) · [Traffic API](https://firebase.google.com/docs/reference/apphosting/rest/v1beta/projects.locations.backends.traffic) · [Developer Connect permissions](https://cloud.google.com/iam/docs/roles-permissions/developerconnect) · [Policy Troubleshooter CLI](https://cloud.google.com/sdk/gcloud/reference/policy-troubleshoot/iam)
+Compare `cloneUri` to the expected GitHub repository and compare the exact backend link to the owner-verified inventory. Troubleshooting predicts policy. The old 403 happened after WIF and preflight progressed, so App Hosting metadata access alone is insufficient. [Backend API](https://firebase.google.com/docs/reference/apphosting/rest/v1beta/projects.locations.backends) · [Traffic API](https://firebase.google.com/docs/reference/apphosting/rest/v1beta/projects.locations.backends.traffic) · [Developer Connect permissions](https://cloud.google.com/iam/docs/roles-permissions/developerconnect) · [Policy Troubleshooter CLI](https://cloud.google.com/sdk/gcloud/reference/policy-troubleshoot/iam)
+
+### Next non-mutating validation, gated on approval
+
+Once Actions capacity is confirmed and the owner explicitly authorizes **one** dry run, verify the latest exact `master` revision has successful `Boarding checks` from a push and leave deployment flags off. Then run:
+
+```bash
+(
+  set -euo pipefail
+  repo=shlomoglik/hea-dogs-hotel
+  sha="$(gh api "repos/$repo/git/ref/heads/master" --jq '.object.sha')"
+  [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+  passed="$(gh run list --repo "$repo" --workflow boarding.yml --branch master --event push \
+    --commit "$sha" --json conclusion --jq 'any(.[]; .conclusion == "success")')"
+  test "$passed" = true
+  gh workflow run deploy-staging.yml --repo "$repo" --ref master \
+    -f commit_sha="$sha" -f dry_run_auth_check=true \
+    -f deploy_storage_rules=false -f allow_historical_rollback=false
+)
+```
+
+The dry run authenticates via WIF as `hea-staging-deployer` and performs metadata preflight, including the Developer Connect repository-link **GET**. It sets `mutate=false` and skips the rollout command that requires `fetchReadToken`. Dry-run success establishes WIF and metadata access. It does not establish live token-fetch success or prove that auto-rollouts are off, because dry-run preflight passes `--allow-auto-rollout-enabled`. Verify auto-rollout status independently. [Workflow](../.github/workflows/deploy-staging.yml) · [Repository-link metadata read](../scripts/cicd/verify.ts)
+
+If the owner separately authorizes an actual credential-minting probe, an operator who **already** has approved deployer impersonation can execute the following from a private shell. Set `link` to the exact owner-verified backend repository resource established above in the same shell. This calls the read-token method and discards the response body. It checks the deployer's token fetch without touching the repository, deploying, or modifying configuration. It does not exercise GitHub WIF. If impersonation is unavailable, stop at the policy and metadata evidence. A probe from the WIF runner would require a separately approved workflow change and run.
+
+```bash
+(
+  set -euo pipefail
+  set +x
+  deployer=hea-staging-deployer@hea-dogs-hotel-staging.iam.gserviceaccount.com
+  [[ "$link" =~ ^projects/hea-dogs-hotel-staging/locations/(europe-west4/connections/apphosting-github-conn-a6kyqin|us-east4/connections/apphosting-github-conn-sx6anb6)/gitRepositoryLinks/shlomoglik-hea-dogs-hotel$ ]]
+  { printf 'Authorization: Bearer '; gcloud auth print-access-token --impersonate-service-account="$deployer"; } |
+    curl --silent --show-error --fail --proto '=https' --header @- \
+      --request POST --output /dev/null --write-out 'fetchReadToken HTTP %{http_code}\n' \
+      "https://developerconnect.googleapis.com/v1/$link:fetchReadToken"
+)
+```
 
 Optional metadata after confirming read authorization. Explicitly supply the existing region. Verify in the Console the billing account status, budget and quota using the owner-approved billing viewer, without changing anything.
 
