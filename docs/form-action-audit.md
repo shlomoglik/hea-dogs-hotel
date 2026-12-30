@@ -1,6 +1,6 @@
 # Form action placement audit
 
-Baseline: `master` at `d93f90e`. The inventory covers each user-facing Pages Router route, including emulator and flag-dependent views, plus the dialogs opened by those routes. The rule applies to the scope of the action. For example, adding a note saves to a single booking card, and applying a date picker changes a field in the surrounding form.
+The baseline is `master` at `d93f90e`. The inventory covers each user-facing Pages Router route, including emulator and flag-dependent views, plus the dialogs opened by those routes. The rule applies to the scope of the action. For example, adding a note saves to a single booking card, and applying a date picker changes a field in the surrounding form.
 
 ## Customer and authentication
 
@@ -33,7 +33,7 @@ Baseline: `master` at `d93f90e`. The inventory covers each user-facing Pages Rou
 | `/app/admin/settings/hours` | Weekly rows and date exceptions opened an editor dialog. | Each Edit control stays by its row. The dialog's footer follows the entire rule form and its validation. |
 | `/app/admin/settings/terms` | Save Draft, Preview/Review and conflict recovery already ended the locale draft form. Current versions, publication policy and audit history are separate panels. | Actions stay with the draft they affect. A policy change or activation has its own review and confirmation dialog. |
 | `/app/admin/settings/breeds` | Refresh and pagination controlled a review list. | List controls are unchanged. |
-| `/app/admin/settings/booking-notification?id=…` | Read-only booking summary with a link to requests. | Navigation stays above the summary. No settings edit is part of this route. |
+| `/app/admin/settings/booking-notification?id=…` | Read-only booking summary with a link to requests. | Navigation stays above the read-only summary. |
 
 ## Dialogs and other scoped controls
 
@@ -48,7 +48,7 @@ Baseline: `master` at `d93f90e`. The inventory covers each user-facing Pages Rou
 | Staff note | The Add Note action follows existing notes, input and validation in the note panel. |
 | Opening hours rule | Cancel and Save follow the rule fields and validation. The footer is linked to the form. |
 | Terms review, activation and policy confirmation | Actions follow the preview or policy details and errors. Read-only preview uses the same footer for dismissal. |
-| Menus, disclosures, search, refresh and navigation | Stay at the field, panel, record or list they control. No page-level form write. |
+| Menus, disclosures, search, refresh and navigation | Stay at the field, panel, record or list they control. |
 
 ## Overlap with booking care
 
@@ -73,3 +73,20 @@ HEA_CHROMIUM=/usr/bin/chromium npm run test:emulator
 ```
 
 The [booking journey](../tests/e2e/booking.e2e.ts) starts at `/` in Hebrew and English at both 390 × 844 and 1360 × 920. It checks the form footer, arrow direction, focus, draft preservation, Cancel, Save, history navigation and denial for a different account. The [history state test](../tests/e2e/dog-history.e2e.ts) delays and fails one local history request and checks that retry reaches the empty state. The [profile test](../tests/e2e/profile-avatar.e2e.ts) checks root sign-in and that sign-in methods precede the final contact form with the optional features enabled. The booking and profile tests capture screenshots under `.local/screenshots`.
+
+### Results on 2026-12-30
+
+The last implementation commit tested was `e13de467fab4017b858a251af7e70ceb20c7226c`. Later commits document the work. The local environment used Node 22.24.0, Java 21.0.13 and Chromium 156.0.8078.79.
+
+| Command | Outcome |
+| --- | --- |
+| `npm run type-check` and `npm run lint` | Passed. |
+| `npm test -- --runInBand` | 178 tests in 23 suites passed. |
+| `npm run migration:dry-run` | 12 synthetic inputs and zero writes. |
+| `npm run build` and `npm run build:demo` | Both passed. |
+| `HEA_CHROMIUM=/usr/bin/chromium npm run test:staging:offline` | 3 passed with fixtures and browser requests isolated. |
+| `firebase emulators:exec --project demo-hea-boarding --only auth,firestore,storage 'playwright test booking.e2e.ts dog-history.e2e.ts profile-avatar.e2e.ts'` | 10 passed, including the existing weekend booking file matched by the booking filter. |
+| `HEA_CHROMIUM=/usr/bin/chromium npm run test:emulator` | 110 passed. The seven existing Google sign-in cases stopped on HTTP 403 when the restricted Cloud network blocked the public script at `apis.google.com/js/api.js`. |
+| `firebase emulators:exec --project demo-hea-boarding --only auth,firestore,storage 'playwright test --config=.local/playwright.audit.config.ts'` | 4 route audits passed. Hebrew mobile and English desktop opened the customer and manager pages listed above and checked the relevant form and hours-dialog footers. The separate existing manager notification test opened the synthetic deep link on Hebrew mobile. |
+
+The route audit config and fixtures are in the local verification archive. The route audit and existing journeys together exercised all 24 listed routes in Chromium. The dog tab and booking journeys ran in all four combinations of language and viewport. Device sizes are simulated in Chromium. Google popup behavior requires a separate rerun with its public script available.
