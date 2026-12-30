@@ -1,6 +1,6 @@
 # Secure Staging and Production CI/CD Runbook
 
-**Current activation state:** Staging Google Cloud WIF/IAM (`hea-staging-deployer`, `heaStagingDeployer`, `heaStagingRepoLinkReader`, `github-staging`/`hea-dogs-hotel-staging` on project `hea-dogs-hotel-staging` / `509318076303`) and GitHub Environments `staging` and `production` are provisioned and verified, with **all deployment flags explicitly set to `false`** (`STAGING_DEPLOY_ENABLED=false`, `STAGING_STORAGE_RULES_ENABLED=false`, `PRODUCTION_DEPLOY_ENABLED=false`, `PRODUCTION_READINESS_APPROVED=false`). Production cloud infrastructure remains untouched. No live deployment, rule publication, auto-rollout change, or Production cutover has been executed.
+**Staging activation gate:** The earlier bootstrap recorded Staging WIF/IAM in project `hea-dogs-hotel-staging` (`509318076303`) and GitHub environment deployment flags set to `false`. Verify current flags before any dispatch. The December 30 owner correction passed Developer Connect policy troubleshooting for `fetchReadToken` while preserving denial of `fetchReadWriteToken`. Fresh WIF, actual token fetch and rollout remain unverified. Keep deployment disabled pending separate owner approval. [Owner policy evidence and next checks](mcp-staging-preflight.md#owner-verified-developer-connect-policy-december-30)
 
 ## 1. CI/CD Architecture
 
@@ -63,7 +63,7 @@ Scope all bindings strictly to project `hea-dogs-hotel-staging` (no `roles/owner
 | Firestore rules compilation, publication & verification | `firebaserules.rulesets.test`, `firebaserules.rulesets.create`, `firebaserules.rulesets.get`, `firebaserules.releases.list`, `firebaserules.releases.get`, `firebaserules.releases.create`, `firebaserules.releases.update` |
 | Non-destructive Firestore indexes & field overrides | `datastore.databases.get`, `datastore.databases.getMetadata`, `datastore.indexes.list`, `datastore.indexes.get`, `datastore.indexes.create`, `datastore.indexes.update`, `datastore.schemas.list`, `datastore.schemas.get`, `datastore.schemas.create`, `datastore.schemas.update` |
 | App Hosting rollout & verification | `firebaseapphosting.backends.get`, `firebaseapphosting.backends.list`, `firebaseapphosting.builds.create`, `firebaseapphosting.builds.get`, `firebaseapphosting.builds.list`, `firebaseapphosting.rollouts.create`, `firebaseapphosting.rollouts.get`, `firebaseapphosting.rollouts.list`, `firebaseapphosting.traffic.get`, `firebaseapphosting.operations.get` |
-| Developer Connect repo verification & commit lookup (scoped via IAM condition to exact `gitRepositoryLink`) | `developerconnect.gitRepositoryLinks.get`, `developerconnect.gitRepositoryLinks.fetchReadToken` |
+| Developer Connect repo metadata and read token | `developerconnect.gitRepositoryLinks.get`, `developerconnect.gitRepositoryLinks.fetchReadToken`. See the [December 30 owner correction](mcp-staging-preflight.md#owner-verified-developer-connect-policy-december-30) for the current project-scoped token grant and restriction on adding repositories. |
 | Optional Storage rules (only if bucket approved; scoped to bucket only) | `storage.buckets.get` (via `roles/storage.bucketViewer` on `gs://hea-dogs-hotel-staging.firebasestorage.app`) + `firebasestorage.defaultBucket.get` for CLI default bucket lookup |
 
 ### Production Deployer (`hea-production-deployer@<PRODUCTION_PROJECT_ID>.iam.gserviceaccount.com`)
@@ -406,8 +406,10 @@ gcloud auth print-access-token | xargs -I{} curl -sS -X PATCH \
 
 ## 9. Staging Activation Checklist
 
+Use the [current owner-approved validation path](mcp-staging-preflight.md#next-non-mutating-validation-gated-on-approval) for the next read-only check. The bootstrap commands above document the original design. Reconcile them with the owner's verified current bindings before considering changes.
+
 - [ ] Merge PR #64 into `master` and confirm `Boarding checks` passes on `master` (Staging deploy stays safely skipped while `STAGING_DEPLOY_ENABLED=false`).
-- [ ] Run read-only WIF authentication verification without enabling deployments: dispatch `Deploy Staging` on `master` with `commit_sha=<master_sha>` and `dry_run_auth_check=true`. Confirm real OIDC/WIF auth, credential relocation, metadata preflight, artifact scan, and cleanup all pass with zero cloud mutations.
+- [ ] After confirmed Actions capacity and owner approval, run read-only WIF verification with `dry_run_auth_check=true` as documented in the current validation path. Confirm metadata preflight and cleanup. This does not call `fetchReadToken` or prove that auto-rollouts are off.
 - [ ] Confirm `hea-staging` region, `environment: staging`, and Developer Connect `gitRepositoryLink` resource name in Firebase Console.
 - [ ] Run the Staging WIF & scoped IAM bootstrap commands above as project owner.
 - [ ] Verify `hea-local-dev` was not modified.

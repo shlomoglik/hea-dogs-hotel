@@ -1,6 +1,6 @@
 import { DateTimeField } from '@/lib/components/common/StayField';
 import { calendarDate } from '@/lib/boarding/formDates';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Button from '@mui/material/Button';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
@@ -85,9 +85,15 @@ export default function OpeningHours() {
   const [dateText, setDate] = useState(today);
   const date = calendarDate(dateText) ?? '';
   const exceptionButton = useRef<HTMLButtonElement>(null);
+  const restoreExceptionFocus = useRef(false);
   const valid = daySchema.safeParse(date).success;
   // A refresh on window focus must never advance an open editor's revision.
   const [editor, setEditor] = useState<IHours>();
+  useEffect(() => {
+    if (editor || !restoreExceptionFocus.current) return;
+    restoreExceptionFocus.current = false;
+    exceptionButton.current?.focus();
+  }, [editor]);
   return (
     <>
       <Link href='/app/admin/settings'>{t('settings')}</Link>
@@ -184,11 +190,10 @@ export default function OpeningHours() {
             const exception = !isWeekday(saved.day);
             if (exception) setDate(saved.day);
             await resource.refresh();
+            // The saved exception's edit button disappears with its row.
+            // Return focus after React unmounts the dialog and its focus trap.
+            restoreExceptionFocus.current = exception && saved.windows === null;
             setEditor(undefined);
-            if (exception && saved.windows === null) {
-              // The saved exception's edit button disappears with its row.
-              requestAnimationFrame(() => exceptionButton.current?.focus());
-            }
             notify('saved');
           }}
         />
