@@ -69,6 +69,187 @@ test('inventory authorization, normalized races, revisions, occupied archive and
     expect(direct.status()).toBe(403);
   }
 });
+test('concurrent moves, exact override context and cross-owner historical labels', async ({
+  request,
+  browser,
+}) => {
+  test.setTimeout(120000);
+  const a = 'demo-history-a',
+    b = 'demo-history-b';
+  const [desk, manager, owner, other] = await Promise.all(
+    ['demo-desk', 'demo-manager', a, b].map(token),
+  );
+  const headers = (id: string) => ({ Authorization: 'Bearer ' + id });
+  const db = admin.firestore();
+  for (const [ownerId, dogName] of [
+    [a, 'Hazel'],
+    [b, 'Lime'],
+  ]) {
+    await db.doc('workspace/' + ownerId + '/invitations/same').create({
+      status: 'checked_in',
+      revision: 4,
+      ownerName: 'Demo ' + dogName,
+      history: [],
+      startDate: '2026-01-02',
+      endDate: '2026-01-06',
+      dogs: [{ id: 'local', dogName, dogGender: 'Female' }],
+    });
+  }
+  const config = (data: unknown) =>
+    request.patch(path + '/update', { headers: headers(manager), data });
+  const rooms = await Promise.all(
+    ['North 11', 'North 12', 'North 13'].map(async (label) => {
+      const response = await config({
+        action: 'create',
+        label,
+        capacity: 1,
+        size: 'M',
+      });
+      expect(response.status()).toBe(200);
+      return (await response.json()).id as string;
+    }),
+  );
+  const [home, left, right] = rooms;
+  const board = async (): Promise<IBoard> =>
+    (await request.get(path + '/board', { headers: headers(desk) })).json();
+  const prepare = async (ownerId: string, kennelId: string) => {
+    const { rooms, guests } = await board();
+    const room = rooms.find((r) => r.id === kennelId)!;
+    const guest = guests.find((g) => g.ownerId === ownerId)!;
+    return {
+      ownerId,
+      bookingId: 'same',
+      bookingRevision: 4,
+      dogId: 'local',
+      intervalId: guest.intervalId,
+      kennelId,
+      kennelRevision: room.revision,
+      occupancyRevision: room.occupancyRevision,
+      requestId: randomUUID(),
+      ...(room.count >= room.capacity && {
+        override: {
+          capacity: room.capacity,
+          targetCount: room.count + 1,
+          confirmed: true,
+          reason: 'Reviewed by desk',
+        },
+      }),
+    };
+  };
+  const place = (data: unknown, id = desk) =>
+    request.post(path + '/place', { headers: headers(id), data });
+  const checkout = (ownerId: string) =>
+    request.patch('/api/admin/invitations/status', {
+      headers: headers(desk),
+      data: { ownerId, id: 'same', revision: 4, status: 'done' },
+    });
+  const history = (id: string) =>
+    request.get(path + '/history?bookingId=same&ownerId=' + a, {
+      headers: headers(id),
+    });
+  expect(await (await history(desk)).json()).toEqual([]);
+  const first = await prepare(a, home);
+  expect((await place(first)).status()).toBe(200);
+  expect((await place({ ...first, kennelId: left })).status()).toBe(409);
+  const stale = await prepare(b, home);
+  const moves = await Promise.all([prepare(a, left), prepare(a, right)]);
+  const race = await Promise.all([place(moves[0]), place(moves[1], manager)]);
+  expect(race.map((r) => r.status()).sort()).toEqual([200, 409]);
+  expect((await place(await prepare(a, home))).status()).toBe(200);
+  // Count and capacity have returned to their original values.
+  expect((await place(stale)).status()).toBe(409);
+  const oldConfig = await prepare(b, home);
+  expect(
+    (
+      await config({
+        action: 'edit',
+        id: home,
+        revision: 1,
+        label: 'Garden 11',
+        size: 'L',
+        capacity: 1,
+      })
+    ).status(),
+  ).toBe(200);
+  expect((await place(oldConfig)).status()).toBe(409);
+  const fresh = await prepare(b, home);
+  expect((await place(fresh)).status()).toBe(200);
+  expect(
+    (await config({ action: 'archive', id: home, revision: 2 })).status(),
+  ).toBe(409);
+  const active = await history(desk);
+  expect(active.status()).toBe(200);
+  const entries = await active.json();
+  expect(entries).toHaveLength(3);
+  expect(entries[0]).toMatchObject({
+    dogName: 'Hazel',
+    label: 'North 11',
+    size: 'M',
+    shared: [],
+  });
+  expect(entries[2]).toMatchObject({
+    label: 'North 11',
+    shared: [{ dogName: 'Lime', end: null }],
+  });
+  for (const id of [owner, other])
+    expect((await history(id)).status()).toBe(403);
+  const account = await request.get('/api/invitation', {
+    headers: headers(owner),
+  });
+  expect(account.status()).toBe(200);
+  expect(await account.text()).not.toMatch(
+    /Lime|North 11|Reviewed by desk|intervalId/,
+  );
+  const move = await prepare(a, left);
+  const [done, raced] = await Promise.all([checkout(a), place(move, manager)]);
+  expect(done.status()).toBe(200);
+  expect([200, 409]).toContain(raced.status());
+  expect((await checkout(b)).status()).toBe(200);
+  expect(
+    (await config({ action: 'archive', id: home, revision: 2 })).status(),
+  ).toBe(200);
+  const ended = await (await history(manager)).json();
+  expect(ended[2].shared[0].end).toEqual(ended[2].end);
+  expect(ended[2].shared[0].start).toBeLessThan(ended[2].end);
+  expect(ended.every((e: { end: number | null }) => e.end !== null)).toBe(true);
+  expect(
+    (await board()).rooms
+      .filter((r) => rooms.includes(r.id))
+      .every((r) => r.count === 0),
+  ).toBe(true);
+  for (const lang of ['he', 'en'] as const) {
+    const t = labels(lang);
+    const { page, context, failures } = await open(
+      browser,
+      lang,
+      lang === 'he',
+    );
+    await login(page, lang, 'demo-desk');
+    await page
+      .getByRole('link', { name: t('operations'), exact: true })
+      .click();
+    await page
+      .getByRole('navigation')
+      .getByRole('link', { name: t('requests'), exact: true })
+      .click();
+    const row = page
+      .locator('article.staffBooking')
+      .filter({ hasText: 'Hazel' });
+    await row.locator('button.expand').click();
+    await row.getByRole('button', { name: t('kennelHistory') }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('Lime', { exact: true })).toBeVisible();
+    await expect(dialog.getByText('North 11', { exact: true })).toHaveCount(2);
+    await capture(
+      page,
+      'kennel-history-' + lang + (lang === 'he' ? '-mobile' : '-desktop'),
+    );
+    await dialog.getByRole('button', { name: t('kennelClose') }).click();
+    expect(failures).toEqual([]);
+    await context.close();
+  }
+});
+
 test('staff placement races, capacity confirmation, move and atomic multi-dog checkout', async ({
   request,
   browser,
@@ -99,6 +280,8 @@ test('staff placement races, capacity confirmation, move and atomic multi-dog ch
     status: 'confirmed',
     revision: 1,
     ownerName: 'Demo Stay',
+    startDate: '2026-01-01',
+    endDate: '2026-01-04',
     history: [],
     dogs: ['Birch', 'Cedar', 'Pine'].map((id) => ({ id, dogName: id })),
   });

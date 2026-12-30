@@ -1,3 +1,4 @@
+import { PlacementHistory } from '@/lib/components/Invitations/PlacementHistory';
 import { useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import Button from '@mui/material/Button';
@@ -159,6 +160,12 @@ export default function Placements() {
                   <span>
                     <bdi>{guest.dogName}</bdi> · <bdi>{guest.ownerName}</bdi>
                   </span>
+                  {guest.intervalId && (
+                    <PlacementHistory
+                      ownerId={guest.ownerId}
+                      bookingId={guest.bookingId}
+                    />
+                  )}
                   {guest.blocked ? (
                     <span>{t('kennelBlocked')}</span>
                   ) : (

@@ -143,11 +143,8 @@ export function placeDog(
     );
     const booking = readBooking(stay);
     checkRevision(input.bookingRevision, booking.revision);
-    if (
-      booking.archived ||
-      booking.status !== 'checked_in' ||
-      !booking.dogs.some((d) => (d.dogId || d.id) === dogId)
-    )
+    const dog = booking.dogs.find((d) => (d.dogId || d.id) === dogId);
+    if (booking.archived || booking.status !== 'checked_in' || !dog)
       throw new BoardingError('invalidState', 409);
     if (
       (old.get('intervalId') ?? null) !== input.intervalId ||
@@ -185,6 +182,7 @@ export function placeDog(
     if (old.exists) end(tx, db, old, actorId, 'move');
     tx.create(interval, {
       ...record,
+      dogName: dog.dogName,
       label: room.label,
       size: room.size,
       capacity: room.capacity,
