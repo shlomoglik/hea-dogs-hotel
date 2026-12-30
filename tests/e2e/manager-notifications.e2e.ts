@@ -174,6 +174,27 @@ test('only committed submissions reach the opted-in manager fake inbox', async (
     }
     expect((await booking.get()).data()).toEqual(original);
 
+    const revokedSubmission = await api(owner, 'invitation/create', 'POST', {
+      ...submit,
+      idempotencyKey: randomUUID(),
+    });
+    expect(revokedSubmission.ok()).toBe(true);
+    const { job: revokedJob } = jobFor((await revokedSubmission.json()).id);
+    const priorManagers = process.env.ADMIN_UIDS;
+    try {
+      // Keep the saved opt-in but remove the role from the synthetic worker.
+      process.env.ADMIN_UIDS = 'demo-publisher';
+      expect((await oldPrefs.doc(managerId).get()).get('enabled')).toBe(true);
+      await simulateManagerNotification(revokedJob);
+      expect((await revokedJob.get()).get('audit.count')).toBe(0);
+      expect((await revokedJob.collection('simulatedInbox').get()).empty).toBe(
+        true,
+      );
+    } finally {
+      if (priorManagers === undefined) delete process.env.ADMIN_UIDS;
+      else process.env.ADMIN_UIDS = priorManagers;
+    }
+
     expect(
       (await api(manager, preference, 'PATCH', { enabled: false })).ok(),
     ).toBe(true);

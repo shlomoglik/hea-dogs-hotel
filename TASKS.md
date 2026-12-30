@@ -1,3 +1,11 @@
+# Public CI correction · 2026-12-30 UTC
+
+HEA uses free standard GitHub-hosted runners as a public repository. Earlier local notes about waiting for the private repository's Actions quota are historical and do not apply to HEA. Production and Staging deployment gates remain unchanged.
+
+# Manager notification preference · 2026-12-26 UTC
+
+[#17](https://github.com/shlomoglik/hea-dogs-hotel/issues/17) · `feature-manager-notification-preference` on master `d93f90e`. The local demo exposes the existing synthetic preference under Operations → Settings. See [the simulation guide](docs/manager-notifications.md) and [browser verification](tests/e2e/manager-notification-preference.e2e.ts). GitHub Actions minutes are unavailable until January 1, 2027. Opening even a draft would enqueue CI, so preserve the feature branch for review after reset. Real push delivery and policy remain separate.
+
 # Form actions and dog history · 2026-12-30 UTC
 
 Review branch `feature-form-action-layout` from `master` at `d93f90e37637ff118312386efa3b5c4a391ecb21`. The [design rule](DESIGN.md) sets the end-of-form placement. Dog Details and Booking History are independent tabs. The booking history reuses the existing owner-scoped data and links. The root sign-in and profile contact submit controls also end their forms.
