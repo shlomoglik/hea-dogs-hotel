@@ -18,7 +18,7 @@ export default function StaffNotes({
 }: {
   booking: IBooking;
 }) {
-  const { t, user, lang } = useUserContext();
+  const { t, user, lang, capabilities } = useUserContext();
   const notes = useResource<IStaffNote[]>(
     user,
     'admin/notes?' + new URLSearchParams({ ownerId, id }),
@@ -51,21 +51,25 @@ export default function StaffNotes({
             )
           }
         </Loaded>
-        <Notes
-          label='privateNote'
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          disabled={action.busy}
-        />
-        <FormActions busy={action.busy} error={action.error}>
-          <Button
-            variant='outlined'
-            disabled={!text.trim() || action.busy}
-            onClick={add}
-          >
-            {t('addNote')}
-          </Button>
-        </FormActions>
+        {capabilities.includes('stayCare') && (
+          <>
+            <Notes
+              label='privateNote'
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              disabled={action.busy}
+            />
+            <FormActions busy={action.busy} error={action.error}>
+              <Button
+                variant='outlined'
+                disabled={!text.trim() || action.busy}
+                onClick={add}
+              >
+                {t('addNote')}
+              </Button>
+            </FormActions>
+          </>
+        )}
       </div>
     </Panel>
   );

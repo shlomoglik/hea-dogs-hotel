@@ -22,7 +22,7 @@ import type { IBooking } from '../../src/lib/boarding/model';
 assertIsolated();
 const db = admin.firestore();
 const config = db.doc('settings/agreements');
-const manager = 'demo-manager';
+const manager = 'demo-editor';
 const publisher = 'demo-publisher';
 const guest = 'demo-terms-guest';
 const digest = (text: string) =>
@@ -269,11 +269,18 @@ test('competing edits and activations cannot replace a saved preview or an older
   const saved = await author.editor();
   expect(
     (await author.change(save(saved, 'he', 'he-1', 'בדיקה 1'))).status(),
+  ).toBe(409);
+  expect(
+    (await author.change(save(saved, 'he', 'he-1', 'בדיקה'))).status(),
+  ).toBe(200);
+  expect((await audit.get()).size).toBe(1);
+  expect(
+    (await author.change(save(saved, 'he', 'he-1b', 'בדיקה 1'))).status(),
   ).toBe(200);
   expect((await release.change(activate(saved, 'he'))).status()).toBe(409);
   expect((await config.get()).exists).toBe(false);
   await race(activate(await release.editor(), 'he'));
-  const old = config.collection('he').doc('he-1');
+  const old = config.collection('he').doc('he-1b');
   const before = await old.get();
   expect(before.data()).toEqual({
     approved: true,
@@ -297,11 +304,11 @@ test('competing edits and activations cannot replace a saved preview or an older
   expect(latest.history[0]).toMatchObject({
     action: 'activate',
     locale: 'he',
-    before: { active: { he: { version: 'he-1' } }, required: true },
+    before: { active: { he: { version: 'he-1b' } }, required: true },
     after: { active: { he: { version: 'he-2' } }, required: true },
   });
   expect((await customer.offer('he')).copy.text).toBe('בדיקה 2');
-  for (const version of ['he-1', 'he-2']) {
+  for (const version of ['he-1', 'he-1b', 'he-2']) {
     const res = await author.change(save(latest, 'he', version, 'replacement'));
     expect(res.status()).toBe(409);
     expect(await res.json()).toEqual({ error: 'versionInUse' });
@@ -336,7 +343,7 @@ test('a reviewer cannot activate a stale preview even after a focus refresh', as
   const copy = dialog.locator('.agreementText');
   await expect(copy).toHaveText(text);
   await expect(copy.locator('em')).toHaveCount(0);
-  const edit = save(await author.editor(), 'en', 'v1', revised);
+  const edit = save(await author.editor(), 'en', 'v1b', revised);
   expect((await author.change(edit)).status()).toBe(200);
 
   // The editor refreshes on focus, but confirmation must stay tied to what was reviewed.
@@ -421,11 +428,15 @@ for (const lang of ['he', 'en'] as const) {
           const session = await open(browser, lang, mobile);
           const { page } = session;
           await login(page, lang, uid);
-          await link(page, 'operations').click();
+          if (uid === publisher) await link(page, 'operations').click();
           await link(page, 'settings').click();
-          await expect(
-            page.getByRole('heading', { name: t('restrictions'), exact: true }),
-          ).toBeVisible();
+          if (uid === publisher)
+            await expect(
+              page.getByRole('heading', {
+                name: t('restrictions'),
+                exact: true,
+              }),
+            ).toBeVisible();
           await link(page, 'bookingTerms').click();
           await expect(page).toHaveURL('/app/admin/settings/terms');
           await expect(page.getByLabel(t('termsText'))).toBeVisible();
@@ -525,6 +536,7 @@ for (const lang of ['he', 'en'] as const) {
         await button(page, 'edit').click();
         const copy = page.locator('.agreementText');
         await expect(copy).toHaveText(text);
+        await expect(page.locator('main')).not.toContainText('v1');
         const choice = page.getByRole('checkbox', {
           name: new RegExp(t('acknowledge')),
         });
@@ -590,6 +602,7 @@ for (const lang of ['he', 'en'] as const) {
 
         await button(page, 'viewCopy').click();
         await expect(copy).toHaveText(text);
+        await expect(page.locator('main')).not.toContainText('v1');
         for (const session of [owner, reviewer]) {
           expect(session.failures).toEqual([]);
           await session.context.close();

@@ -82,82 +82,105 @@ function RuleForm({
   );
 }
 
-export default function Settings() {
+function Restrictions() {
   const { user, t, lang } = useUserContext();
   const resource = useResource<IRestriction[]>(user, 'admin/restrictions');
   const [dayText, setDay] = useState(() => hotelDay());
   const day = calendarDate(dayText) ?? '';
   return (
-    <div className='narrow'>
-      <Link href='/app/admin'>{t('returnToDesk')}</Link>
-      <Heading title='settings' subtitle={t('israel')}>
-        <Button
-          component={Link}
-          href='/app/admin/settings/hours'
-          variant='outlined'
-        >
-          <AccessTimeRounded fontSize='small' />
-          {t('openingHours')}
-        </Button>
-        <Button
-          component={Link}
-          href='/app/admin/settings/breeds'
-          variant='outlined'
-        >
-          {t('breedSuggestions')}
-        </Button>
-      </Heading>
-      <Loaded resource={resource}>
-        {(rules) => {
-          const active = rules.filter((r) => r.mode !== 'clear');
-          const previous = rules.find((r) => r.day === day);
-          return (
-            <div className='stack'>
-              <Panel title='restrictions'>
-                <div className='stack small'>
-                  <p>{t('restrictionHelp')}</p>
-                  <DateTimeField
-                    kind='date'
-                    label='day'
-                    allowPast
-                    value={dayText}
-                    onChange={setDay}
-                  />
-                  <RuleForm
-                    key={day + '/' + (previous?.revision ?? 0)}
-                    day={day}
-                    previous={previous}
-                    refresh={resource.refresh}
-                  />
-                </div>
-              </Panel>
-              <Panel title='calendar'>
-                {active.length ? (
-                  active.map((rule) => (
-                    <div key={rule.day} className='spread event'>
-                      <div>
-                        <b>
-                          {displayDay(rule.day, lang)} · {t(rule.mode)}
-                        </b>
-                        <p dir='auto'>{rule.reason}</p>
-                      </div>
-                      <Button onClick={() => setDay(rule.day)}>
-                        {t('edit')}
-                      </Button>
+    <Loaded resource={resource}>
+      {(rules) => {
+        const active = rules.filter((r) => r.mode !== 'clear');
+        const previous = rules.find((r) => r.day === day);
+        return (
+          <div className='stack'>
+            <Panel title='restrictions'>
+              <div className='stack small'>
+                <p>{t('restrictionHelp')}</p>
+                <DateTimeField
+                  kind='date'
+                  label='day'
+                  allowPast
+                  value={dayText}
+                  onChange={setDay}
+                />
+                <RuleForm
+                  key={day + '/' + (previous?.revision ?? 0)}
+                  day={day}
+                  previous={previous}
+                  refresh={resource.refresh}
+                />
+              </div>
+            </Panel>
+            <Panel title='calendar'>
+              {active.length ? (
+                active.map((rule) => (
+                  <div key={rule.day} className='spread event'>
+                    <div>
+                      <b>
+                        {displayDay(rule.day, lang)} · {t(rule.mode)}
+                      </b>
+                      <p dir='auto'>{rule.reason}</p>
                     </div>
-                  ))
-                ) : (
-                  <p>{t('noRestrictions')}</p>
-                )}
-                <dl>
-                  <Detail label='capacity'>{t('notSet')}</Detail>
-                </dl>
-              </Panel>
-              <AgreementSettings />
-            </div>
-          );
-        }}
-      </Loaded>
+                    <Button onClick={() => setDay(rule.day)}>
+                      {t('edit')}
+                    </Button>
+                  </div>
+                ))
+              ) : (
+                <p>{t('noRestrictions')}</p>
+              )}
+              <dl>
+                <Detail label='capacity'>{t('notSet')}</Detail>
+              </dl>
+            </Panel>
+          </div>
+        );
+      }}
+    </Loaded>
+  );
+}
+
+export default function Settings() {
+  const { role, capabilities: c, t } = useUserContext();
+  return (
+    <div className='narrow stack'>
+      {c.includes('deskRead') && (
+        <Link href='/app/admin'>{t('returnToDesk')}</Link>
+      )}
+      <Heading title='settings' subtitle={t('israel')} />
+      <div className='actions'>
+        {role === 'admin' && (
+          <Button
+            component={Link}
+            href='/app/admin/settings/access'
+            variant='contained'
+          >
+            {t('userAccess')}
+          </Button>
+        )}
+        {c.includes('manageHours') && (
+          <Button
+            component={Link}
+            href='/app/admin/settings/hours'
+            variant='outlined'
+          >
+            <AccessTimeRounded fontSize='small' />
+            {t('openingHours')}
+          </Button>
+        )}
+        {c.includes('manageBreeds') && (
+          <Button
+            component={Link}
+            href='/app/admin/settings/breeds'
+            variant='outlined'
+          >
+            {t('breedSuggestions')}
+          </Button>
+        )}
+      </div>
+      {c.includes('manageRestrictions') && <Restrictions />}
+      {c.includes('termsRead') && <AgreementSettings />}
     </div>
   );
 }

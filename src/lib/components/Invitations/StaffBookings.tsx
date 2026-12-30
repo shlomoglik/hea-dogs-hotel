@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { decisionKey } from '@/lib/boarding/access';
 import Link from 'next/link';
 import { useOperations } from '@/lib/context/operations';
 import { hotelDay, overlaps } from '@/lib/boarding/dates';
@@ -35,7 +36,7 @@ export function StaffBooking({
   refresh: () => Promise<void>;
   open?: boolean;
 }) {
-  const { user, t, role, notify } = useUserContext();
+  const { user, t, role, notify, capabilities } = useUserContext();
   const { rules } = useOperations();
   const today = hotelDay();
   const late = booking.archived
@@ -56,7 +57,11 @@ export function StaffBooking({
     booking: IBooking;
   }>();
   const action = useAction();
-  const actions = booking.archived ? [] : transitions(booking.status, role);
+  const actions = booking.archived
+    ? []
+    : transitions(booking.status, role).filter((s) =>
+        capabilities.includes(decisionKey(s)),
+      );
   function commit() {
     if (!decision) return;
     const {
@@ -105,7 +110,7 @@ export function StaffBooking({
               </Link>
               {!booking.archived && <CareChanges booking={booking} />}
               <h3>{t('snapshot')}</h3>
-              <BookingDetails booking={booking} />
+              <BookingDetails internal booking={booking} />
               <StaffNotes booking={booking} />
             </>
           )}
@@ -146,7 +151,7 @@ export function StaffBooking({
                     )}
                   {changes}
                   <h3>{t('snapshot')}</h3>
-                  <BookingDetails booking={decision.booking} />
+                  <BookingDetails internal booking={decision.booking} />
                   <Problem
                     code={action.error}
                     retry={

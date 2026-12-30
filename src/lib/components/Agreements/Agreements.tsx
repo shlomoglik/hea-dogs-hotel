@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
-import { demoProject } from '@/lib/firebase/target';
+
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import { useUserContext, useLanguage } from '@/lib/context/userContext';
@@ -16,14 +16,20 @@ import { Detail, Panel, Loaded } from '../common/Boarding';
 
 export function AgreementText({
   copy,
+  internal = false,
 }: {
+  internal?: boolean;
   copy: Pick<ICopy, 'text' | 'locale' | 'version'>;
 }) {
   const { t } = useLanguage();
   return (
     <div className='stack small'>
       <b>
-        {t('version')} <bdi>{copy.version}</bdi> ·{' '}
+        {internal && (
+          <>
+            {t('version')} <bdi>{copy.version}</bdi> ·{' '}
+          </>
+        )}
         {t(copy.locale === 'he' ? 'hebrew' : 'english')}
       </b>
       <p
@@ -73,16 +79,30 @@ export function AgreementChoice({
   );
 }
 
-function OriginalCopy({ booking }: { booking: IBooking }) {
+function OriginalCopy({
+  booking,
+  internal = false,
+}: {
+  booking: IBooking;
+  internal?: boolean;
+}) {
   const { user } = useUserContext();
   const args = new URLSearchParams({ id: booking.id });
   if (booking.ownerId !== user.uid) args.set('ownerId', booking.ownerId);
   const copy = useResource<ICopy>(user, 'agreements/recorded?' + args);
   return (
-    <Loaded resource={copy}>{(data) => <AgreementText copy={data} />}</Loaded>
+    <Loaded resource={copy}>
+      {(data) => <AgreementText internal={internal} copy={data} />}
+    </Loaded>
   );
 }
-export function RecordedAgreement({ booking }: { booking: IBooking }) {
+export function RecordedAgreement({
+  booking,
+  internal = false,
+}: {
+  booking: IBooking;
+  internal?: boolean;
+}) {
   const { t, lang } = useLanguage();
   const [open, setOpen] = useState(false);
   const ack = booking.acknowledgement;
@@ -97,15 +117,20 @@ export function RecordedAgreement({ booking }: { booking: IBooking }) {
       <div className='stack small'>
         <div className='spread'>
           <b>
-            {t(ack.locale === 'he' ? 'hebrew' : 'english')} ·{' '}
-            <bdi>{ack.version}</bdi>
+            {t(ack.locale === 'he' ? 'hebrew' : 'english')}
+            {internal && (
+              <>
+                {' '}
+                · <bdi>{ack.version}</bdi>
+              </>
+            )}
           </b>
           <time dateTime={ack.at}>{displayTimestamp(ack.at, lang)}</time>
         </div>
         <Button aria-expanded={open} onClick={() => setOpen(!open)}>
           {t(open ? 'hideCopy' : 'viewCopy')}
         </Button>
-        {open && <OriginalCopy booking={booking} />}
+        {open && <OriginalCopy internal={internal} booking={booking} />}
       </div>
     </Panel>
   );
@@ -118,15 +143,13 @@ export function AgreementSettings() {
     <Panel
       title='agreement'
       action={
-        process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID === demoProject && (
-          <Button
-            component={Link}
-            variant='outlined'
-            href='/app/admin/settings/terms'
-          >
-            {t('bookingTerms')}
-          </Button>
-        )
+        <Button
+          component={Link}
+          variant='outlined'
+          href='/app/admin/settings/terms'
+        >
+          {t('bookingTerms')}
+        </Button>
       }
     >
       <Loaded resource={summary}>

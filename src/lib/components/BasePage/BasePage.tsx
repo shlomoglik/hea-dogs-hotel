@@ -33,7 +33,7 @@ const staff: INav[] = [
 ];
 
 export function BasePage({ children }: PropsWithChildren) {
-  const { t, role, profile } = useUserContext();
+  const { t, role, profile, capabilities } = useUserContext();
   const router = useRouter();
   const path = router.pathname === '/' ? '/app' : router.pathname;
   const inStaff = path.startsWith('/app/admin') && role !== 'customer';
@@ -70,6 +70,17 @@ export function BasePage({ children }: PropsWithChildren) {
           </Link>
           <LanguageButton />
         </div>
+        {role === 'customer' && capabilities.length > 0 && (
+          <Link
+            className='mode'
+            href={
+              path.startsWith('/app/admin') ? '/app' : '/app/admin/settings'
+            }
+          >
+            <SwapHorizRounded />
+            {t(path.startsWith('/app/admin') ? 'customer' : 'settings')}
+          </Link>
+        )}
         {role !== 'customer' && (
           <Link className='mode' href={inStaff ? '/app' : '/app/admin'}>
             <SwapHorizRounded />

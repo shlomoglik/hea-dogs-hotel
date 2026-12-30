@@ -11,7 +11,7 @@ export default function BookingTerms() {
   return (
     <>
       <Link href='/app/admin/settings'>{t('settings')}</Link>
-      <Heading title='bookingTerms' subtitle={t('demoTerms')}>
+      <Heading title='bookingTerms' subtitle={t('draftPrivacy')}>
         <Refresh onClick={state.refresh} />
       </Heading>
       <Loaded resource={state}>

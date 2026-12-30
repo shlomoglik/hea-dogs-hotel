@@ -1,3 +1,4 @@
+import { settingsAllowed } from '@/lib/boarding/access';
 import Link from 'next/link';
 import { useState } from 'react';
 import PetsOutlined from '@mui/icons-material/PetsOutlined';
@@ -26,7 +27,7 @@ const metrics = {
 type IMetric = keyof typeof metrics;
 export default function Dashboard() {
   const { items, rules, refresh } = useOperations();
-  const { t, role, lang } = useUserContext();
+  const { t, role, lang, capabilities } = useUserContext();
   const today = hotelDay();
   const board = boardFor(items, today, rules);
   const [selected, setSelected] = useState<IMetric>('pending');
@@ -35,7 +36,7 @@ export default function Dashboard() {
       <Heading title='dashboard' subtitle={displayDay(today, lang, true)}>
         <div className='actions'>
           <Link href='/app/admin/reports'>{t('reports')}</Link>
-          {role === 'admin' && (
+          {settingsAllowed({ role, capabilities }) && (
             <Link href='/app/admin/settings'>{t('settings')}</Link>
           )}
           <Refresh onClick={refresh} />

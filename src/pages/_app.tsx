@@ -1,3 +1,4 @@
+import { allowedPage } from '@/lib/boarding/access';
 import { signInMethodsEnabled } from '@/lib/firebase/featureFlags';
 import { clientAuth } from '@/lib/firebase';
 import type { AppProps } from 'next/app';
@@ -40,11 +41,7 @@ function Account({ user, children }: PropsWithChildren<{ user: User }>) {
       </main>
     );
   if (!session.data || !isReady) return <Loading />;
-  const denied =
-    pathname.startsWith('/app/admin') &&
-    (session.data.role === 'customer' ||
-      (pathname.startsWith('/app/admin/settings') &&
-        session.data.role !== 'admin'));
+  const denied = !allowedPage(pathname, session.data);
   return (
     <UserProvider
       value={{ user, ...session.data, notify, refreshSession: session.refresh }}
