@@ -7,7 +7,7 @@ import {
 
 export default endpoint(
   'PATCH',
-  'admin',
+  'notifyReview',
   z.strictObject({ enabled: z.boolean() }),
   async ({ db, actor }, { enabled }) => {
     requireLocalNotifications();

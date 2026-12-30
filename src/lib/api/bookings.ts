@@ -95,15 +95,18 @@ const actionSchema = existing.extend({
   acknowledgement: acceptance.optional(),
   locale,
 });
+import { decisionKey } from '../boarding/access';
 export function changeStatus(asStaff: boolean) {
   return endpoint(
     'PATCH',
-    asStaff ? 'staff' : 'signedIn',
+    asStaff ? 'deskRead' : 'signedIn',
     actionSchema,
     async (
       { db, actor },
       { id, revision, status, ownerId, acknowledgement, locale },
     ) => {
+      if (asStaff && !actor.capabilities.includes(decisionKey(status)))
+        throw new BoardingError('forbidden', 403);
       if (asStaff && (acknowledgement || locale))
         throw new BoardingError('invalid');
       if (asStaff ? !ownerId : ownerId !== undefined)

@@ -7,8 +7,9 @@ import {
 } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import admin from '../firebase/admin';
-import { demoProject, reviewerIds, roleFor } from '../firebase/target';
-import { BoardingError, keySchema, type IStatus } from '../boarding/model';
+import { demoProject } from '../firebase/target';
+import { BoardingError, type IStatus } from '../boarding/model';
+import { notificationCandidates, resolveAccess } from './access';
 import { readBooking } from './records';
 
 const jobs = (db: Firestore) => db.collection('managerNotificationJobs');
@@ -68,10 +69,7 @@ export async function simulateManagerNotification(
   if (job.firestore !== db || job.parent.path !== 'managerNotificationJobs')
     throw new BoardingError('invalid');
   const auth = admin.auth();
-  const managers = reviewerIds(process.env).filter(
-    (uid) =>
-      keySchema.safeParse(uid).success && roleFor(uid, process.env) === 'admin',
-  );
+  const managers = await notificationCandidates(db);
   const qualified = new Set<string>();
   for (let i = 0; i < managers.length; i += 100) {
     const lookup = await auth.getUsers(
@@ -89,9 +87,12 @@ export async function simulateManagerNotification(
     const preferences = uids.length
       ? await tx.getAll(...uids.map((uid) => managerPreference(db, uid)))
       : [];
+    const access = await Promise.all(
+      uids.map((uid) => resolveAccess(db, uid, tx)),
+    );
     const recipients = uids.filter(
       (uid, i) =>
-        roleFor(uid, process.env) === 'admin' &&
+        access[i].capabilities.includes('notifyReview') &&
         preferences[i].get('enabled') === true,
     );
     if (recipients.length) {

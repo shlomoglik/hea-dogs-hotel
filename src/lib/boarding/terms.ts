@@ -50,6 +50,8 @@ export type ITermEvent = {
   after: ISnapshot;
 };
 export type ITermsEditor = {
+  canEdit: boolean;
+  canSetPolicy: boolean;
   canPublish: boolean;
   policyRevision: string | null;
   required: boolean;

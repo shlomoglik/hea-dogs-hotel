@@ -24,9 +24,13 @@ test('only the owner and authorized reviewers can get their respective marker, n
   assertIsolated();
   const uid = 'demo-signal-owner';
   const [owner, other, staff, manager, publisher] = await Promise.all(
-    [uid, 'demo-signal-other', 'demo-desk', 'demo-manager', 'demo-publisher'].map(
-      token,
-    ),
+    [
+      uid,
+      'demo-signal-other',
+      'demo-desk',
+      'demo-manager',
+      'demo-publisher',
+    ].map(token),
   );
   const headers = (bearer: string): Record<string, string> =>
     bearer ? { Authorization: 'Bearer ' + bearer } : {};
@@ -49,7 +53,7 @@ test('only the owner and authorized reviewers can get their respective marker, n
   const db = admin.firestore();
   const queue = db.doc(reviewSignal);
   const own = db.doc(customerSignal(uid));
-  const access = db.doc('bookingSignalAccess/review');
+  const access = db.doc('bookingSignalAccess/bootstrap');
   const before = (await queue.get()).updateTime;
   const watch = 'admin/invitations/watch';
   expect((await api(other, watch, {})).status()).toBe(403);
@@ -60,7 +64,6 @@ test('only the owner and authorized reviewers can get their respective marker, n
   expect((await api(publisher, watch, { uids: [uid] })).status()).toBe(400);
   expect((await api(publisher, watch, {})).status()).toBe(200);
   expect((await access.get()).get('uids')).toEqual([
-    'demo-desk',
     'demo-manager',
     'demo-publisher',
   ]);
@@ -174,9 +177,24 @@ test('removing a reviewer ends an open watch before the next queue timestamp is 
   request,
 }) => {
   assertIsolated();
-  const prior = process.env.STAFF_UIDS;
-  if (prior !== 'demo-desk')
-    throw new Error('Expected the synthetic desk role');
+  const prior = 'demo-desk';
+  const headers = { Authorization: 'Bearer ' + (await token('demo-manager')) };
+  const setDesk = async (capabilities: string[]) => {
+    const revision = (
+      await admin
+        .firestore()
+        .doc('applicationGrants/' + prior)
+        .get()
+    ).get('revision');
+    expect(
+      (
+        await request.post('/api/admin/access/change', {
+          headers,
+          data: { uid: prior, revision, capabilities },
+        })
+      ).status(),
+    ).toBe(200);
+  };
   const auth = clientAuth();
   const { email, password } = await seed(prior);
   await signInWithEmailAndPassword(auth, email, password);
@@ -200,9 +218,7 @@ test('removing a reviewer ends an open watch before the next queue timestamp is 
       signalBookingChange(tx, db, 'demo-change', 'send_for_confirmation'),
     );
     await expect.poll(() => received).toBe(2);
-    // Rotate the allowlist only in this disposable test worker. Use the
-    // production transaction helper to publish the next change and audience.
-    process.env.STAFF_UIDS = '';
+    await setDesk([]);
     await db.runTransaction(async (tx) =>
       signalBookingChange(
         tx,
@@ -218,7 +234,7 @@ test('removing a reviewer ends an open watch before the next queue timestamp is 
       getDocFromServer(doc(client, reviewSignal)),
     ).rejects.toMatchObject({ code: 'permission-denied' });
     expect(
-      (await db.doc('bookingSignalAccess/review').get()).get('uids'),
+      (await db.doc('bookingSignalAccess/bootstrap').get()).get('uids'),
     ).toEqual(['demo-manager', 'demo-publisher']);
     // Revoking desk must not revoke either administrator's queue access.
     for (const uid of ['demo-manager', 'demo-publisher']) {
@@ -234,7 +250,7 @@ test('removing a reviewer ends an open watch before the next queue timestamp is 
       });
     }
   } finally {
-    process.env.STAFF_UIDS = prior;
+    await setDesk(['deskRead', 'bookingDecide', 'stayCare']);
     stop();
     await prepareReviewWatch(db);
     await signOut(auth);

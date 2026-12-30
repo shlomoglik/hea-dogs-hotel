@@ -3,13 +3,15 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { z } from 'zod';
 import admin from '../firebase/admin';
 import { signInMethodsEnabled } from '../firebase/featureFlags';
-import { roleFor } from '../firebase/target';
-import { BoardingError, keySchema, type IRole } from '../boarding/model';
+import { resolveAccess } from './access';
+import type { Access, Capability } from '../boarding/access';
+import { randomUUID } from 'node:crypto';
+import { BoardingError, keySchema } from '../boarding/model';
 
-export type IActor = { uid: string; email: string; name: string; role: IRole };
+export type IActor = { uid: string; email: string; name: string } & Access;
 export type ICustomerContext = { db: Firestore; actor: IActor };
 type IContext = ICustomerContext & { request: NextApiRequest };
-type IAccess = 'signedIn' | 'staff' | 'admin';
+type IAccess = 'signedIn' | Capability | 'admin';
 
 async function requireActor(
   request: NextApiRequest,
@@ -29,18 +31,19 @@ async function requireActor(
       !identity.email_verified)
   )
     throw new BoardingError('unauthorized', 401);
-  const role = roleFor(uid, process.env);
+  const resolved = await resolveAccess(admin.firestore(), uid);
   if (
-    (access === 'admin' && role !== 'admin') ||
-    (access === 'staff' && role === 'customer')
-  ) {
+    access !== 'signedIn' &&
+    !(access === 'admin'
+      ? resolved.role === 'admin'
+      : resolved.capabilities.includes(access))
+  )
     throw new BoardingError('forbidden', 403);
-  }
   return {
     uid,
     email: email ?? '',
     name: typeof name === 'string' ? name : '',
-    role,
+    ...resolved,
   };
 }
 
@@ -69,6 +72,25 @@ export function endpoint<Schema extends z.ZodType>(
       response.status(200).json(result);
     } catch (error) {
       // SDK errors can contain record contents and credential details.
+      if (!(error instanceof BoardingError)) {
+        const correlation = randomUUID();
+        response.setHeader('X-Request-ID', correlation);
+        const code = (error as { code?: unknown } | null)?.code;
+        console.error('API failure', {
+          correlation,
+          operation:
+            request.url?.split('?')[0] === '/api/admin/agreements/change'
+              ? 'agreement-change'
+              : method,
+          code:
+            typeof code === 'number' &&
+            Number.isInteger(code) &&
+            code >= 0 &&
+            code <= 16
+              ? code
+              : 'unknown',
+        });
+      }
       const failure =
         error instanceof BoardingError
           ? error

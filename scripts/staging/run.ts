@@ -10,6 +10,8 @@ import {
 import { assertLocalAdc, checkStaging, StagingError } from './check';
 
 async function run() {
+  if (existsSync('.env.local.staging'))
+    process.loadEnvFile('.env.local.staging');
   const action = process.argv[2];
   if (!['check', 'dev'].includes(action) || process.argv.length !== 3)
     throw new StagingError(
@@ -47,9 +49,7 @@ async function run() {
     FIREBASE_AUTH_EMULATOR_HOST: '',
     FIRESTORE_EMULATOR_HOST: '',
     ADMIN_UIDS: '',
-    STAFF_UIDS: '',
     HEA_DEMO_PASSWORD: '',
-    HEA_STAGING_STAFF_UIDS: process.env.HEA_STAGING_STAFF_UIDS || '',
     HEA_STAGING_ADMIN_UIDS: process.env.HEA_STAGING_ADMIN_UIDS || '',
   });
   const token = await applicationDefault().getAccessToken();

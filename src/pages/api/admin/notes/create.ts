@@ -9,7 +9,7 @@ const input = bookingTarget.extend({
 });
 export default endpoint(
   'POST',
-  'staff',
+  'stayCare',
   input,
   async ({ db, actor }, target) => {
     const notes = await notesFor(db, target);

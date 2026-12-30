@@ -1,40 +1,24 @@
-import { demoProject, stagingProject } from '../firebase/target';
 import { termsAccess } from './termsAccess';
 import { changeTerms, draftFields } from '../boarding/terms';
 
-const env = {
-  FIREBASE_AUTH_EMULATOR_HOST: '127.0.0.1:9099',
-  FIRESTORE_EMULATOR_HOST: '127.0.0.1:8180',
-  GCLOUD_PROJECT: demoProject,
-  HEA_DEMO_TERMS_PUBLISHER_UIDS: 'other, demo-publisher',
-};
-const actor = { uid: 'demo-publisher', role: 'admin' } as const;
-
-test('publishing needs the manager role and an explicit, exact local grant', () => {
-  expect(termsAccess(actor, demoProject, env).canPublish).toBe(true);
-  for (const role of ['staff', 'customer'] as const)
-    expect(() => termsAccess({ ...actor, role }, demoProject, env)).toThrow();
-  for (const ids of [undefined, '', '*', 'demo-publisher-other', 'demo'])
-    expect(
-      termsAccess(actor, demoProject, {
-        ...env,
-        HEA_DEMO_TERMS_PUBLISHER_UIDS: ids,
-      }).canPublish,
-    ).toBe(false);
-});
-
-test('terms management is closed outside the demo project and loopback pair', () => {
-  for (const project of [stagingProject, 'other', 'demo-other', ''])
-    expect(() => termsAccess(actor, project, env)).toThrow();
-  for (const override of [
-    { FIREBASE_AUTH_EMULATOR_HOST: '' },
-    { FIRESTORE_EMULATOR_HOST: 'localhost:8180' },
-    { GCLOUD_PROJECT: 'other' },
-    { HEA_RUNTIME_PROJECT: stagingProject },
-  ])
-    expect(() =>
-      termsAccess(actor, demoProject, { ...env, ...override }),
-    ).toThrow();
+test('read, editing, publication and policy are independent', () => {
+  expect(() => termsAccess({ capabilities: [] })).toThrow();
+  expect(() => termsAccess({ capabilities: ['termsPublish'] })).toThrow();
+  expect(termsAccess({ capabilities: ['termsRead', 'termsEdit'] })).toEqual({
+    canEdit: true,
+    canPublish: false,
+    canSetPolicy: false,
+  });
+  expect(termsAccess({ capabilities: ['termsRead', 'termsPublish'] })).toEqual({
+    canEdit: false,
+    canPublish: true,
+    canSetPolicy: false,
+  });
+  expect(termsAccess({ capabilities: ['termsRead', 'termsPolicy'] })).toEqual({
+    canEdit: false,
+    canPublish: false,
+    canSetPolicy: true,
+  });
 });
 
 test('drafts preserve exact text, reject invalid Unicode and constrain version paths', () => {

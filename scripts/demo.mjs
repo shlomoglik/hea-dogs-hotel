@@ -6,7 +6,6 @@ const env = {
   ...process.env,
   HEA_BUILD_PROJECT: '',
   HEA_RUNTIME_PROJECT: '',
-  HEA_STAGING_STAFF_UIDS: '',
   HEA_STAGING_ADMIN_UIDS: '',
   FIREBASE_WEBAPP_CONFIG: '',
   FIREBASE_TOKEN: '',
@@ -26,9 +25,7 @@ const env = {
   GOOGLE_CLOUD_PROJECT: project,
   NEXT_TELEMETRY_DISABLED: '1',
   METADATA_SERVER_DETECTION: 'none',
-  STAFF_UIDS: 'demo-desk',
   ADMIN_UIDS: 'demo-manager,demo-publisher',
-  HEA_DEMO_TERMS_PUBLISHER_UIDS: 'demo-publisher',
 };
 // Defined empty values prevent Next from reloading these from .env.local.
 env.GOOGLE_APPLICATION_CREDENTIALS = '';
@@ -70,7 +67,7 @@ else if (which === 'test' || which === 'dev' || which === 'mcp') {
     which === 'dev'
       ? 'tsx scripts/review.ts && next dev -H 127.0.0.1 -p 3300'
       : which === 'mcp'
-        ? 'playwright test mcp.e2e.ts'
-        : 'playwright test',
+        ? 'tsx scripts/review.ts && playwright test mcp.e2e.ts'
+        : 'tsx scripts/review.ts && playwright test',
   ]);
 } else throw new Error('Choose build, test, mcp, dev, email-retry or manager-notifications');

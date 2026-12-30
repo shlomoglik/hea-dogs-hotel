@@ -3,7 +3,7 @@ import { bookingTarget, notesFor } from '@/lib/api/staffNotes';
 
 export default endpoint(
   'GET',
-  'staff',
+  'deskRead',
   bookingTarget,
   async ({ db }, target) => {
     const notes = await notesFor(db, target);

@@ -6,7 +6,7 @@ import { keySchema } from '@/lib/boarding/model';
 
 export default endpoint(
   'GET',
-  'staff',
+  'deskRead',
   z.strictObject({ after: keySchema.optional() }),
   async ({ db }, { after }) => {
     let query = db.collection('workspace').orderBy(FieldPath.documentId());

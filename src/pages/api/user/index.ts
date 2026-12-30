@@ -9,6 +9,7 @@ export default endpoint(
   empty,
   async ({ db, actor }): Promise<ISession> => ({
     role: actor.role,
+    capabilities: actor.capabilities,
     profile: readProfile(await workspace(db, actor.uid).get(), actor),
     today: hotelDay(),
   }),

@@ -5,7 +5,7 @@ import { keySchema } from '@/lib/boarding/model';
 
 export default endpoint(
   'GET',
-  'staff',
+  'deskRead',
   z.strictObject({ ownerId: keySchema }),
   async ({ db }, { ownerId }) => {
     const [profile, dogs] = await Promise.all([

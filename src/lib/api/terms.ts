@@ -62,7 +62,7 @@ export async function getTermsEditor({
   db,
   actor,
 }: IContext): Promise<ITermsEditor> {
-  const { canPublish } = termsAccess(actor);
+  const rights = termsAccess(actor);
   return db.runTransaction(
     async (tx) => {
       const [settings, he, en] = await tx.getAll(
@@ -73,7 +73,7 @@ export async function getTermsEditor({
       const policy = readPolicy(settings);
       const events = await tx.get(audit(db).orderBy('at', 'desc').limit(20));
       return {
-        canPublish,
+        ...rights,
         policyRevision: revision(settings),
         required: policy.required,
         active: await copies(tx, db, policy),
@@ -97,13 +97,19 @@ export async function updateTerms(
   { db, actor }: IContext,
   input: ITermsChange,
 ) {
-  const { canPublish } = termsAccess(actor);
-  if (input.action !== 'saveDraft' && !canPublish)
+  const rights = termsAccess(actor);
+  if (
+    !(input.action === 'saveDraft'
+      ? rights.canEdit
+      : input.action === 'activate'
+        ? rights.canPublish
+        : rights.canSetPolicy)
+  )
     throw new BoardingError('forbidden', 403);
 
   const config = agreementConfig(db);
   const event = audit(db).doc();
-  await db.runTransaction(async (tx) => {
+  const changed = await db.runTransaction(async (tx) => {
     const settings = await tx.get(config);
     if (revision(settings) !== input.policyRevision)
       throw new BoardingError('conflict', 409);
@@ -135,6 +141,17 @@ export async function updateTerms(
       before.draft = saved && pin(saved);
 
       if (input.action === 'saveDraft') {
+        if (saved?.version === version) {
+          if (saved.text === input.text) return;
+          throw new BoardingError('versionInUse', 409);
+        }
+        // Reserve abandoned names too, including drafts predating this registry.
+        const names = config.collection('draftNames-' + locale);
+        const name = names.doc(version);
+        if ((await tx.get(name)).exists)
+          throw new BoardingError('versionInUse', 409);
+        tx.create(name, { used: true });
+        if (saved) tx.set(names.doc(saved.version), { used: true });
         const next = { version, digest: textDigest(input.text) };
         after.draft = next;
         tx.set(pending, { ...next, text: input.text });
@@ -161,6 +178,7 @@ export async function updateTerms(
       before,
       after,
     });
+    return true;
   });
-  return { id: event.id };
+  return { id: changed ? event.id : null };
 }
