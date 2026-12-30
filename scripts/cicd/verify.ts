@@ -349,7 +349,7 @@ async function listAllPaginated<T>(
   read: MetadataRead,
   baseUrl: string,
   label: string,
-  key: 'indexes' | 'fields',
+  key: 'indexes' | 'fields' | 'rollouts',
   itemSchema: z.ZodType<T>,
 ): Promise<T[]> {
   const items: T[] = [];
@@ -713,6 +713,25 @@ function isProjectBuildRef(
   return false;
 }
 
+// The traffic API may use project numbers while rollout listings use project
+// IDs. Compare the build ID only after both full references independently match
+// the verified project aliases, region and backend. Never compare suffixes alone.
+function sameProjectBuildRef(
+  left: string,
+  right: string,
+  projectId: string,
+  projectNumber: string,
+  location: string,
+  backendId: string,
+): boolean {
+  return (
+    isProjectBuildRef(left, projectId, projectNumber, location, backendId) &&
+    isProjectBuildRef(right, projectId, projectNumber, location, backendId) &&
+    left.slice(left.lastIndexOf('/') + 1) ===
+      right.slice(right.lastIndexOf('/') + 1)
+  );
+}
+
 export async function verifyAppHostingRollout(
   read: MetadataRead,
   projectId: string,
@@ -812,18 +831,22 @@ export async function verifyAppHostingRollout(
       );
     }
 
-    const rollouts = z
-      .object({
-        rollouts: z.array(appHostingRolloutSchema).default([]),
-      })
-      .safeParse(
-        await read(base + '/rollouts?pageSize=20', 'App Hosting rollouts'),
-      );
-    if (!rollouts.success)
-      throw new DeployVerifyError('Could not read App Hosting rollouts.');
-
-    const forBuild = rollouts.data.rollouts.filter(
-      (r) => r.build === fullSplit.build,
+    const rollouts = await listAllPaginated(
+      read,
+      base + '/rollouts?pageSize=20',
+      'App Hosting rollouts',
+      'rollouts',
+      appHostingRolloutSchema,
+    );
+    const forBuild = rollouts.filter((r) =>
+      sameProjectBuildRef(
+        r.build,
+        fullSplit.build,
+        projectId,
+        projectNumber,
+        location,
+        backendId,
+      ),
     );
     const failedRollout = forBuild.find(
       (r) => r.state === 'FAILED' || r.state === 'CANCELLED',
